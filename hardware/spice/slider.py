@@ -11,6 +11,32 @@ from sim.pico import replay
 from .window import BIAS
 
 
+def trace(net, edge_ms):
+    """Probe voltage around one transition. Return the next simulated sample, holding the endpoints."""
+    net = net + [
+        ".control",
+        f"tran 5u {edge_ms + 45}m {edge_ms - 5}m",
+        "set wr_singlescale",
+        "wrdata out v(probe)",
+        "quit",
+        ".endc",
+        ".end",
+        "",
+    ]
+    with tempfile.TemporaryDirectory() as d:
+        Path(d, "dock.cir").write_text("\n".join(net))
+        subprocess.run(["ngspice", "-b", "dock.cir"], cwd=d, check=True, stdout=subprocess.PIPE)
+        times, values = zip(
+            *(map(float, r.split()) for r in Path(d, "out").read_text().splitlines())
+        )
+
+    def mv(ms):
+        i = min(len(times) - 1, bisect_left(times, (edge_ms + ms) / 1000))
+        return 1000 * values[i]
+
+    return mv
+
+
 def waveform(bounce, locked):
     # Use exactly the same passive stage as the steady-state transition check.
     net = Path("hardware/spice/settle.cir").read_text().split(".tran")[0].splitlines()
@@ -31,26 +57,8 @@ def waveform(bounce, locked):
         "RdsrB reed b 220",
         f"Vposition pos 0 PWL(0 0 {edges} 50m 3)",
         f"Vlock latch 0 {3 if locked else 0}",
-        ".control",
-        "tran 5u 50m",
-        "set wr_singlescale",
-        "wrdata out v(probe)",
-        "quit",
-        ".endc",
-        ".end",
-        "",
     ]
-    with tempfile.TemporaryDirectory() as d:
-        Path(d, "dock.cir").write_text("\n".join(net))
-        subprocess.run(["ngspice", "-b", "dock.cir"], cwd=d, check=True, stdout=subprocess.PIPE)
-        times, values = zip(
-            *(map(float, r.split()) for r in Path(d, "out").read_text().splitlines())
-        )
-
-    def mv(ms):
-        i = min(len(times) - 1, bisect_left(times, 0.005 + ms / 1000))
-        return 1000 * values[i]
-
+    mv = trace(net, 5)
     assert 890 < mv(-1) < 980
     assert (39 < mv(40) < 100) if locked else (760 < mv(40) < 865)
     return mv

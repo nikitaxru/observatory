@@ -10,8 +10,13 @@ def tick_delta(current, previous):
     return ((current - previous + 0x800000) & 0xFFFFFF) - 0x800000
 
 
+LOCKED = (39, 100, "locked")
+AWAY = (890, 980, "away")
+PROBE_BANDS = (LOCKED, (760, 865, "unlocked"), AWAY)
+
+
 def probe(mv):
-    for lo, hi, value in ((39, 100, "locked"), (760, 865, "unlocked"), (890, 980, "away")):
+    for lo, hi, value in PROBE_BANDS:
         if lo <= mv <= hi:
             return value
     return "invalid"

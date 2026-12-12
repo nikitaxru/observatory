@@ -83,7 +83,7 @@ def run():
             pin.irq(inhibit, trigger=Pin.IRQ_FALLING, hard=True)
     # INDEX changes normally during azimuth travel. AUX should only switch
     # while disarmed. Keep an edge even if the level recovers between polls.
-    armed = selector_edge = False
+    armed = selector_edge = index_gap = False
 
     def selector_changed(pin):
         nonlocal selector_edge
@@ -92,6 +92,8 @@ def run():
             inhibit(pin)
 
     def index_lost(pin):
+        nonlocal index_gap
+        index_gap = True
         if c.relay:
             inhibit(pin)
 
@@ -163,12 +165,15 @@ def run():
                 adc_failed = True
         previous = disable_irq()
         changed = selector_edge
-        selector_edge = False
+        lost_index = index_gap
+        selector_edge = index_gap = False
         edge_pending = weather_edge
         weather_edge = False
         enable_irq(previous)
         if changed:
             sample["selector_edge"] = True
+        if lost_index:
+            sample["index_gap"] = True
         if edge_pending:
             sample["weather_edge"] = True
         t = time.ticks_ms()
@@ -184,6 +189,7 @@ def run():
             c.fail("fixture_present")
         if interlock_lost and not c.error:
             c.fail("j1_power" if supply_trip else "interlock_edge")
+        was_selected = c.relay
         c.step(time.ticks_diff(t, now), sample, cmd, False if tx_lost else weather)
         now = t
         if not c.duty:
@@ -198,7 +204,13 @@ def run():
         # Never overwrite an already handled trip with a stale drive request.
         previous = disable_irq()
         try:
-            if (c.relay and not pins[0]()) or (c.duty and (selector_edge or pins[8]() != c.relay)):
+            # Before the first SELECT write PROOF must still be low. Its
+            # commanded rising edge is expected only on a later cycle.
+            if c.relay and (index_gap or not pins[0]()):
+                inhibit(None)
+            elif c.relay and not was_selected and (selector_edge or pins[8]()):
+                inhibit(None)
+            elif c.duty and (selector_edge or pins[8]() != c.relay):
                 inhibit(None)
             if not interlock_lost:
                 select_k(int(c.relay))

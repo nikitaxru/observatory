@@ -74,6 +74,72 @@ class Startup(unittest.TestCase):
         self.assertEqual(status["fault"], "inhibit")
         self.assertFalse(status["permit"])
 
+    def test_first_lock_never_credits_the_previous_loop_interval(self):
+        for gap in range(1, 201):
+            p = Plant()
+            p.position = 0.4
+            p.override.update(index=False, probe_mv=926)
+            p.advance(300)
+            p.c.step(200 - gap, p.inputs())
+            p.override.update(index=True, probe_mv=78)
+            p.c.step(gap, p.inputs())
+            p.c.step(149, p.inputs())
+            self.assertFalse(p.c.home or p.c.relay or p.c.duty)
+            self.assertEqual(p.c.self_test, "pending")
+            p.c.step(1, p.inputs())
+            self.assertTrue(p.c.home)
+            self.assertEqual(p.c.self_test, "passed")
+            self.assertFalse(p.c.relay)
+            self.assertEqual(p.tick()["mode"], "engage")
+
+    def test_dock_and_limit_require_fresh_proof_after_between_poll_gap(self):
+        for edge in ("index_gap", "selector_edge"):
+            p = Plant()
+            p.advance(480)
+            p.override[edge] = True
+            self.assertFalse(p.tick()["home"])
+            del p.override[edge]
+            self.assertEqual(p.advance(160)["self_test"], "pending")
+            self.assertTrue(p.tick()["shutter_confirmed"])
+            p.override[edge] = True
+            result = p.tick("OPEN")
+            self.assertEqual(result["fault"], "dock_lost" if edge == "index_gap" else "selector")
+            self.assertFalse(p.c.relay or p.c.duty or result["shutter_confirmed"])
+
+    def test_startup_transition_can_only_resolve_once_into_a_locked_dock(self):
+        for loss in (
+            {"probe_mv": 926},
+            {"probe_mv": 12},
+            {"probe_mv": 3000},
+            {"proof": True},
+            {"index": False},
+            {"index_gap": True},
+            {"selector_edge": True},
+            {"ticks": 1},
+        ):
+            p = Plant()
+            p.override["probe_mv"] = 805
+            self.assertEqual(p.tick()["self_test"], "pending")
+            p.override.update(loss)
+            self.assertEqual(p.tick()["fault"], "dsr_or_probe", loss)
+            self.assertFalse(p.c.relay or p.c.duty)
+        for gap in (10, 50, 51, 170):
+            p = Plant()
+            p.override["probe_mv"] = 755
+            p.tick()
+            p.override["probe_mv"] = 78
+            p.c.step(gap, p.inputs())
+            self.assertEqual(p.c.error, "" if gap <= 50 else "dsr_or_probe")
+            p.override["probe_mv"] = 765
+            self.assertEqual(p.tick()["fault"], "dsr_or_probe")
+            self.assertFalse(p.c.relay or p.c.duty)
+
+    def test_short_or_saturation_on_first_poll_is_not_a_guard_transition(self):
+        for mv in (0, 38, 981, 3300):
+            p = Plant()
+            p.override["probe_mv"] = mv
+            self.assertEqual(p.tick()["fault"], "dsr_or_probe")
+
     def test_idle_current_fault_before_next_command(self):
         for channel in ("az_mv", "sh_mv"):
             with self.subTest(channel=channel):

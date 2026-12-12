@@ -264,7 +264,34 @@ def encoder_bounce():
     return interlock("bounce", "rotation_during_shutter")
 
 
+def startup():
+    result = {}
+    for signal in ("index", "proof"):
+        with pico(position=0.45, startupCase=signal) as port:
+            board = Board(port)
+            state = wait(board, lambda s: s["mode"] in ("engage", "travel"), False)
+            sample = port.samples[-1]
+            assert state["self_test"] == "passed" and sample["selected"]
+            assert sample["transitionAt"] < sample["gapAt"] < sample["selectedAt"]
+            dwell = sample["selectedAt"] - sample["gapAt"]
+            assert dwell >= 150, sample
+            result[signal + "_to_select_ms"] = round(dwell, 2)
+    with pico(position=0.45, startupCase="unlocked") as port:
+        expect_fault(lambda: wait(Board(port), secured, False), "dsr_or_probe")
+        last = port.samples[-1]
+        assert last["transitionAt"] and not last["selected"] and not last["armed"]
+        result["unlocked_inhibited"] = True
+    return result
+
+
 def selector():
+    with pico(beforeSelect=True) as port:
+        board = Board(port)
+        wait(board, lambda s: s["permit"])
+        expect_fault(lambda: board.exchange(True, "OPEN"), "interlock_edge")
+        sample = port.samples[-1]
+        assert sample["gapAt"] and not sample["selected"] and not sample["armed"]
+        assert not any(sample["outputs"][2:]) and sample["scratch"][0] == 0
     with pico(position=1, probeAttached=True) as port:
         board = Board(port)
         expect_fault(lambda: wait(board, lambda s: s["mode"] == "travel", False), "probe_coupling")
@@ -283,6 +310,7 @@ def selector():
         expect_fault(lambda: wait(board, secured, False), "endpoint_unconfirmed")
         assert not any(port.samples[-1]["outputs"])
     return dict(
+        before_select_inhibited=True,
         attached_inhibited=True,
         delayed_ms=590,
         missing_inhibited=True,
@@ -465,6 +493,7 @@ def run():
     path.write_text(json.dumps(result))
     prepare()
     for test in (
+        startup,
         selector,
         j1_power,
         service,

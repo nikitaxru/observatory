@@ -45,7 +45,31 @@ chip.gpio[16].addListener(() => {
 });
 const convert = chip.adc.onADCRead;
 let probeStep = false;
+let startupAt = null, transitionAt = null, gapAt = null, selectedAt = null;
 chip.adc.onADCRead = (channel) => {
+  if (channel === 2 && start.startupCase) {
+    // Force one burst to land inside the RC transition. Relative timing
+    // starts with the first ADC poll, independent of USB and ROM boot time.
+    startupAt ??= now();
+    if (samples < 18) adc(2, 926);
+    else if (samples === 18 || start.startupCase === "unlocked") {
+      transitionAt ??= now();
+      adc(2, 805);
+    }
+    if (gapAt === null && now() - startupAt >= 410 && start.startupCase !== "unlocked") {
+      // The digital inputs have already been read for this iteration.
+      const index = start.startupCase === "index";
+      const pin = index ? 2 : 10;
+      assert(!high(18) && !high(19));
+      fault = index ? "index_drop" : "aux_rise";
+      gapAt = now();
+      input(pin, !index);
+      after(1, () => {
+        fault = "";
+        input(pin, index);
+      });
+    }
+  }
   if (channel === 2 && probeStep && high(14)) {
     const age = Math.max(0, now() - rise - 0.025);
     adc(2, 926 - 859 * Math.exp(-age / 0.751));
@@ -91,7 +115,28 @@ chip.adc.onADCRead = (channel) => {
 
 let armed = false, selected = false, rise = null, pulseMs = null;
 chip.gpio[19].addListener(() => { if (high(19)) armed = true; });
-chip.gpio[18].addListener(() => { if (high(18)) selected = true; });
+chip.gpio[18].addListener(() => {
+  if (high(18)) {
+    selected = true;
+    selectedAt ??= now();
+  }
+});
+if (start.beforeSelect) {
+  // An OPEN command writes DIR before the first SELECT. Inject an
+  // unsolicited PROOF here, after the firmware has sampled the inputs.
+  chip.gpio[17].addListener(() => {
+    if (high(17) && gapAt === null) {
+      assert(!high(18) && !high(19));
+      gapAt = now();
+      fault = "aux_rise";
+      input(10, true);
+      after(1, () => {
+        fault = "";
+        input(10, false);
+      });
+    }
+  });
+}
 if (role === "dut") {
   input(13, false);
   input(15, true);
@@ -147,7 +192,7 @@ function plant() {
   input(2, home && fault !== "index_drop");
   input(3, home && position >= 1);
   input(4, home && position <= 0);
-  input(10, relay && fault !== "aux_drop");
+  input(10, fault === "aux_rise" || (relay && fault !== "aux_drop"));
   const load = direction > 0 ? position < 1 : position > 0;
   adc(1, duty && relay ? (load ? 115 : 50) : 0);
   const isolated = (relay && !start.probeAttached) || now() < probeAfter;
@@ -178,6 +223,7 @@ if (role === "survey") {
 function state() {
   return {
     ms: now(), angle, position, armed, selected, driveMs, samples, maxGap, current,
+    transitionAt, gapAt, selectedAt,
     pulseMs, outputs: [16, 17, 18, 19].map(high), scratch: [...watchdog.scratchData],
     reason: chip.readUint32(0x40058008),
   };

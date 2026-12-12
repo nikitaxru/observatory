@@ -35,6 +35,11 @@ class HAL(unittest.TestCase):
                 with self.subTest(pin=pin, phase=phase):
                     self.run_entry(pin, phase)
 
+    def test_feedback_gap_after_poll_prevents_first_selector_write(self):
+        for pin in (2, 10):
+            with self.subTest(pin=pin):
+                self.run_entry(pin, "select")
+
     def test_weather_pulse_between_reads_reverses_opening_safely(self):
         for pin in (5, 6):
             for phase in ("between", "write"):
@@ -62,7 +67,7 @@ class HAL(unittest.TestCase):
 
         def short_break():
             nonlocal tripped
-            states[trip] = int(trip == 15)
+            states[trip] ^= 1
             irq[trip](None)
             states[trip] ^= 1
             tripped = True
@@ -85,6 +90,10 @@ class HAL(unittest.TestCase):
 
             def __call__(self, value=None):
                 if value is not None:
+                    if phase == "select" and self.n == 17 and value and not tripped:
+                        short_break()
+                    if phase == "select" and self.n == 18 and value:
+                        raise AssertionError("SELECT rose after a feedback gap")
                     if self.n == 19 and value and tripped and not weather_loss:
                         raise AssertionError("ARM rose after IRQ")
                     states[self.n] = value
@@ -231,7 +240,10 @@ class HAL(unittest.TestCase):
             self.assertTrue(tripped)
             self.assertEqual(packets[-1]["fault"], "j1_power" if trip == 15 else "interlock_edge")
             self.assertFalse(packets[-1]["shutter_confirmed"])
-            self.assertTrue(0 < p.position < 1)
+            if phase == "select":
+                self.assertEqual(p.position, 0)
+            else:
+                self.assertTrue(0 < p.position < 1)
         elif phase != "stalled":
             self.assertEqual(packets[-1]["shutter"], "open")
             self.assertEqual(p.position, 0)

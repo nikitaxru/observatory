@@ -69,6 +69,7 @@ hardware:
 	$(PY) -m hardware.spice.handover
 	$(PY) -m hardware.spice.coast
 	$(PY) -m hardware.spice.slider
+	$(PY) -m hardware.spice.startup
 
 service:
 	@mkdir -p build/factory

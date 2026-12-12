@@ -3,9 +3,24 @@
 import sys
 
 if sys.implementation.name == "micropython":
-    from sensors import Marks, delta, probe, tick_delta
+    from sensors import AWAY, LOCKED, Marks, delta, probe, tick_delta
 else:
-    from .sensors import Marks, delta, probe, tick_delta
+    from .sensors import AWAY, LOCKED, Marks, delta, probe, tick_delta
+
+
+class Dwell:
+    """Time starts at the first positive observation, never before it."""
+
+    def __init__(self, required):
+        self.required = required
+        self.since = None
+
+    def update(self, now, valid):
+        if not valid:
+            self.since = None
+        elif self.since is None:
+            self.since = now
+        return self.since is not None and now - self.since >= self.required
 
 
 class Core:
@@ -57,7 +72,12 @@ class Core:
         self.recovering = self.enabled and watchdog and type(hint) is int and 0 <= hint < self.rev
         self.watchdog = watchdog
         self.qualified = False
-        self.confirmed = 0
+        self.confirmed = False
+        self.dock_hold = Dwell(150)
+        self.closed_hold = Dwell(350)
+        self.outside_hold = Dwell(150)
+        self.probe_acquired = False
+        self.startup_deadline = None
         self.attempts = 0
         self.mode, self.error, self.shutter = "boot", "", "unknown"
         self.finishing_shutter = False
@@ -67,7 +87,7 @@ class Core:
         self.isolated_samples = 0
         self.now = self.since = self.last_tick = self.still = self.relay_since = 0
         self.zero = self.prev = self.prev_edges = None
-        self.count = self.lease = self.good = self.docked = 0
+        self.count = self.lease = self.good = 0
         self.goal = self.target = None
         self.closing = self.home = self.relay = False
         self.duty = self.direction = self.motion = self.low = 0
@@ -84,11 +104,21 @@ class Core:
         self.endpoint_since = 0
         self.endpoint_stable = False
 
+    def dock_proven(self, s, reading):
+        return (
+            not self.relay
+            and not s["proof"]
+            and s["index"]
+            and reading == "locked"
+            and not s.get("selector_edge")
+            and not s.get("index_gap")
+        )
+
     def sample_endpoint(self, s, reading):
         # A powered motor and its sensor cannot prove a passive dock. Start
         # the dwell again after K1 has physically returned to measurement.
         end = None
-        if not self.relay and not s["proof"] and s["index"] and reading == "locked":
+        if self.dock_proven(s, reading):
             end = "closed" if s["closed"] else "open" if s["opened"] else None
         if end != self.endpoint:
             self.endpoint = end
@@ -101,7 +131,7 @@ class Core:
             self.approach = self.direction
         elif self.relay or self.now - self.still >= self.c["brake_ms"]:
             self.approach = 0
-        if not s["index"]:
+        if not s["index"] or s.get("index_gap"):
             self.edge_zero = None
         elif (
             not self.index_level
@@ -156,7 +186,10 @@ class Core:
         self.recovering = self.closing = True
         self.needs_review = True
         self.permit = self.home = self.qualified = False
-        self.lease = self.good = self.docked = self.confirmed = 0
+        self.lease = self.good = self.boot_samples = 0
+        self.dock_hold.update(self.now, False)
+        self.outside_hold.update(self.now, False)
+        self.confirmed = self.closed_hold.update(self.now, False)
         self.still = self.now
         self.state("boot")
         return True
@@ -242,7 +275,7 @@ class Core:
                 not self.needs_review
                 or not self.home
                 or self.shutter != "closed"
-                or self.confirmed < 350
+                or not self.confirmed
             ):
                 return "local_check_required"
             self.needs_review = False
@@ -359,7 +392,7 @@ class Core:
             return
         if self.mode in ("seek", "seek_stop"):
             return self.seek(s, reading)
-        if not self._update_reference(ms, s, reading, age):
+        if not self._update_reference(s, reading, age):
             return
         if self.mode == "boot":
             return self._boot(s, reading, age)
@@ -464,30 +497,36 @@ class Core:
                 return self.fail("endpoint_current_invalid")
         return reading
 
-    def _update_reference(self, ms, s, reading, age):
+    def _update_reference(self, s, reading, age):
         """A rejected sample owns the cycle, including during a recovery transition."""
         now = self.now
         sensing = not self.relay and not s["proof"] and self.mode not in ("brake", "verify")
-        if self.home and self.mode == "idle" and (not s["index"] or reading != "locked"):
-            return self.fail("dock_lost")
+        if self.mode == "boot" and (self.duty or self.relay or self.permit):
+            return self.fail("unexpected_output")
+        if self.home and self.mode == "idle":
+            if s["proof"] or s.get("selector_edge"):
+                return self.fail("selector")
+            if not self.dock_proven(s, reading):
+                return self.fail("dock_lost")
+        if (
+            self.self_test == "pending"
+            and not self.probe_acquired
+            and not self._startup_probe(s, reading, sensing)
+        ):
+            return
         if sensing and reading in ("unlocked", "invalid"):
             # A slider edge crosses the invalid voltages for ~2 ms. Remove drive
             # immediately. Interlock is re-evaluated at rest before any restart.
             if self.mode == "rotate":
                 self.state("settle")
-                self.docked = 0
-                self.home = False
+                self.home = self.dock_hold.update(now, False)
                 # Skip position inference for this edge. Still consume STOP,
                 # CLOSE and any revocation in this very sample. In settle no
                 # new drive is allowed and the brake timer starts at zero.
                 return True
             if self.mode != "settle" or age >= 50:
                 return self.fail("dsr_or_probe")
-        if sensing and s["index"] and reading == "locked":
-            self.docked += ms
-        else:
-            self.docked = 0
-        self.home = self.docked >= 150
+        self.home = self.dock_hold.update(now, sensing and self.dock_proven(s, reading))
         if self.marks:
             self.mark_active = s.get("mark")
         if self.az is not None and sensing and not self.recovering:
@@ -498,26 +537,55 @@ class Core:
                 if self.calibrate(issue):
                     return
                 return self.fail(issue)
-        if self.home and s["closed"] and not self.duty and not self.relay:
-            self.confirmed += ms
-        else:
-            self.confirmed = 0
-        if self.confirmed >= 350 and now - self.still >= self.c["brake_ms"]:
+        self.confirmed = self.closed_hold.update(now, self.home and s["closed"] and not self.duty)
+        if self.confirmed and now - self.still >= self.c["brake_ms"]:
             self.qualified = True
         return True
+
+    def _startup_probe(self, s, reading, sensing):
+        # With K1 off, Guard can reconnect a docked J8 during POST. The RC
+        # crosses the unlocked band on the way down. Accept only one brief
+        # transition ending in a locked dock, with no motion or lost proof.
+        if self.startup_deadline is None:
+            if not sensing or reading == "away":
+                return True
+            if reading == "locked":
+                self.probe_acquired = True
+                return True
+            self.startup_deadline = self.now + 50
+        if (
+            self.now > self.startup_deadline
+            or (self.still and self.now == self.still)
+            or not sensing
+            or not s["index"]
+            or s.get("index_gap")
+            or s.get("selector_edge")
+        ):
+            return self.fail("dsr_or_probe")
+        if reading == "locked":
+            self.probe_acquired = True
+            return True
+        if not LOCKED[1] < s["probe_mv"] < AWAY[0]:
+            return self.fail("dsr_or_probe")
+        self.boot_samples = 0
+        self.outside_hold.update(self.now, False)
+        return False
 
     def _boot(self, s, reading, age):
         now = self.now
         # Only observe. Never pulse a motor or K1 to diagnose an installed board.
-        if self.self_test == "pending":
-            if self.duty or self.relay or self.permit:
-                return self.fail("unexpected_output")
-            self.boot_samples = 0 if s["proof"] else self.boot_samples + 1
+        quiet = not s["proof"] and not s.get("selector_edge") and not s.get("index_gap")
+        self.boot_samples = self.boot_samples + 1 if quiet else 0
+        outside = self.outside_hold.update(now, quiet and not s["index"])
         if age > max(2000, self.c["brake_ms"] + 1500):
             return self.fail("manual_home_required")
         if now - self.still < max(500, self.c["brake_ms"]) or s["proof"] or self.boot_samples < 5:
             return
         if self.enabled and self.watchdog and not self.recovering and not self.qualified:
+            # A closed dock can obtain fresh proof without moving. Wait for
+            # the full post-dock dwell; an absent ticket never permits search.
+            if s["index"] and s["closed"]:
+                return
             return self.fail("no_ticket")
         if self.home:
             if self.endpoint and not self.endpoint_stable:
@@ -528,7 +596,7 @@ class Core:
             self.state("idle")
             if self.shutter != "closed" or self.recovering:
                 self.protect()
-        elif self.recovering and not s["index"]:
+        elif self.recovering and outside:
             self.edge_zero = None
             if s["opened"] or s["closed"]:
                 return self.fail("endpoint_away")
@@ -548,13 +616,7 @@ class Core:
 
     def _finish_recovery(self, s, age):
         now = self.now
-        if (
-            self.mode == "idle"
-            and self.qualified
-            and self.confirmed >= 350
-            and self.home
-            and s["closed"]
-        ):
+        if self.mode == "idle" and self.qualified and self.confirmed and self.home and s["closed"]:
             self.recovering = False
             if self.source == "manual":
                 self.needs_review = False
@@ -767,7 +829,7 @@ class Core:
             if s["index"] or reading in ("invalid", "unlocked"):
                 self.found = bool(s["index"])
                 self.state("seek_stop")
-                self.docked = 0
+                self.dock_hold.update(self.now, False)
                 return
             self.duty = self.c["seek_pwm"]
             return
@@ -778,20 +840,17 @@ class Core:
         age = self.now - self.since
         if reading not in ("away", "locked") and age >= 50:
             return self.fail("dsr_or_probe")
-        if s["index"] and reading == "locked":
+        contact = self.dock_proven(s, reading)
+        stable = self.dock_hold.update(self.now, contact)
+        if contact:
             self.found = True
-            if not self.docked:
-                self.docked = self.now
-        else:
-            self.docked = 0
         if age < self.c["brake_ms"] or not stationary:
             return
         if self.found:
-            if not self.docked:
+            if not contact:
                 return self.fail("dock_lost")
-            if self.now - self.docked < 150:
+            if not stable:
                 return
-            self.docked = 150
             self.home = True
             self.anchor()
             self.state("idle")

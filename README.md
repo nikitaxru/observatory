@@ -20,7 +20,7 @@ dev-gate make demo
 |---|---|
 | Тесты и компиляция MicroPython | `build/tests.log`, `build/mpy/` |
 | Слежение за M1 и проход через север | `build/tracking.html`, `build/tracking.csv`, `build/north.csv` |
-| Проскальзывание и восстановление | `build/wheel-slip.csv`, `build/recovery.csv` |
+| [Самопроверка при включении](docs/assembly.md#при-каждом-включении), проскальзывание и восстановление | `build/startup.csv`, `build/wheel-slip.csv`, `build/recovery.csv` |
 | [Аварийный перезапуск](docs/program.md#если-процесс-наблюдений-прервался) и [служба Linux](examples/observatory.service) | `build/interruption.json` |
 | Две виртуальные ночи | `build/alpaca.json`, `build/audiostar.json` |
 | [Отключение измерителя J8](docs/electronics.md#подключение-guard-c) | `build/guard/schematic.pdf`, `build/guard/layout.pdf`, `build/guard/bom.csv`, `build/handover.csv`, `build/coast.csv`, `build/window.csv`, `build/common.csv` |

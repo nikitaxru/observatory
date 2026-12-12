@@ -58,6 +58,60 @@ class Recovery(unittest.TestCase):
             self.stopped(p, "manual_home_required")
             self.assertLess(p.travel, 0.01)
 
+    def test_no_ticket_can_only_requalify_stable_closed_home_without_motion(self):
+        p = RestartPlant()
+        p.guard_ms = 590
+        p.reset()
+        self.assertFalse(p.c.recovering)
+        p.advance(1060)
+        self.assertTrue(p.c.home)
+        self.assertFalse(p.memory[MARK] or p.c.qualified or p.c.duty or p.c.relay)
+        state = p.advance(120)
+        self.assertTrue(state["shutter_confirmed"] and p.c.qualified and p.memory[MARK])
+        self.assertFalse(p.travel or p.shutter_started)
+        p = RestartPlant()
+        p.position = 0.3
+        p.reset()
+        p.advance(1000)
+        self.stopped(p, "no_ticket")
+
+    def test_ticket_needs_350_ms_from_first_closed_sample_after_a_gap(self):
+        for gap in range(1, 201):
+            p = RestartPlant()
+            p.guard_ms = 0
+            p.advance(220)
+            self.assertTrue(p.c.home)
+            p.override["closed"] = False
+            p.tick()
+            del p.override["closed"]
+            for dt in (gap, 200, 149):
+                p.c.step(dt, p.inputs())
+                p.ticket.save(p.c)
+                self.assertFalse(p.c.qualified or p.memory[MARK])
+            p.c.step(1, p.inputs())
+            p.ticket.save(p.c)
+            self.assertTrue(p.c.qualified and p.memory[MARK])
+
+    def test_single_absent_index_at_boot_deadline_cannot_start_search(self):
+        p = at(0, 0.5)
+        p.advance(480)
+        p.override["index"] = False
+        self.assertEqual(p.tick()["mode"], "boot")
+        del p.override["index"]
+        self.assertEqual(p.advance(160)["mode"], "boot")
+        self.closed(p)
+        self.assertFalse(p.max_search or p.travel)
+
+    def test_search_needs_stable_off_dock_after_selector_bounce(self):
+        p = at(12, 1)
+        p.advance(480)
+        p.override["selector_edge"] = True
+        p.tick()
+        del p.override["selector_edge"]
+        self.assertEqual(p.advance(160)["mode"], "boot")
+        self.assertEqual(p.tick()["mode"], "seek")
+        self.closed(p)
+
     def test_double_reset(self):
         for elapsed in (300, 2400, 6000):
             p = at(15, 1)
