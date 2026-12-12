@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from xml.etree import ElementTree
 
 from factory import copper
-from factory.bridges import neighbors
+from factory.bridges import short_plan
 from factory.dut import Device
 from factory.jig import Fixture
 from factory.runner import Link, check
@@ -238,12 +238,15 @@ def check_leads():
 
 def check_bridges(nodes, isolated):
     """A short collapses resistance between the same two nets at all locations."""
-    pairs = neighbors(nodes, Path("build/station.d356").read_bytes())
+    pairs = short_plan(nodes, Path("build/station.d356").read_bytes())
     if set(isolated) - {pin for pads in pairs for pin in pads}:
         raise RuntimeError("isolated pin missing from neighbor plan")
     with Path("build/factory/bridges.csv").open(newline="") as file:
         header, *rows = csv.reader(file)
     nets = {tuple(sorted(names)) for names in pairs.values()}
+    supplies = ("V5", "GND", "V33", "VSYS", nodes["U1", 40])
+    if not set(combinations(sorted(supplies), 2)) <= nets:
+        raise RuntimeError("untested supply pair")
     for short in [None, *sorted(nets)]:
         measures = io.StringIO()
         writer = csv.writer(measures)

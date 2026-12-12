@@ -1,4 +1,4 @@
-"""Find nearby pads on different nets in the KiCad IPC-D-356A export of Rev D."""
+"""Plan unpowered short tests for adjacent pads and the Rev D power rails."""
 
 import re
 from itertools import combinations
@@ -6,6 +6,15 @@ from math import hypot
 
 # CUST 0 coordinates are in 0.0001 inch. Include a small rounding margin on 1 mm.
 GAP = 400
+# VSYS first so the probe order across both supply diodes is consistent.
+# VBUS is isolated on the carrier but connects to USB on the fitted Pico.
+POWER = {
+    ("U1", 39): "VSYS",
+    ("J1", 1): "V5",
+    ("U1", 36): "V33",
+    ("U1", 40): "unconnected-(U1-VBUS-Pad40)",
+    ("J1", 2): "GND",
+}
 GEOMETRY = re.compile(r"A0[01]X([+-]\d{6})Y([+-]\d{6})X(\d{4})Y(\d{4})R000 S[02]")
 
 
@@ -41,6 +50,10 @@ def pads(data, nodes):
     return result
 
 
+def pair_labels(a, b):
+    return f"{a[0]}.{a[1]}", f"{b[0]}.{b[1]}"
+
+
 def neighbors(nodes, data):
     geometry = pads(data, nodes)
     pairs = {}
@@ -53,7 +66,21 @@ def neighbors(nodes, data):
         dx = max(0, abs(x - u) - (w + p) / 2)
         dy = max(0, abs(y - v) - (h + q) / 2)
         if hypot(dx, dy) <= GAP:
-            pairs[f"{a[0]}.{a[1]}", f"{b[0]}.{b[1]}"] = nodes[a], nodes[b]
+            pairs[pair_labels(a, b)] = nodes[a], nodes[b]
     if not pairs:
         raise ValueError("no neighboring pads found")
+    return pairs
+
+
+def short_plan(nodes, data):
+    """Keep every close pair and cover each remaining rail pair exactly once."""
+    pairs = neighbors(nodes, data)
+    covered = {frozenset(names) for names in pairs.values()}
+    for pad, name in POWER.items():
+        if nodes.get(pad) != name:
+            raise ValueError(f"expected {name} at {pad[0]}.{pad[1]}")
+    for a, b in combinations(POWER, 2):
+        names = nodes[a], nodes[b]
+        if frozenset(names) not in covered:
+            pairs[pair_labels(a, b)] = names
     return pairs

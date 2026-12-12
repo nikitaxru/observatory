@@ -14,7 +14,7 @@ from pathlib import Path
 
 from hardware.logic import node_map, schematic, unpopulated
 
-from .bridges import neighbors
+from .bridges import short_plan
 from .service import REVISION
 
 FIELDS = ["PadA", "PadB", "NetA", "NetB", "Serial", "Ohm"]
@@ -113,7 +113,7 @@ def validate(pairs, source, serial, continuity, isolation, *, bridges=False):
 SCOPES = {
     "copper": "bare copper only",
     "joints": "assembled lead continuity",
-    "bridges": "assembled adjacent pad shorts",
+    "bridges": "assembled adjacent pad and power rail shorts",
 }
 
 
@@ -131,7 +131,7 @@ class Artwork:
 
     def pairs(self, kind):
         if kind == "bridges":
-            return neighbors(self.nodes, self.layout)
+            return short_plan(self.nodes, self.layout)
         if kind == "joints":
             return plan(self.nodes, omitted=unpopulated(self.root))
         if kind == "copper":
@@ -172,7 +172,7 @@ def main():
     modes.add_argument(
         "--assembled", action="store_true", help="unpowered board, probe component leads"
     )
-    modes.add_argument("--bridges", action="store_true", help="unpowered adjacent pad short test")
+    modes.add_argument("--bridges", action="store_true", help="unpowered pad and supply short test")
     parser.add_argument("--bridge-min", type=float, help="minimum approved pad resistance in ohms")
     parser.add_argument("--serial")
     parser.add_argument("--continuity-max", type=float, help="maximum resistance in ohms")

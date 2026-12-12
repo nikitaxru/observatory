@@ -3,7 +3,7 @@
 import io
 import unittest
 
-from factory.bridges import neighbors
+from factory.bridges import neighbors, short_plan
 from factory.copper import FIELDS, validate
 
 LAYOUT = b"""P  UNITS CUST 0
@@ -21,6 +21,10 @@ HEADER = "NeighborA,NeighborB,NetA,NetB,Serial,Ohm\n"
 
 
 class Bridges(unittest.TestCase):
+    def test_matching_layout_and_schematic_still_need_all_supplies(self):
+        with self.assertRaisesRegex(ValueError, "expected VSYS"):
+            short_plan(NODES, LAYOUT)
+
     def test_close_distinct_nets_only(self):
         pairs = neighbors(NODES, LAYOUT)
         self.assertEqual(pairs, {("U1.1", "U1.2"): ("A", "NC"), ("U2.1", "U2.2"): ("C", "D")})
