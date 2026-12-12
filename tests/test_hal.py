@@ -8,7 +8,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from firmware import control, sensors, wire
+from firmware import control, encoder, sensors, wire
 from sim.pico import EndOfBench
 from sim.simulator import SIM, Plant
 
@@ -159,6 +159,7 @@ class HAL(unittest.TestCase):
             ),
             control=control,
             sensors=sensors,
+            encoder=encoder,
             wire=wire,
             sitecfg=SimpleNamespace(config=dict(SIM, bench_verified=True)),
             select=SimpleNamespace(poll=lambda: poll, POLLIN=1),

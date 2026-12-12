@@ -12,7 +12,7 @@
 
 ## Конфигурация
 
-Конфигурация хоста задаётся по [шаблону](../examples/site.example.json). В шаблоне Pico [sitecfg.example.py](../firmware/sitecfg.example.py) время в миллисекундах, границы АЦП в мВ, углы в градусах. `ticks` — число всех переходов A/B за полный оборот, `north` — реальный азимут HOME от географического севера по часовой стрелке. Копируют main.py, control.py, sensors.py, restart.py, wire.py и проверенный sitecfg.py в корень MicroPython для RP2040. Файлы .mpy в build/mpy служат для проверки компиляции. Для загрузки на Pico нужен совместимый MicroPython.
+Конфигурация хоста задаётся по [шаблону](../examples/site.example.json). В шаблоне Pico [sitecfg.example.py](../firmware/sitecfg.example.py) время в миллисекундах, границы АЦП в мВ, углы в градусах. `ticks` — число всех переходов A/B за полный оборот, `north` — реальный азимут HOME от географического севера по часовой стрелке. Копируют main.py, control.py, encoder.py, sensors.py, restart.py, wire.py и проверенный sitecfg.py в корень MicroPython для RP2040. Файлы .mpy в build/mpy служат для проверки компиляции. Для загрузки на Pico нужен совместимый MicroPython.
 
 ### Подключение контроллера
 

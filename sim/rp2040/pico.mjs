@@ -108,6 +108,12 @@ if (role === "station") {
   }
   plant();
 }
+if (role === "survey") {
+  adc(2, 65);
+  for (const pin of [16, 17, 18, 19]) {
+    chip.gpio[pin].addListener(() => assert(!high(pin), "active survey output"));
+  }
+}
 
 function state() {
   return {
@@ -136,6 +142,21 @@ function next() {
   }
   if (!request) return sim.stop();
   const { data, delay, event } = JSON.parse(request);
+  if (role === "survey") {
+    assert.equal(data, "");
+    // One cycle inside a single sampling interval. Both endpoints read 00.
+    const phases = { cw: [1, 3, 2, 0], ccw: [2, 3, 1, 0], only_a: [2, 0], only_b: [1, 0] };
+    (phases[event] ?? []).forEach((ab, i) => after(2 + 3 * i, () => {
+      input(0, ab & 2);
+      input(1, ab & 1);
+    }));
+    sent = now();
+    return;
+  }
+  if (event === "bounce") {
+    input(1, true);
+    after(1, () => input(1, false));
+  }
   if (event === "hang") {
     assert(high(19), "expected a running drive");
     frozen = true;

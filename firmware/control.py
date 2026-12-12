@@ -3,9 +3,9 @@
 import sys
 
 if sys.implementation.name == "micropython":
-    from sensors import Marks, delta, probe
+    from sensors import Marks, delta, probe, tick_delta
 else:
-    from .sensors import Marks, delta, probe
+    from .sensors import Marks, delta, probe, tick_delta
 
 
 class Core:
@@ -61,7 +61,7 @@ class Core:
         self.self_test = "pending"
         self.boot_samples = 0
         self.now = self.since = self.last_tick = self.still = self.relay_since = 0
-        self.zero = self.prev = None
+        self.zero = self.prev = self.prev_edges = None
         self.count = self.lease = self.good = self.docked = 0
         self.goal = self.target = None
         self.closing = self.home = self.relay = False
@@ -382,17 +382,24 @@ class Core:
         if self.mode in ("idle", "boot") and max(s["az_mv"], s["sh_mv"]) > self.c["off_max_mv"]:
             return self.fail("current_while_off")
         if self.prev is not None:
-            change = (s["ticks"] - self.prev + 0x800000) % 0x1000000 - 0x800000
-            if change:
+            change = tick_delta(s["ticks"], self.prev)
+            edges = tick_delta(s["edges"], self.prev_edges)
+            if edges < abs(change) or (edges - change) & 1:
+                return self.fail("quadrature")
+            if edges:
                 self.still = self.last_tick = now
                 if self.relay or self.mode in ("engage", "verify"):
                     return self.fail("rotation_during_shutter")
-                if self.mode in ("rotate", "seek", "seek_stop") and change * self.direction < 0:
+                if (
+                    self.mode in ("rotate", "seek", "seek_stop")
+                    and change * self.direction != edges
+                ):
                     return self.fail("wrong_direction")
                 if self.mode == "idle":
                     return self.fail("uncommanded_motion")
                 self.count += change
         self.prev = s["ticks"]
+        self.prev_edges = s["edges"]
         if self.zero is not None:
             self.az = (self.c["north"] + (self.count - self.zero) * 360 / self.rev) % 360
 

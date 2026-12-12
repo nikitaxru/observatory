@@ -22,7 +22,7 @@ dev-gate make demo
 | Слежение, восстановление, две виртуальные ночи | `build/tracking.html`, `build/recovery.csv`, `build/alpaca.json`, `build/audiostar.json` |
 | Четыре листа схемы, карта монтажа и комплектовка | `build/schematic.pdf`, `build/layout.pdf`, `build/bom.csv` |
 | Оснастка и приёмка | `build/fixture.pdf`, `build/station.d356`, `build/factory/copper.csv`, `build/factory/joints.csv`, `build/factory/bridges.csv`, `build/factory/inspection.csv`, `build/factory/simulation.json`, `build/factory/faults.csv` |
-| ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |
+| ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/encoder.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |
 
 Для [выполнения MicroPython на виртуальном RP2040](docs/rp2040.md) нужен также Node.js. Один раз запустить `dev-gate make pico-setup`, затем `dev-gate make pico`. Отчёт об обмене по USB, работе АЦП, прерываниях и восстановлении после сброса находится в `build/rp2040/result.json`.
 
@@ -39,6 +39,6 @@ dev-gate make demo
 
 ## С чего начать на объекте
 
-До подключения приводов [проверить пульт по ASCOM](docs/audiostar.md) и [пассивно измерить штатное колесо и пластины](docs/commissioning.md#штатные-пластины). Наличие независимых INDEX, OPEN и CLOSED для управления приводами ещё нужно установить. [Проверка смещения и калибровка](docs/calibration.md) опирается на проход HOME. Между проходами общее проскальзывание колеса может остаться незамеченным.
+До подключения приводов [проверить пульт по ASCOM](docs/audiostar.md), [проверить оба сигнала колеса](docs/commissioning.md#сбор-данных-до-настройки-вращения) и [измерить зону пластин](docs/commissioning.md#штатные-пластины). Наличие независимых INDEX, OPEN и CLOSED для управления приводами ещё нужно установить. [Проверка смещения и калибровка](docs/calibration.md) опирается на проход HOME. Между проходами общее проскальзывание колеса может остаться незамеченным.
 
 В базовой комплектации J10, R34, R35 и C16 пропускаются. [Дополнительные метки](docs/night.md) и камера отключены. [Сравнение вариантов позиционирования](docs/position-comparison.html) открывается локально в браузере. [Возврат после watchdog](docs/recovery.md) требует отдельного допуска.

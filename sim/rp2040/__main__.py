@@ -1,5 +1,6 @@
 """Run the production and test firmware under the official MicroPython RP2 interpreter."""
 
+import csv
 import json
 import select
 import subprocess
@@ -10,6 +11,7 @@ from pathlib import Path
 from factory.runner import Link
 from factory.spec import supply_errors
 from firmware.restart import MAGIC
+from host.encoder import capture, diagnose
 from host.links import Board, secured
 
 from .images import OUT, flash, prepare
@@ -167,19 +169,49 @@ def expect_fault(operation, error):
         raise AssertionError(f"missing fault {error}")
 
 
-def interlock():
+def interlock(event="trip", fault="interlock_edge"):
     # Boot docked and open. A sub-sample SAFE break must latch during closure.
     with pico(position=1) as port:
         board = Board(port)
         wait(board, lambda s: s["mode"] == "travel", False)
-        port.event = "trip"
-        expect_fault(lambda: board.exchange(False), "interlock_edge")
+        port.event = event
+        expect_fault(lambda: board.exchange(False), fault)
         at_trip = port.samples[-1]
-        expect_fault(lambda: board.exchange(False), "interlock_edge")
+        expect_fault(lambda: board.exchange(False), fault)
         last = port.samples[-1]
         assert last["armed"] and not any(last["outputs"])
         assert last["driveMs"] == at_trip["driveMs"] and last["scratch"][0] == 0
         return dict(**port.metrics(), inhibited=True)
+
+
+def encoder_bounce():
+    return interlock("bounce", "rotation_during_shutter")
+
+
+def survey():
+    result = {}
+    with pico("survey") as port:
+
+        class Stream:
+            def read_until(self, size):
+                # Advance the virtual input source without sending USB bytes.
+                port.event = event
+                port.write(b"")
+                return port.read_until(size)
+
+        for event in ("cw", "ccw", "only_a", "only_b"):
+            lines = capture(Stream(), 0.15)
+            report = diagnose(csv.DictReader(lines))
+            cycles = report["samples"] - 1
+            assert report["edges_a"] == (0 if event == "only_b" else 2 * cycles)
+            assert report["edges_b"] == (0 if event == "only_a" else 2 * cycles)
+            if event.startswith("only"):
+                assert report["result"] == event and report["ticks"] == 0
+            else:
+                assert report["result"] == "quadrature" and report["direction"] == event
+            result[event] = report
+        assert not any(s["armed"] or s["selected"] or any(s["outputs"]) for s in port.samples)
+    return result
 
 
 def fixture():
@@ -236,7 +268,7 @@ def run():
     path = OUT / "result.json"
     path.write_text(json.dumps(result))
     prepare()
-    for test in (fixture, maintenance, service, interlock, watchdog):
+    for test in (survey, encoder_bounce, fixture, maintenance, service, interlock, watchdog):
         result[test.__name__] = test()
         print(test.__name__, result[test.__name__], flush=True)
     for event in ("heartbeat", "bad_crc", "mains", "dry", "interrupt"):

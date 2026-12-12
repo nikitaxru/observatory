@@ -43,7 +43,7 @@ test:
 
 firmware:
 	@mkdir -p build/mpy
-	@set -e; for mod in main control sensors wire restart survey; do \
+	@set -e; for mod in main control encoder sensors wire restart survey; do \
 	    mpy-cross -march=armv6m -o build/mpy/$$mod.mpy firmware/$$mod.py; \
 	done
 

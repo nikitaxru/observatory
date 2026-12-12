@@ -3,7 +3,7 @@
 import json
 
 from firmware.control import Core
-from firmware.sensors import delta
+from firmware.sensors import delta, tick_delta
 from firmware.wire import Receiver, frame
 
 SIM = dict(
@@ -32,6 +32,7 @@ class Plant:
         self.override = {}
         self.c = Core(SIM)
         self.slip_deg = 0.0
+        self.last_ticks = self.edges = 0
         self.cycle = 0
         self.trace = []
         self.freeze = self.stuck = False
@@ -59,6 +60,9 @@ class Plant:
             bad_encoder=False,
         )
         s.update(self.override)
+        self.edges = (self.edges + abs(tick_delta(s["ticks"], self.last_ticks))) & 0xFFFFFF
+        self.last_ticks = s["ticks"]
+        s.setdefault("edges", self.edges)
         return s
 
     def tick(self, cmd="", good=True):

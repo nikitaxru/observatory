@@ -59,8 +59,13 @@ def flash(image, role):
             target.write(data)
 
     install("wire.py", Path("firmware/wire.py").read_bytes())
-    if role == "station":
-        for name in ("main.py", "control.py", "sensors.py", "restart.py"):
+    if role in ("station", "survey"):
+        for name in ("encoder.py", "sensors.py"):
+            install(name, (Path("firmware") / name).read_bytes())
+    if role == "survey":
+        install("main.py", Path("firmware/survey.py").read_bytes())
+    elif role == "station":
+        for name in ("main.py", "control.py", "restart.py"):
             install(name, (Path("firmware") / name).read_bytes())
         install("sitecfg.py", ("config = " + repr(dict(SEARCH, bench_verified=True))).encode())
     elif role in ("dut", "jig"):

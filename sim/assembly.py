@@ -74,7 +74,16 @@ class Bench:
         return self.fault.get("input", {}).get(bit, self.level_at(source))
 
     def level_at(self, pin):
-        return self.level.get(("jig", pin), int(pin in (0, 1, 8, 9)))
+        level = self.level.get(("jig", pin), int(pin in (0, 1, 8, 9)))
+        if pin in (0, 1) and not level:
+            # 8.87k jig load + 1k series on the board. Corner cases in encoder.cir.
+            pull = self.fault.get("encoder_pull", {}).get(pin, 68000)
+            load = 8870 + 1000
+            volts = 3.3 * load / (load + pull)
+            if 0.8 < volts < 2:
+                raise ValueError("ambiguous encoder level")
+            return int(volts >= 2)
+        return level
 
     def read(self, side, pin):
         if side == "dut":
@@ -149,6 +158,8 @@ class Bench:
 
 
 def faults():
+    for pin, ref in enumerate(("R3", "R5")):
+        yield f"{ref} 4k7 instead of 68k", {"encoder_pull": {pin: 4700}}
     for label, names in (("input", INPUTS), ("output", OUTPUTS)):
         for bit, value in product(range(len(names)), range(2)):
             yield f"{names[bit]} stuck {value}", {label: {bit: value}}

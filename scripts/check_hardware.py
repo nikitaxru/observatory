@@ -107,6 +107,19 @@ if __name__ == "__main__":
         raise SystemExit("Assertions required for the verification suite")
     kicad_check()
     check_trace(
+        "encoder",
+        {
+            "asserted": (0, 0.8),
+            "released": (2, 3.5),
+            "down": (0, 0.001),
+            "up": (0, 0.001),
+            # Leave at least 70 mV to either guaranteed input threshold.
+            "jig_low": (0, 0.8 - 0.07),
+            "jig_wrong": (2 + 0.07, 3.5),
+            "prior_low": (2, 3.3),
+        },
+    )
+    check_trace(
         "settle",
         {
             "away": (0.89, 0.98),

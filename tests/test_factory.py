@@ -20,6 +20,14 @@ def bench(**fault):
 
 
 class FixtureTest(unittest.TestCase):
+    def test_previous_encoder_pullups_fail_under_fixture_load(self):
+        for pin, channel in enumerate("AB"):
+            lab = bench(encoder_pull={pin: 4700})
+            result = check(*lab.links(), {})
+            self.assertEqual(result["result"], "FAIL")
+            self.assertEqual(result["rows"][-1]["vector"]["name"], "all-low")
+            self.assertIn(channel + " expected 0", result["errors"])
+
     def test_truth_table_unique_and_both_directions(self):
         rows = [v for v in vectors() if v.name.startswith("gate-")]
         self.assertEqual(len(set((v.inputs, v.drive) for v in rows)), 512)

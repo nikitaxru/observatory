@@ -7,8 +7,8 @@ import time
 
 import micropython
 from control import Core
+from encoder import connect
 from machine import ADC, PWM, WDT, Pin, disable_irq, enable_irq
-from sensors import Quadrature
 from wire import Receiver, frame
 
 arm = Pin(19, Pin.OUT, value=0)
@@ -40,15 +40,7 @@ def run():
     c = Core(config, hint, watchdog)
     mark = Pin(12, Pin.IN, None) if c.marks else None
     test = Pin(13, Pin.IN, Pin.PULL_UP)
-    micropython.alloc_emergency_exception_buf(128)
-    a, b = Pin(0, Pin.IN), Pin(1, Pin.IN)
-    enc = Quadrature((a() << 1) | b())
-
-    def edge(_):
-        enc.edge((a() << 1) | b())
-
-    for pin in (a, b):
-        pin.irq(edge, trigger=Pin.IRQ_FALLING | Pin.IRQ_RISING, hard=True)
+    read_encoder = connect()
     interlock_lost = False
     invalidate = ticket.clear if ticket is not None else None
 
@@ -118,7 +110,8 @@ def run():
             sample["key"] = key()
         if mark is not None:
             sample["mark"] = not mark()
-        sample["ticks"], sample["bad_encoder"] = enc.count, enc.error
+        sample["ticks"], sample["bad_encoder"], _, edges_a, edges_b = read_encoder()
+        sample["edges"] = (edges_a + edges_b) & 0xFFFFFF
         sample["az_mv"] = max(az.read_u16() for _ in range(8)) * 3300 // 65535
         sample["sh_mv"] = max(sh.read_u16() for _ in range(8)) * 3300 // 65535
         sample["probe_mv"] = sum(probe.read_u16() for _ in range(8)) * 3300 // 524280

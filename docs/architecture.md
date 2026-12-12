@@ -25,7 +25,7 @@ flowchart TB
 |---|---|---|
 | Наблюдения | Расписание, телескоп, геометрия щели, съёмка и погода. Единственный владелец USB | [Session](../host/session.py), [Tracker](../host/tracking.py), [Program](../host/program.py) |
 | Контроллер | Автомат состояний и обработка датчиков. Один шаг обрабатывает один набор показаний, без файлов и сети | [Core](../firmware/control.py), [датчики](../firmware/sensors.py) |
-| Ввод и вывод | Прерывания, ADC, watchdog, обмен USB, безопасный старт | [main](../firmware/main.py), [протокол](../firmware/wire.py) |
+| Ввод и вывод | Прерывания, ADC, watchdog, обмен USB, безопасный старт | [main](../firmware/main.py), [вход A/B](../firmware/encoder.py), [протокол](../firmware/wire.py) |
 | Аппаратура | Логика допуска PWM на плате. Внешние K0, K1, защита проводки и механические концевики | [Блокировки](../hardware/station/interlocks.kicad_sch), [схема соединений](electronics.md) |
 | Модели | Подменяют физику, GPIO и сеть в проверках. Применяют тот же автомат состояний | [Механика](../sim/simulator.py), [Pico](../sim/pico.py), [сеть](../sim/network_demo.py) |
 

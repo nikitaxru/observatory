@@ -27,6 +27,13 @@ def check(path, bom):
         "J8": "SENSE GND",
         "J9": "V33 KEY_IN",
         "J10": "V5 GND MAG_IN",
+        "R1": "IR V5",
+        "R2": "A_IN ENC_A",
+        "R3": "ENC_A V33",
+        "R4": "B_IN ENC_B",
+        "R5": "ENC_B V33",
+        "C1": "ENC_A GND",
+        "C2": "ENC_B GND",
         "R34": "MAG_IN V33",
         "R35": "MAG_IN MAG",
         "C16": "MAG GND",
@@ -40,6 +47,17 @@ def check(path, bom):
         "C10": "PROBE GND",
     }.items():
         assert [nodes[ref, i + 1] for i in range(len(ordered.split()))] == ordered.split(), ref
+    # Keep the electrical model tied to both assembled encoder channels.
+    for ref, value in {
+        "R1": "220R",
+        "R2": "1k",
+        "R3": "68k",
+        "R4": "1k",
+        "R5": "68k",
+        "C1": "1n",
+        "C2": "1n",
+    }.items():
+        assert root.findtext(f'./components/comp[@ref="{ref}"]/value') == value, ref
     gpio = {
         int(n.get("pinfunction").split("_")[0][2:]): nodes["U1", int(n.get("pin"))]
         for n in root.findall('./nets/net/node[@ref="U1"]')

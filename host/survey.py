@@ -7,10 +7,10 @@ from pathlib import Path
 from statistics import median
 
 from firmware.sensors import delta, probe
+from host.encoder import samples as encoder_samples
 
 
 def analyze(rows, *, plates=False):
-    prev = last_ms = None
     total = 0
     centers = []
     windows = []
@@ -20,23 +20,16 @@ def analyze(rows, *, plates=False):
     inside = False
     samples = 0
     edge_step = 0
-    for raw in rows:
-        s = {k: int(v) for k, v in raw.items()}
-        if not 0 <= s["ticks"] <= 0xFFFFFF:
-            raise ValueError("not a 24-bit encoder count")
+    for s, diff, a, b in encoder_samples(rows, allow_legacy=True):
         if s["bad"] or s["proof"] or s["opened"] and s["closed"]:
             raise ValueError("encoder, selector or endpoint conflict")
-        diff = 0
-        if last_ms is not None:
-            if not 0 < s["ms"] - last_ms <= 100:
-                raise ValueError("sample gap")
-            diff = (s["ticks"] - prev + 0x800000) % 0x1000000 - 0x800000
-            if diff:
-                if direction * diff < 0:
-                    raise ValueError("one direction per survey")
-                direction = 1 if diff > 0 else -1
-                total += abs(diff)
-        prev, last_ms = s["ticks"], s["ms"]
+        if "seq" in s and a + b != abs(diff):
+            raise ValueError("encoder direction changed between samples")
+        if diff:
+            if direction * diff < 0:
+                raise ValueError("one direction per survey")
+            direction = 1 if diff > 0 else -1
+            total += abs(diff)
         status = probe(s["probe_mv"])
         if plates and status not in ("locked", "away"):
             raise ValueError("ambiguous plate reading or DSR not locked")
@@ -73,6 +66,7 @@ def analyze(rows, *, plates=False):
         raise ValueError("implausible marker spacing")
     return dict(
         source="plates" if plates else "index",
+        has_edge_counters="seq" in s,
         center_ticks=centers,
         max_edge_step_ticks=edge_step,
         direction=direction,

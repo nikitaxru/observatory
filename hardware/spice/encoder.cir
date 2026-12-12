@@ -1,0 +1,37 @@
+Rev C J2. Hypothetical current-limited optical sink, not a measured DDW model.
+* Available current in uA. Saturation region approximated by 6k (0.30 V at 50 uA).
+Vphoto light 0 pulse(5 50 1m 1u 1u 3m 10m)
+.subckt wheel gp light params: vdd=3.3 pull=68k leak=0
+Vio rail 0 {vdd}
+Rpull rail gp {pull}
+Rseries gp wire 1010
+Cpin gp 0 1.1n
+Cwire wire 0 2n
+Ipin gp 0 {leak}
+Bsink wire 0 I=min(v(wire)/6000,v(light)*1u)
+.ends wheel
+* Slow turn-on and slow release at opposite component corners.
+Xlow lo light wheel vdd=3.5 pull=67.32k leak=-1u
+Xhigh hi light wheel vdd=3.1 pull=68.68k leak=1u
+Xold old light wheel pull=4.7k
+* Jig, worst low with 8.87k + 1k series and 0.3 V output low.
+.param Rload_nom=8870+1000
+Vjig output 0 0.3
+Vmax io 0 3.5
+Rjig output sense {Rload_nom*1.01}
+Rup io sense 67.32k
+Ijig 0 sense 1u
+* The old 4k7 in either position must read high even with an ideal jig low.
+Vmin supply 0 3.1
+Rwrong supply fail 4.747k
+Rload fail 0 {Rload_nom*0.99}
+Ileak fail 0 1u
+.tran 0.5u 7m
+.meas tran asserted find v(lo) at=3.95m
+.meas tran released find v(hi) at=6.95m
+.meas tran down trig v(light) val=27.5 rise=1 targ v(lo) val=0.8 fall=1
+.meas tran up trig v(light) val=27.5 fall=1 targ v(hi) val=2 rise=1
+.meas tran jig_low find v(sense) at=3m
+.meas tran jig_wrong find v(fail) at=3m
+.meas tran prior_low find v(old) at=3.95m
+.end

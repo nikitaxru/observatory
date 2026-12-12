@@ -5,6 +5,11 @@ def delta(angle):
     return (angle + 180) % 360 - 180
 
 
+def tick_delta(current, previous):
+    """Signed displacement of a wrapping 24-bit encoder counter."""
+    return ((current - previous + 0x800000) & 0xFFFFFF) - 0x800000
+
+
 def probe(mv):
     for lo, hi, value in ((39, 100, "locked"), (760, 865, "unlocked"), (890, 980, "away")):
         if lo <= mv <= hi:
@@ -18,9 +23,17 @@ class Quadrature:
     def __init__(self, initial):
         self.prev = initial
         self.count = 0
+        self.edges_a = self.edges_b = 0
         self.error = False
 
     def edge(self, state):
+        # Monotonic counters retain activity even when +1 and -1 cancel
+        # before the next poll. Keep hard IRQ arithmetic within small ints.
+        changed = self.prev ^ state
+        if changed & 2:
+            self.edges_a = (self.edges_a + 1) & 0xFFFFFF
+        if changed & 1:
+            self.edges_b = (self.edges_b + 1) & 0xFFFFFF
         change = self.table[self.prev * 4 + state]
         self.prev = state
         if change == 2:

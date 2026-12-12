@@ -5,7 +5,7 @@ import sys
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from firmware import control, restart, sensors, wire
+from firmware import control, encoder, restart, sensors, wire
 from sim.recovery import SEARCH, RestartPlant
 
 
@@ -135,6 +135,7 @@ def replay(read_mv, position=1, trip=False, offset=0, fixture=False):
         ),
         control=control,
         sensors=sensors,
+        encoder=encoder,
         restart=restart,
         wire=wire,
         sitecfg=SimpleNamespace(config=dict(SEARCH, bench_verified=True)),
