@@ -2,6 +2,7 @@
 
 from .audiostar import validate_profile
 from .cabinet import validate_cabinet
+from .lan import validate_lan
 from .links import number
 
 
@@ -30,6 +31,8 @@ def validate_weather(site):
 def validate(site):
     if site.get("commissioned") is not True or site.get("simulate", False):
         raise ValueError("uncommissioned station")
+    if "lan" in site:
+        validate_lan(site)
     if "cabinet" in site:
         validate_cabinet(site)
     for field, low, high in [

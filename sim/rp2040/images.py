@@ -48,7 +48,7 @@ def prepare(download=False):
     (OUT / "b1.bin").write_bytes(struct.pack("<4096I", *(int(w, 16) for w in words)))
 
 
-def flash(image, role):
+def flash(image, role, *, lan=False):
     """Construct a temporary LittleFS image with unmodified tracked Python sources."""
     from littlefs import LittleFS
 
@@ -69,7 +69,8 @@ def flash(image, role):
     elif role == "station":
         for name in ("main.py", "control.py", "current.py", "restart.py"):
             install(name, (Path("firmware") / name).read_bytes())
-        install("sitecfg.py", ("config = " + repr(dict(SEARCH, bench_verified=True))).encode())
+        site = dict(SEARCH, bench_verified=True, lan=lan)
+        install("sitecfg.py", ("config = " + repr(site)).encode())
     elif role in ("dut", "jig"):
         install("main.py", Path(f"factory/{role}.py").read_bytes())
         install("service.py", Path("factory/service.py").read_bytes())

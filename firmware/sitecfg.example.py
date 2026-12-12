@@ -1,6 +1,7 @@
 # Calibration is intentionally blank. Never use simulator constants for a real drive.
 config = dict(
     bench_verified=False,
+    lan=False,  # Two-channel Ethernet bench. GP22 grounded at boot selects UART1.
     # RP2040 watchdog recovery. Requires external K0 + J9 guard, verified at every azimuth.
     recovery_verified=False,
     seek_pwm=None,

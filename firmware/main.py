@@ -10,7 +10,7 @@ from control import Core
 from current import PWM_HZ, AzimuthCurrent
 from encoder import connect
 from machine import ADC, PWM, WDT, Pin, disable_irq, enable_irq
-from wire import ABORT, Receiver, Reply, frame
+from wire import ABORT, LanReceiver, Receiver, Reply, frame
 
 arm = Pin(19, Pin.OUT, value=0)
 select_k = Pin(18, Pin.OUT, value=0)
@@ -112,19 +112,39 @@ def run():
     sh, probe = ADC(Pin(27)), ADC(Pin(28))
     az = AzimuthCurrent()
     adc_failed = False
+    # Select once at boot. A service fixture always owns USB. Never merge streams.
+    lan = not fixture and config.get("lan") is True and not Pin(22, Pin.IN, Pin.PULL_UP)()
+    if lan:
+        import os
+
+        from machine import UART, unique_id
+
+        board_id = unique_id().hex()
+        source = output = UART(
+            1, 230400, tx=Pin(20), rx=Pin(21), timeout=0, timeout_char=0, rxbuf=256, txbuf=2048
+        )
+        rx = LanReceiver(time, os.urandom)
+    else:
+        source, output = sys.stdin, sys.stdout.buffer
+        rx = Receiver()
     poll = select.poll()
-    poll.register(sys.stdin, select.POLLIN)
-    rx = Receiver()
-    tx = Reply(sys.stdout.buffer, select)
+    poll.register(source, select.POLLIN)
+    tx = Reply(output, select)
     partial = ""
     now = time.ticks_ms()
     wdt = None if service else WDT(timeout=1000)
     while True:
         weather, cmd = None, ""
+        if lan:
+            rx.expired()  # Latch expiry even across a MicroPython tick counter wrap.
         for _ in range(72):
             if tx.data is not None or not poll.poll(0):
                 break
-            ch = sys.stdin.read(1)
+            ch = source.read(1)
+            if not ch:
+                break
+            if lan:
+                ch = chr(ch[0])
             if ch == "\x03":
                 # Revoke the permit locally and discard the entire line.
                 # SAFE and driver faults still take precedence over closure.
@@ -182,7 +202,7 @@ def run():
             # Terminate the incomplete line when the reader returns. Discard
             # permits queued under the old session and require a new handshake.
             tx.queue(ABORT, None)
-            rx = Receiver()
+            rx = LanReceiver(time, os.urandom) if lan else Receiver()
         # The production image must not arm in an installed test fixture.
         # Check the service strap during POST only. It is not an E-stop.
         if c.self_test == "pending" and not test():
@@ -231,6 +251,8 @@ def run():
         if weather is not None:
             packet = c.snapshot()
             packet.update(seq=rx.last, session=rx.session, inputs=sample)
+            if lan:
+                packet.update(pico_id=board_id, token=rx.challenge())
             tx.queue(frame(json.dumps(packet)), t)
         tx.pump()
         if wdt is not None:

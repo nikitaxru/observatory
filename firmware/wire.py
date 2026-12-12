@@ -1,4 +1,4 @@
-"""USB-CDC text frames. CRC covers payload only. Single outstanding request."""
+"""USB CDC and serial bridge frames. CRC covers payload only. One outstanding request."""
 
 
 def _entry(byte):
@@ -80,6 +80,9 @@ class Receiver:
 
     def read(self, raw):
         session, seq, permit, cmd = decode(raw).split(",", 3)
+        return self.accept(session, seq, permit, cmd)
+
+    def accept(self, session, seq, permit, cmd):
         if len(session) != 8 or permit not in ("0", "1") or len(cmd) > 28:
             raise ValueError("format")
         num = int(seq)
@@ -91,3 +94,43 @@ class Receiver:
             raise ValueError("order")
         self.last = num
         return cmd, permit == "1"
+
+
+class LanReceiver(Receiver):
+    """A reconnect or a delayed TCP buffer must not renew an observation lease."""
+
+    def __init__(self, clock, random_bytes):
+        super().__init__()
+        self.clock = clock
+        self.random_bytes = random_bytes
+        self.token = None
+
+    def read(self, raw):
+        session, seq, permit, body = decode(raw).split(",", 3)
+        if seq == "0" and permit == "0" and not body:
+            result = self.accept(session, seq, permit, "")
+        else:
+            token, cmd = body.split(",", 1)
+            if token != self.token or self.session != session or int(seq) != self.last + 1:
+                raise ValueError("unexpected LAN request")
+            # The scheduler polls a secured dome only once a minute. A late
+            # disarmed status read may revoke a lease, never renew or move.
+            if self.expired() and (permit != "0" or cmd):
+                raise ValueError("expired LAN request")
+            result = self.accept(session, seq, permit, cmd)
+        self.token = None
+        return result
+
+    def expired(self):
+        if self.token is None:
+            return False
+        if not self.stale:
+            age = self.clock.ticks_diff(self.clock.ticks_ms(), self.issued)
+            self.stale = not 0 <= age < 1500
+        return self.stale
+
+    def challenge(self):
+        self.token = self.random_bytes(4).hex()
+        self.issued = self.clock.ticks_ms()
+        self.stale = False
+        return self.token

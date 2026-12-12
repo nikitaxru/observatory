@@ -201,6 +201,7 @@ function plant() {
 }
 
 if (role === "station") {
+  if (start.lan) input(22, false);
   for (const i of [5, 6, 7, 8, 9, 11]) input(i, true);
   if (start.service) input(7, false);
   input(13, !start.fixture);
@@ -382,25 +383,80 @@ function next() {
       for (const byte of broken) usb.sendSerialByte(byte);
     });
   }
+  if (event === "lan_outage") {
+    assert(start.lan && high(19) && high(18) && position > 0);
+    const cut = now();
+    const stop = () => {
+      if (high(19)) return after(1, stop);
+      outage = { offAfter: now() - cut, peak: position };
+    };
+    stop();
+    after(delay - 1, () => {
+      assert(outage && position === 0 && !high(19) && !high(18));
+      outage.closedBeforeReconnect = true;
+    });
+  }
   after(delay, () => {
     sent = now();
     if (["pause_tx", "blocked_tx", "blocked_rain"].includes(event)) {
       assert(high(19), "expected active drive before stalled host");
       stallReader(event);
     }
-    for (const byte of Buffer.from(data)) usb.sendSerialByte(byte);
+    if (start.lan) {
+      const uart = chip.uart[1];
+      assert(uart.enabled && uart.wordLength === 8);
+      assert(Math.abs(uart.baudRate - 230400) < 2304);
+      for (const [i, byte] of Buffer.from(data).entries()) {
+        after((i + 1) * 10000 / uart.baudRate, () => uart.feedByte(byte));
+      }
+    } else {
+      for (const byte of Buffer.from(data)) usb.sendSerialByte(byte);
+    }
   });
 }
 
-usb.onDeviceConnected = next;
-usb.onSerialData = (bytes) => {
+function receive(bytes) {
   line += Buffer.from(bytes).toString();
   if (!line.endsWith("\n")) return;
   report({ ...state(), latency: now() - sent, line, outage, led: high(25) });
   line = "";
   outage = null;
   next();
-};
+}
+if (start.lan) {
+  // rp2040js 1.4.3 has no TX FIFO and unconditionally reasserts TX IRQ
+  // even after UARTICR. Pace the 32-byte FIFO at 8N1 and signal its drain.
+  const uart = chip.uart[1];
+  const fifo = [];
+  uart.checkInterrupts = () => {
+    chip.setInterrupt(uart.irq, Boolean(uart.interruptStatus & uart.interruptMask));
+  };
+  const read = uart.readUint32.bind(uart);
+  uart.readUint32 = (offset) => {
+    if (offset !== 0x18 || !fifo.length) return read(offset);
+    return (read(offset) & ~0x80) | 8 | (fifo.length === 32 ? 32 : 0);
+  };
+  function drain() {
+    const byte = fifo.shift();
+    if (fifo.length === 4) {
+      uart.interruptStatus |= 32;
+      uart.checkInterrupts();
+    }
+    if (fifo.length) after(10000 / uart.baudRate, drain);
+    receive([byte]);
+  }
+  uart.onByte = (byte) => {
+    assert(fifo.length < 32);
+    if (!fifo.length) after(10000 / uart.baudRate, drain);
+    fifo.push(byte);
+  };
+  usb.onSerialData = (bytes) => { throw new Error(Buffer.from(bytes).toString()); };
+  after(1600, next);
+  after(2900, () => assert(samples > 0, "ADC stalled"));
+} else {
+  usb.onDeviceConnected = next;
+  usb.onSerialData = receive;
+}
 after(45000, () => { throw new Error("virtual time limit"); });
 chip.core.PC = 0x10000000;
 sim.execute();

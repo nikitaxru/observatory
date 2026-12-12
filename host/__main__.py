@@ -6,7 +6,7 @@ from pathlib import Path
 
 import serial
 
-from . import cabinet, program
+from . import cabinet, lan, program
 from .api import serve
 from .audiostar import AudioStar
 from .config import validate, validate_plan
@@ -17,6 +17,8 @@ from .weather import Weather
 
 
 def controller(stack, site):
+    if "lan" in site:
+        return lan.connect(stack, site)
     if "cabinet" in site:
         cabinet.verify(site, cabinet.inventory())
     usb = stack.enter_context(

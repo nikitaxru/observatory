@@ -83,7 +83,7 @@ class Port:
 def pico(role="station", **initial):
     with tempfile.TemporaryDirectory() as directory:
         image = Path(directory) / "littlefs.img"
-        flash(image, role)
+        flash(image, role, lan=initial.get("lan", False))
         args = ["node", "sim/rp2040/pico.mjs", str(image), role, json.dumps(initial)]
         with subprocess.Popen(
             args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
@@ -189,6 +189,26 @@ def interrupted_open(event):
         wait(board, secured)
         assert port.samples[-1]["position"] == 0
         return dict(**port.metrics(), closed=True)
+
+
+def lan_outage():
+    # RP2040js returns zeroes for the external flash ID. Never a valid site config.
+    with pico(lan=True) as port:
+        board = Board(port, pico_id="0" * 16)
+        port.delay = 2000
+        assert not board.exchange(False)["permit"]
+        wait(board, lambda s: s["permit"])
+        board.exchange(True, "OPEN")
+        wait(board, lambda s: s["mode"] == "travel")
+        assert board.exchange(True)["busy"]
+        port.delay = 12000
+        port.event = "lan_outage"
+        new = Board(port, pico_id="0" * 16)
+        outage = port.samples[-1]["outage"]
+        assert 2000 < outage["offAfter"] < 2600 and outage["closedBeforeReconnect"]
+        state = new.exchange(False)
+        assert secured(state) and not state["permit"]
+        return dict(**port.metrics(), **outage)
 
 
 def blocked_usb():
@@ -536,6 +556,7 @@ def run():
     for test in (
         startup,
         breadboard,
+        lan_outage,
         dry_soak,
         selector,
         j1_power,

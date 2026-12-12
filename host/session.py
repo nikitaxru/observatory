@@ -1,4 +1,4 @@
-"""One writer for dome USB, one coordinator for camera, mount and weather."""
+"""One writer for the dome link, one coordinator for camera, mount and weather."""
 
 import json
 import time

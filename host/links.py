@@ -1,6 +1,7 @@
 import itertools
 import json
 import math
+import re
 import secrets
 import time
 import urllib.parse
@@ -23,8 +24,10 @@ class Board:
     STARTUP_S = 3.0
     REPLY_S = 0.5
 
-    def __init__(self, port):
+    def __init__(self, port, *, pico_id=None):
         self.port = port
+        self.pico_id = pico_id
+        self.token = None
         self.session = secrets.token_hex(4)
         self.seq = itertools.count()
         # USB can enumerate before MicroPython has imported main.py. Extend
@@ -37,7 +40,14 @@ class Board:
 
     def exchange(self, good, command=""):
         seq = next(self.seq)
-        request = frame(f"{self.session},{seq},{int(good)},{command}")
+        if self.pico_id is not None and seq:
+            if not self.token:
+                raise IOError("LAN session lost")
+            command_body = self.token + "," + command
+            self.token = None
+        else:
+            command_body = command
+        request = frame(f"{self.session},{seq},{int(good)},{command_body}")
         if self.port.write(request) != len(request):
             raise IOError("incomplete controller request")
         if seq == 0:
@@ -53,6 +63,12 @@ class Board:
         packet = json.loads(decode(raw), object_pairs_hook=unique_fields)
         if packet["session"] != self.session or packet["seq"] != seq:
             raise IOError("stale controller response")
+        if self.pico_id is not None:
+            if packet.get("pico_id") != self.pico_id:
+                raise IOError("unexpected LAN station")
+            if not re.fullmatch("[0-9a-f]{8}", packet.get("token") or ""):
+                raise IOError("invalid LAN challenge")
+            self.token = packet["token"]
         if packet["fault"]:
             raise RuntimeError("controller: " + packet["fault"])
         if command and packet["reply"] != "ok":
