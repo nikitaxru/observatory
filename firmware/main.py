@@ -7,6 +7,7 @@ import time
 
 import micropython
 from control import Core
+from current import PWM_HZ, AzimuthCurrent
 from encoder import connect
 from machine import ADC, PWM, WDT, Pin, disable_irq, enable_irq
 from wire import Receiver, frame
@@ -14,7 +15,7 @@ from wire import Receiver, frame
 arm = Pin(19, Pin.OUT, value=0)
 select_k = Pin(18, Pin.OUT, value=0)
 direction = Pin(17, Pin.OUT, value=0)
-pwm = PWM(Pin(16), freq=20000, duty_u16=0)
+pwm = PWM(Pin(16), freq=PWM_HZ, duty_u16=0)
 
 ticket = None
 
@@ -76,7 +77,10 @@ def run():
 
     for pin in (pins[3], pins[4]):
         pin.irq(request_closure, trigger=Pin.IRQ_FALLING, hard=True)
-    az, sh, probe = [ADC(Pin(i)) for i in (26, 27, 28)]
+    ADC(Pin(26))  # Select analogue function before the first GP26 burst.
+    sh, probe = ADC(Pin(27)), ADC(Pin(28))
+    az = AzimuthCurrent()
+    adc_failed = False
     poll = select.poll()
     poll.register(sys.stdin, select.POLLIN)
     rx = Receiver()
@@ -112,9 +116,18 @@ def run():
             sample["mark"] = not mark()
         sample["ticks"], sample["bad_encoder"], _, edges_a, edges_b = read_encoder()
         sample["edges"] = (edges_a + edges_b) & 0xFFFFFF
-        sample["az_mv"] = max(az.read_u16() for _ in range(8)) * 3300 // 65535
-        sample["sh_mv"] = max(sh.read_u16() for _ in range(8)) * 3300 // 65535
-        sample["probe_mv"] = sum(probe.read_u16() for _ in range(8)) * 3300 // 524280
+        if not adc_failed:
+            try:
+                sample["az_mv"], sample["az_repeat_mv"] = az.read()
+                shutter = [sh.read_u16() for _ in range(8)]
+                sample["sh_mv"] = max(shutter) * 3300 // 65535
+                sample["sh_floor_mv"] = min(shutter) * 3300 // 65535
+                sample["probe_mv"] = sum(probe.read_u16() for _ in range(8)) * 3300 // 524280
+            except OSError:
+                arm(0)
+                c.fail("current_adc")
+                # Never reuse a stalled ADC. Retain the DMA buffers until reset.
+                adc_failed = True
         previous = disable_irq()
         edge_pending = weather_edge
         weather_edge = False

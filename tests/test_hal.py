@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from firmware import control, encoder, sensors, wire
-from sim.pico import EndOfBench
+from sim.pico import EndOfBench, steady_current
 from sim.simulator import SIM, Plant
 
 
@@ -158,6 +158,7 @@ class HAL(unittest.TestCase):
                 alloc_emergency_exception_buf=lambda _: None, kbd_intr=interrupt_chars.append
             ),
             control=control,
+            current=steady_current(ADC, Pin),
             sensors=sensors,
             encoder=encoder,
             wire=wire,

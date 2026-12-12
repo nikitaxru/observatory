@@ -60,7 +60,29 @@ class EndpointProof(unittest.TestCase):
         p.tick("CLOSE")
         p.advance(850)
         p.override.update(closed=True, sh_mv=50)
+        self.assertEqual(p.tick()["mode"], "brake")
+        del p.override["sh_mv"]  # CS becomes inactive when the bridge brakes.
         self.assertEqual(p.advance(1500)["fault"], "early_limit")
+
+    def test_single_good_conversion_does_not_prove_shutter_motion_or_limit(self):
+        p = moving(True)
+        p.override.update(closed=True, sh_mv=50, sh_floor_mv=0)
+        self.assertEqual(p.tick()["fault"], "endpoint_current_invalid")
+        self.assertFalse(secured(p.c.snapshot()))
+        p = moving(False)
+        p.override.update(sh_mv=115, sh_floor_mv=0)
+        before = p.c.motion
+        self.assertEqual(p.advance(160)["fault"], "lost_shutter_current")
+        self.assertEqual(p.c.motion, before)
+
+    def test_rotation_current_during_shutter_and_feedback_after_braking(self):
+        p = moving(True)
+        p.override.update(az_mv=SIM["off_max_mv"] + 1)
+        self.assertEqual(p.tick()["fault"], "inactive_bridge_current")
+        p = moving(False)
+        self.assertEqual(p.tick("STOP")["mode"], "brake")
+        p.override.update(sh_mv=50)
+        self.assertEqual(p.tick()["fault"], "current_while_off")
 
     def test_power_up_pulse_does_not_authorize_opening(self):
         p = Plant()

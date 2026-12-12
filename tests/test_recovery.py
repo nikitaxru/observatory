@@ -102,6 +102,8 @@ class Recovery(unittest.TestCase):
             ("probe_mv", 816, "dsr_or_probe"),
             ("probe_mv", 0, "dsr_or_probe"),
             ("az_mv", 299, "overcurrent"),
+            ("az_repeat_mv", 0, "lost_az_current"),
+            ("sh_mv", 50, "inactive_bridge_current"),
             ("sh_mv", 255, "overcurrent"),
             ("proof", True, "selector"),
             ("index", True, "no_contact"),

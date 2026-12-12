@@ -14,6 +14,7 @@ config = dict(
     dock_width=None,
     tol=None,
     off_max_mv=None,  # upper bound of both CS readings at reset, PWM off
+    az_drive_min_mv=None,  # lower of two PWM-cycle peaks, including slow seek
     az_max_mv=None,
     sh_max_mv=None,
     sh_idle_min_mv=None,  # measured CS window with 100% drive and EOT cut by DDW

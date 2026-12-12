@@ -10,6 +10,7 @@ SIM = dict(
     ticks=1440,
     north=0,
     off_max_mv=20,
+    az_drive_min_mv=70,
     az_max_mv=240,
     sh_max_mv=220,
     sh_idle_min_mv=35,
@@ -60,6 +61,8 @@ class Plant:
             bad_encoder=False,
         )
         s.update(self.override)
+        s.setdefault("az_repeat_mv", s["az_mv"])
+        s.setdefault("sh_floor_mv", s["sh_mv"])
         self.edges = (self.edges + abs(tick_delta(s["ticks"], self.last_ticks))) & 0xFFFFFF
         self.last_ticks = s["ticks"]
         s.setdefault("edges", self.edges)

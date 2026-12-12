@@ -188,6 +188,51 @@ def encoder_bounce():
     return interlock("bounce", "rotation_during_shutter")
 
 
+def rotation_current():
+    result = {}
+    for settle in (2, 6, 10):
+        with pico(settleUs=settle) as port:
+            board = Board(port)
+            wait(board, lambda s: s["permit"])
+            board.exchange(True, "AZ 11")
+            moved = wait(board, lambda s: not s["busy"])
+            data = port.samples[-1]["current"]
+            assert abs(moved["az"] - 11) <= 0.75
+            assert data["periods"] > 100 and data["active"] and data["low"]
+            assert data["active"] + data["low"] == data["periods"] * 25
+            assert data["missed"] == 0
+            result[f"{settle}us"] = data
+    return result
+
+
+def current_faults():
+    result = {}
+    for event, error in (
+        ("az_disconnected", "lost_az_current"),
+        ("single_period", "lost_az_current"),
+        ("az_overload", "overcurrent"),
+        ("adc_invalid", "current_adc"),
+        ("adc_stall", "current_adc"),
+    ):
+        with pico() as port:
+            board = Board(port)
+            wait(board, lambda s: s["permit"])
+            board.exchange(True, "AZ 11")
+            active = wait(board, lambda s: s["inputs"]["az_mv"] > 0)
+            assert active["inputs"]["az_repeat_mv"] > 0
+            moving = port.samples[-1]
+            port.event = event
+            expect_fault(lambda: board.exchange(True, "CLOSE"), error)
+            stopped = port.samples[-1]
+            expect_fault(lambda: board.exchange(True), error)
+            last = port.samples[-1]
+            assert not last["selected"] and not last["scratch"][0]
+            assert not last["outputs"][3] and not last["outputs"][0]
+            assert last["driveMs"] == stopped["driveMs"]
+            result[event] = dict(fault=error, extra_drive_ms=stopped["driveMs"] - moving["driveMs"])
+    return result
+
+
 def survey():
     result = {}
     with pico("survey") as port:
@@ -268,7 +313,17 @@ def run():
     path = OUT / "result.json"
     path.write_text(json.dumps(result))
     prepare()
-    for test in (survey, encoder_bounce, fixture, maintenance, service, interlock, watchdog):
+    for test in (
+        rotation_current,
+        current_faults,
+        survey,
+        encoder_bounce,
+        fixture,
+        maintenance,
+        service,
+        interlock,
+        watchdog,
+    ):
         result[test.__name__] = test()
         print(test.__name__, result[test.__name__], flush=True)
     for event in ("heartbeat", "bad_crc", "mains", "dry", "interrupt"):

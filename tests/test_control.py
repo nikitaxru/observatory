@@ -2,7 +2,7 @@ import unittest
 
 from firmware.sensors import Quadrature, delta, probe
 from firmware.wire import Receiver, crc, frame
-from sim.simulator import Plant
+from sim.simulator import SIM, Plant
 
 
 class Motion(unittest.TestCase):
@@ -171,6 +171,25 @@ class Motion(unittest.TestCase):
         p.tick("AZ 45")
         p.override["ticks"] = -2
         self.assertEqual(p.tick()["fault"], "wrong_direction")
+
+    def test_rotation_requires_two_good_periods_and_an_inactive_shutter(self):
+        for override, expected in (
+            ({"az_mv": 0}, "lost_az_current"),
+            ({"az_repeat_mv": SIM["az_drive_min_mv"] - 1}, "lost_az_current"),
+            ({"az_mv": SIM["az_max_mv"], "az_repeat_mv": 95}, "overcurrent"),
+            ({"sh_mv": SIM["off_max_mv"] + 1}, "inactive_bridge_current"),
+        ):
+            with self.subTest(override=override):
+                p = Plant()
+                p.advance(2000)
+                p.tick("AZ 90")
+                p.advance(100)
+                self.assertTrue(p.c.duty)
+                p.override.update(override)
+                self.assertEqual(p.tick("CLOSE")["fault"], expected)
+                self.assertFalse(p.c.duty or p.c.relay or p.c.permit)
+                p.override.clear()
+                self.assertEqual(p.tick("OPEN")["fault"], expected)
 
     def test_slip_and_stuck_index(self):
         p = self.p

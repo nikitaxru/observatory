@@ -31,12 +31,49 @@ const report = (msg) => writeSync(1, JSON.stringify(msg) + "\n");
 
 let angle = start.angle ?? 0, position = start.position ?? 0;
 let maxGap = 0, lastSample = 0, lastChannel = -1, samples = 0;
+// G2 CS is inactive during the low part of each PWM period. Sample the
+// simulated pin at ADC acquisition, independently of the 1 ms plant clock.
+const current = { periods: 0, missed: 0, active: 0, low: 0 };
+let onAt = 0, hits = 0, monitoring = false, conversions = 0, fault = "";
+chip.gpio[16].addListener(() => {
+  if (high(16)) onAt = clock.micros;
+});
 const convert = chip.adc.onADCRead;
 chip.adc.onADCRead = (channel) => {
   if (channel === 0 && lastChannel !== 0) {
     if (lastSample) maxGap = Math.max(maxGap, now() - lastSample);
     lastSample = now();
     samples++;
+    monitoring = role === "station" && high(19) && !high(18);
+    hits = conversions = 0;
+  }
+  if (role === "station" && channel === 0) {
+    // The last conversion after the DMA transfer is discarded by the firmware.
+    conversions++;
+    if (fault === "adc_stall") return;
+    if (fault === "adc_invalid" && conversions === 19) {
+      after(0.002, () => chip.adc.completeADCRead(0, true));
+      return;
+    }
+    const active = monitoring && high(16) && clock.micros - onAt >= (start.settleUs ?? 2)
+      && fault !== "az_disconnected" && !(fault === "single_period" && conversions > 25);
+    if (monitoring && conversions <= 50) {
+      if (active) {
+        hits++;
+        current.active++;
+      } else {
+        current.low++;
+      }
+      if (conversions % 25 === 0) {
+        current.periods++;
+        if (!hits) current.missed++;
+        hits = 0;
+      }
+    }
+    adc(0, active ? (fault === "az_overload" ? 285 : 98) : 0);
+  }
+  if (lastChannel === 0 && channel !== 0 && monitoring) {
+    assert(conversions >= 50 && conversions <= 54, "bad ADC burst length");
   }
   lastChannel = channel;
   convert(channel);
@@ -91,7 +128,6 @@ function plant() {
   input(4, home && position <= 0);
   input(10, relay);
   const load = direction > 0 ? position < 1 : position > 0;
-  adc(0, duty && !relay ? 98 : 0);
   adc(1, duty && relay ? (load ? 115 : 50) : 0);
   adc(2, relay || Math.abs(angle) > 3 ? 930 : 65);
   after(1, plant);
@@ -117,7 +153,7 @@ if (role === "survey") {
 
 function state() {
   return {
-    ms: now(), angle, position, armed, selected, driveMs, samples, maxGap,
+    ms: now(), angle, position, armed, selected, driveMs, samples, maxGap, current,
     pulseMs, outputs: [16, 17, 18, 19].map(high), scratch: [...watchdog.scratchData],
     reason: chip.readUint32(0x40058008),
   };
@@ -142,6 +178,10 @@ function next() {
   }
   if (!request) return sim.stop();
   const { data, delay, event } = JSON.parse(request);
+  if (["adc_stall", "adc_invalid", "az_disconnected", "single_period", "az_overload"].includes(event)) {
+    assert(high(19) && !high(18), "expected active rotation");
+    fault = event;
+  }
   if (role === "survey") {
     assert.equal(data, "");
     // One cycle inside a single sampling interval. Both endpoints read 00.

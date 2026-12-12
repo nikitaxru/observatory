@@ -65,7 +65,7 @@ def flash(image, role):
     if role == "survey":
         install("main.py", Path("firmware/survey.py").read_bytes())
     elif role == "station":
-        for name in ("main.py", "control.py", "restart.py"):
+        for name in ("main.py", "control.py", "current.py", "restart.py"):
             install(name, (Path("firmware") / name).read_bytes())
         install("sitecfg.py", ("config = " + repr(dict(SEARCH, bench_verified=True))).encode())
     elif role in ("dut", "jig"):

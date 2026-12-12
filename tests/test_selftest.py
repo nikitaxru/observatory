@@ -45,6 +45,9 @@ class Startup(unittest.TestCase):
         for mv in [0, SIM["sh_idle_min_mv"], SIM["az_max_mv"]]:
             with self.assertRaises(ValueError):
                 Core(dict(SIM, off_max_mv=mv))
+        for mv in [0, SIM["off_max_mv"], SIM["az_max_mv"], float("nan")]:
+            with self.assertRaises(ValueError):
+                Core(dict(SIM, az_drive_min_mv=mv))
 
     def test_stable_samples_and_elapsed_time_are_both_required(self):
         plant = Plant()

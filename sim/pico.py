@@ -13,6 +13,16 @@ class EndOfBench(Exception):
     """Stop the firmware loop at the end of virtual time."""
 
 
+def steady_current(adc, pin):
+    """Constant signal on the simplified plant. RP2040js runs the actual DMA."""
+
+    def read():
+        mv = adc(pin(26)).read_u16() * 3300 // 65535
+        return mv, mv
+
+    return SimpleNamespace(PWM_HZ=20000, AzimuthCurrent=lambda: SimpleNamespace(read=read))
+
+
 def replay(read_mv, position=1, trip=False, offset=0, fixture=False):
     # A real previous session supplies the one-shot data, no fabricated token.
     prior = RestartPlant()
@@ -134,6 +144,7 @@ def replay(read_mv, position=1, trip=False, offset=0, fixture=False):
             alloc_emergency_exception_buf=lambda _: None, kbd_intr=lambda _: None
         ),
         control=control,
+        current=steady_current(ADC, Pin),
         sensors=sensors,
         encoder=encoder,
         restart=restart,

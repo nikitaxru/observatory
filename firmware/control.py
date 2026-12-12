@@ -18,7 +18,7 @@ class Core:
             180 <= self.rev <= 100000
             and 0 <= cfg["north"] < 360
             and 180 / self.rev <= cfg["tol"] < cfg["dock_width"] < 30
-            and 0 < cfg["off_max_mv"] < cfg["az_max_mv"] < 3000
+            and 0 < cfg["off_max_mv"] < cfg["az_drive_min_mv"] < cfg["az_max_mv"] < 3000
             and cfg["off_max_mv"]
             < cfg["sh_idle_min_mv"]
             < cfg["sh_idle_max_mv"]
@@ -377,9 +377,14 @@ class Core:
             return self.fail("contradictory_limits")
         if s["az_mv"] >= self.c["az_max_mv"] or s["sh_mv"] >= self.c["sh_max_mv"]:
             return self.fail("overcurrent")
-        # An idle controller has already finished braking. Check both CS lines
-        # again before accepting a new command, including after a long wait.
-        if self.mode in ("idle", "boot") and max(s["az_mv"], s["sh_mv"]) > self.c["off_max_mv"]:
+        # An enabled bridge must never mask activity on its inactive peer.
+        if self.duty:
+            inactive = s["az_mv"] if self.relay else s["sh_mv"]
+            if inactive > self.c["off_max_mv"]:
+                return self.fail("inactive_bridge_current")
+            if not self.relay and s["az_repeat_mv"] < self.c["az_drive_min_mv"]:
+                return self.fail("lost_az_current")
+        elif max(s["az_mv"], s["sh_mv"]) > self.c["off_max_mv"]:
             return self.fail("current_while_off")
         if self.prev is not None:
             change = tick_delta(s["ticks"], self.prev)
@@ -415,7 +420,12 @@ class Core:
         if self.mode == "travel" and (s["opened"] if self.direction > 0 else s["closed"]):
             if s["sh_mv"] >= self.c["load_mv"]:
                 return self.fail("endpoint_under_load")
-            if not self.c["sh_idle_min_mv"] <= s["sh_mv"] <= self.c["sh_idle_max_mv"]:
+            if not (
+                self.c["sh_idle_min_mv"]
+                <= s["sh_floor_mv"]
+                <= s["sh_mv"]
+                <= self.c["sh_idle_max_mv"]
+            ):
                 return self.fail("endpoint_current_invalid")
         return reading
 
@@ -588,7 +598,7 @@ class Core:
                 return self.fail("dock_lost")
             if age > self.c["travel_timeout"]:
                 return self.fail("shutter_timeout")
-            if s["sh_mv"] >= self.c["load_mv"]:
+            if s["sh_floor_mv"] >= self.c["load_mv"]:
                 self.motion += ms
                 self.low = 0
             else:
