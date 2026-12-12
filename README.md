@@ -21,7 +21,7 @@ dev-gate make demo
 | Тесты и компиляция MicroPython | `build/tests.log`, `build/mpy/` |
 | Слежение, восстановление, две виртуальные ночи | `build/tracking.html`, `build/recovery.csv`, `build/alpaca.json` |
 | Четыре листа схемы, карта монтажа и комплектовка | `build/schematic.pdf`, `build/layout.pdf`, `build/bom.csv` |
-| Оснастка и приёмка | `build/fixture.pdf`, `build/station.d356`, `build/factory/inspection.csv`, `build/factory/simulation.json`, `build/factory/faults.csv` |
+| Оснастка и приёмка | `build/fixture.pdf`, `build/station.d356`, `build/factory/copper.csv`, `build/factory/inspection.csv`, `build/factory/simulation.json`, `build/factory/faults.csv` |
 | ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |
 
 ## Исходники

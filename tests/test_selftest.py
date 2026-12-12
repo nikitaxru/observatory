@@ -57,3 +57,18 @@ class Startup(unittest.TestCase):
         self.assertEqual(status["self_test"], "passed")
         self.assertEqual(status["fault"], "inhibit")
         self.assertFalse(status["permit"])
+
+    def test_idle_current_fault_before_next_command(self):
+        for channel in ("az_mv", "sh_mv"):
+            with self.subTest(channel=channel):
+                plant = Plant()
+                self.assertTrue(plant.advance(2000)["permit"])
+                plant.override[channel] = SIM["off_max_mv"]
+                self.assertTrue(plant.tick()["permit"])
+                plant.override[channel] += 1
+                status = plant.tick("OPEN")
+                self.assertEqual(status["self_test"], "passed")
+                self.assertEqual(status["fault"], "current_while_off")
+                self.assertFalse(plant.c.duty or plant.c.relay or plant.c.permit)
+                plant.override.clear()
+                self.assertEqual(plant.tick()["fault"], "current_while_off")

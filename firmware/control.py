@@ -371,6 +371,10 @@ class Core:
             return self.fail("contradictory_limits")
         if s["az_mv"] >= self.c["az_max_mv"] or s["sh_mv"] >= self.c["sh_max_mv"]:
             return self.fail("overcurrent")
+        # An idle controller has already finished braking. Check both CS lines
+        # again before accepting a new command, including after a long wait.
+        if self.mode in ("idle", "boot") and max(s["az_mv"], s["sh_mv"]) > self.c["off_max_mv"]:
+            return self.fail("current_while_off")
         if self.prev is not None:
             change = (s["ticks"] - self.prev + 0x800000) % 0x1000000 - 0x800000
             if change:
@@ -450,8 +454,6 @@ class Core:
         if self.self_test == "pending":
             if self.duty or self.relay or self.permit:
                 return self.fail("unexpected_output")
-            if max(s["az_mv"], s["sh_mv"]) > self.c["off_max_mv"]:
-                return self.fail("current_while_off")
             self.boot_samples = 0 if s["proof"] else self.boot_samples + 1
         if age > max(2000, self.c["brake_ms"] + 1500):
             return self.fail("manual_home_required")
