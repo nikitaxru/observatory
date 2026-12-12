@@ -12,16 +12,23 @@ import cadquery as cq
 
 from hardware.cabinet.layout import G2_SHA
 
-OUT = Path("build/retrofit/assembly")
+OUT = Path("build/retrofit/shield")
 MODELS = Path(
     os.environ.get(
         "KICAD10_3DMODEL_DIR", "/Applications/KiCad/KiCad.app/Contents/SharedSupport/3dmodels"
     )
 )
-W, H = 168, 148  # trial carrier envelope, NOT a dimension of the DDW enclosure
+W, H = 160, 146  # trial carrier envelope, NOT a dimension of the DDW enclosure
 SO = {8: "8_3.9x4.9", 14: "14_3.9x8.7", 16: "16_3.9x9.9"}
 parts = {}
 drawing = []
+moving = {}
+supports = ((9, 8), (154, 7), (154, 141), (9, 141))  # keepouts only, not drills
+THICK = 1.6
+LOGIC_Z, DRIVE_Z = 12, 7
+GAP = 8  # trial height under the carrier
+LIFT = 40
+METAL = (0.73, 0.76, 0.8)
 
 
 def solid(name, w, h, z, color):
@@ -30,7 +37,7 @@ def solid(name, w, h, z, color):
         cq.Workplane("XY").box(w, h, z, centered=(True, True, False)).edges("|Z").fillet(1),
         color=cq.Color(*color),
     )
-    if name != "LAN":
+    if name in {"CUT", "DOCK", "DC"}:
         mark = {"CUT": "K0   /   STOP", "DOCK": "K1   /   SHUT", "DC": "DC / DC"}[name]
         item.add(
             cq.Workplane("XY").workplane(offset=z).text(mark, 2.6, 0.08, font="Arial"),
@@ -45,32 +52,34 @@ def bounds(path):
     return cq.importers.importStep(str(path)).val().BoundingBox()
 
 
-def place(ref, x, y, model, z=0, rot=0):
+def place(ref, x, y, model, z=0, rot=0, group=""):
     # Coordinates in mm from upper left. Use actual STEP extents, not the pin origin.
     local = ".3dshapes/" not in model
     path = (OUT if local else MODELS) / (model + ".step")
     b = bounds(path)
     dx, dy = -(b.xmin + b.xmax) / 2, -(b.ymin + b.ymax) / 2
-    if rot == 180:
-        dx, dy = -dx, -dy
-    elif rot:
-        raise ValueError(rot)
+    width, depth = (b.ylen, b.xlen) if rot % 180 else (b.xlen, b.ylen)
+    moving[ref] = group
     if ref in parts:
         raise ValueError(ref)
     parts[ref] = (
-        x - b.xlen / 2,
-        y - b.ylen / 2,
+        x - width / 2,
+        y - depth / 2,
         z + b.zmin,
-        x + b.xlen / 2,
-        y + b.ylen / 2,
+        x + width / 2,
+        y + depth / 2,
         z + b.zmax,
     )
     root = "${KIPRJMOD}" if local else "${KICAD10_3DMODEL_DIR}"
-    drawing.append(f'''(footprint "Fit:{ref}" (layer "F.Cu") (at {x} {y})
+    drawing.append(
+        lambda lift: (
+            f'''(footprint "Fit:{ref}" (layer "F.Cu") (at {x} {y} {rot})
         (property "Reference" "{ref}" (at 0 0 0)(layer "F.SilkS") hide (effects(font(size 1 1)(thickness 0.15))))
         (property "Value" "ENVELOPE ONLY" (at 0 0 0)(layer "F.Fab") hide (effects(font(size 1 1)(thickness 0.15))))
         (attr exclude_from_pos_files exclude_from_bom)
-        (model "{root}/{model}.step" (offset(xyz {dx} {dy} {z}))(scale(xyz 1 1 1))(rotate(xyz 0 0 {rot}))))''')
+        (model "{root}/{model}.step" (offset(xyz {dx} {dy} {z + (lift if group else 0)}))(scale(xyz 1 1 1))(rotate(xyz 0 0 0))))'''
+        )
+    )
 
 
 def label(x, y, s, size=1.4):
@@ -83,122 +92,286 @@ def line(x, y, xx, yy):
     drawing.append(f'(gr_line(start {x} {y})(end {xx} {yy})(layer "F.SilkS")(width 0.25))')
 
 
-def ic(ref, x, y, pins):
-    place(ref, x, y, f"Package_SO.3dshapes/SOIC-{SO[pins]}mm_P1.27mm")
+def ic(ref, x, y, pins, z=0, group=""):
+    place(ref, x, y, f"Package_SO.3dshapes/SOIC-{SO[pins]}mm_P1.27mm", z, group=group)
+
+
+def hardware():
+    """Simplified fastener and paired signal connector envelopes."""
+    for name, h, r in [("POST", LOGIC_Z, 2.75), ("M3", DRIVE_Z, 3.5), ("HEAD", 2.5, 2.7)]:
+        body = cq.Workplane("XY").circle(r).extrude(h)
+        if name == "HEAD":
+            body = body.faces(">Z").workplane().polygon(6, 3).cutBlind(-1.5)
+        else:
+            body = body.faces(">Z").workplane().hole(3, 4)
+        part = cq.Assembly()
+        part.add(body, color=cq.Color(*METAL))
+        part.export(str(OUT / f"{name}.step"))
+    for kind, n, pitch, h in [("CPU", 16, 2.54, LOGIC_Z), ("DRV", 5, 2, DRIVE_Z)]:
+        # Reserved mating space. Not a claim about the fit of a specific header pair.
+        for side, height in [("SOCKET", h - 2.5), ("PLUG", 2.5)]:
+            solid(kind + side, 2 * pitch, n * pitch, height, (0.15, 0.16, 0.18))
+
+
+def bridge_model():
+    """Show the integral G2 connections at the hole centres in Pololu's STEP."""
+    bridge = cq.Assembly()
+    original = cq.importers.importStep(str(OUT / "G2.step"))
+    # Keep the original coloured model separate. The added parts lie within
+    # its XY projection. Check actual volumes instead of bounding boxes here.
+    for kind, points, r in [
+        ("M2", [(8.255, 2.286), (24.13, 18.034)], 1.9),
+        ("power", [(30.734, 2.66 + 5 * i) for i in range(4)], 0.85),
+        ("signal", [(1.27, 1.27 + 2.54 * i) for i in range(8)], 0.32),
+    ]:
+        for x, y in points:
+            profile = cq.Workplane("XY", origin=(x, y, -4)).circle(r)
+            if kind == "M2":
+                profile = profile.circle(1.05)
+            stem = profile.extrude(4 if kind == "M2" else 6)
+            if original.val().intersect(stem.val()).Volume() > 1e-4:
+                raise ValueError(f"G2 interference at {x}, {y}")
+            bridge.add(stem, color=cq.Color(*METAL))
+    bridge.export(str(OUT / "LINKS.step"))
+
+
+def shield(name, x, y, w, h, z, fasteners, header, title):
+    logic = name == "CPU"
+    style = "CPU" if logic else "DRV"
+    board = cq.Assembly()
+    body = cq.Workplane("XY").box(w, h, THICK, centered=(True, True, False)).edges("|Z").fillet(1.5)
+    top = z + THICK
+    for i, (u, v) in enumerate(fasteners):
+        place(f"{name}_POST{i}", x + u, y + v, "POST" if logic else "M3")
+        place(f"{name}_HEAD{i}", x + u, y + v, "HEAD", top, group=name)
+        pt = (u - w / 2, h / 2 - v)
+        bore = cq.Workplane("XY").center(*pt).circle(1.7).extrude(THICK)
+        body = body.cut(bore)
+        pad = cq.Workplane("XY", origin=(*pt, THICK)).circle(3.8).circle(1.7).extrude(0.005)
+        board.add(pad, color=cq.Color(0.87, 0.67, 0.25))
+    board.add(body, color=cq.Color(*((0.09, 0.24, 0.5) if logic else (0.11, 0.22, 0.25))))
+    marks = (
+        [(14, 30, "USB"), (33, 10, "LAN"), (18, 50, "RS-232"), (49, 52, "ESP32-S3")]
+        if logic
+        else [(31, 6, "18V25   /   G2")]
+    )
+    for mx, my, mark in marks:
+        board.add(
+            cq.Workplane("XY", origin=(mx - w / 2, h / 2 - my, THICK)).text(
+                mark, 1.6, 0.005, font="Arial"
+            ),
+            color=cq.Color(0.96, 0.96, 1),
+        )
+    tx, ty = (0, -h / 2 + 5) if logic else (0, -h / 2 + 6)
+    board.add(
+        cq.Workplane("XY", origin=(tx, ty, THICK)).text(title, 2.3, 0.005, font="Arial"),
+        color=cq.Color(0.96, 0.96, 1),
+    )
+    board.export(str(OUT / f"{name}.step"))
+    b = bounds(OUT / f"{name}.step")
+    if abs(b.xlen - w) > 0.01 or abs(b.ylen - h) > 0.01:
+        raise ValueError(f"{name}: artwork would shift the module off its fasteners")
+    place(name, x + w / 2, y + h / 2, name, z, group=name)
+    hx, hy = header
+    place(name + "_SOCKET", x + hx, y + hy, style + "SOCKET")
+    place(name + "_PLUG", x + hx, y + hy, style + "PLUG", z - 2.5, group=name)
+    return top
+
+
+def controller():
+    top = shield(
+        "CPU",
+        0,
+        16,
+        70,
+        72,
+        LOGIC_Z,
+        [(5, 4), (65, 4), (23, 68), (65, 68)],
+        (63, 37),
+        "F0   /   CTRL",
+    )
+
+    def port(ref, x, y, model):
+        place(ref, x, y, model, top, -90, "CPU")
+
+    port("RJ", 13, 32, "Connector_RJ.3dshapes/RJ45_Molex_9346520x_Horizontal")
+    port(
+        "USB",
+        3.5,
+        45.8,
+        "Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+    )
+    port(
+        "COM",
+        3,
+        66.5,
+        "Connector_Dsub.3dshapes/DSUB-9_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset4.94mm",
+    )
+    place("UETH", 33, 33, "Package_QFP.3dshapes/LQFP-48_7x7mm_P0.5mm", top, group="CPU")
+    place("MCU", 49, 51, "RF_Module.3dshapes/ESP32-S3-WROOM-1", top, group="CPU")
+    ic("RS", 29, 66, 16, top, "CPU")
+
+
+def driver(i, x, y):
+    name = ("ROT", "SHUT")[i]
+    # Four asymmetric, independent M3 power joints. No motor conductor on signal header.
+    top = shield(
+        name,
+        x,
+        y,
+        62,
+        46,
+        DRIVE_Z,
+        [(6, 6), (56, 6), (6, 40), (50, 40)],
+        (4, 23),
+        "G" + str(i + 1) + "   /   " + name,
+    )
+    place(f"G{i + 1}", x + 25, y + 23, "G2", top + 4, group=name)
+    links = bounds(OUT / "LINKS.step")
+    place(
+        f"L{i + 1}",
+        x + 25 - 16.51 + (links.xmin + links.xmax) / 2,
+        y + 23 + 10.16 - (links.ymin + links.ymax) / 2,
+        "LINKS",
+        top + 4,
+        group=name,
+    )
+    place(
+        f"C{i + 1}",
+        x + 51,
+        y + 23,
+        "Capacitor_THT.3dshapes/CP_Radial_D12.5mm_P5.00mm",
+        top,
+        group=name,
+    )
+    # Sensing stays on the base, under the removable module.
+    place(f"R{30 + i}", x + 52, y + 30, "Resistor_SMD.3dshapes/R_2512_6332Metric")
+    for j in range(2):
+        ic("U" + str(21 + 2 * i + j), x + 32 + j * 10, y + 30, 8)
+
+
+def base():
+    blue = (0.09, 0.33, 0.58)
+    place("PS1", 18, 103, solid("DC", 27, 21, 13, (0.13, 0.21, 0.26)))
+    place("K0", 111, 121, solid("CUT", 26, 25, 26, blue))
+    place("K1", 66, 125, solid("DOCK", 44, 38, 39, (0.12, 0.17, 0.23)))
+    fuse = "Fuse.3dshapes/Fuseholder_Blade_Mini_Keystone_3568"
+    for ref, x, y in [("F1", 111, 141), ("F2", 149, 30), ("F3", 149, 19)]:
+        place(ref, x, y, fuse)
+    # KiCad's side-pin HB9500 is a volume proxy only, not a verified KEFA land pattern.
+    terminal = "TerminalBlock_Ningbo-Kagnex.3dshapes/TerminalBlock_Ningbo-Kagnex_HB9500_1x02_P9.5mm"
+    for ref, y, text in [
+        ("J8", 50, "SHUT"),
+        ("J7", 74, "ROT"),
+        ("J2", 97, "STOP"),
+        ("J1", 120, "12V"),
+    ]:
+        place(ref, 150, y, terminal, rot=90)
+        label(150, y + 11.55, ref + "  " + text, 1.05)
+    for ref, x, pins, title in [
+        ("ENC", 23, 4, "ENC"),
+        ("DOCK", 40, 5, "DOCK"),
+        ("FIELD", 60, 6, "FIELD"),
+        ("LOCAL", 57, 6, "LOCAL"),
+    ]:
+        y = 96 if ref == "LOCAL" else 7
+        place(ref, x, y, f"Connector_JST.3dshapes/JST_XH_B{pins}B-XH-A_1x0{pins}_P2.50mm_Vertical")
+        label(x, y + 5.5, title, 1.25)
+    for i in range(7):
+        x, y = 12 + (i % 4) * 13, 35 + (i // 4) * 20
+        ic(f"U{11 + i}", x, y, 14)
+        place(f"CB{i}", x + 4.6, y - 3, "Capacitor_SMD.3dshapes/C_0805_2012Metric")
+        for j in range(3):
+            place(f"RP{i}_{j}", x - 4.6, y - 3 + 3 * j, "Resistor_SMD.3dshapes/R_0805_2012Metric")
+    for i in range(2):
+        place("ISO" + str(i), 20 + i * 16, 71, "Package_DIP.3dshapes/DIP-8_W7.62mm")
+        ic("MON" + str(i), 47 + i * 8, 71, 8)
+    place("SW1", 39, 97, "Button_Switch_SMD.3dshapes/SW_Push_1P1T_NO_CK_KMR2")
+    label(39, 101, "RESET", 1.15)
+    label(23, 123, "DDW   /   F0", 2)
+    label(23, 129, "FIT ONLY", 1.35)
+    for x, y in supports:
+        drawing.append(
+            f'(gr_circle(center {x} {y})(end {x + 5} {y})(stroke(width 0.25)(type dash))(fill none)(layer "F.SilkS"))'
+        )
+    line(71.5, 3, 71.5, 100)
+    line(138.5, 12, 138.5, 135)
+
+
+def overlap(a, b):
+    return all(min(a[j + 3], b[j + 3]) - max(a[j], b[j]) > 0.01 for j in range(3))
+
+
+def validate():
+    # No drilling assumed. Allow for the screw head/tool at all four provisional mounts.
+    zones = [(x - 5, y - 5, -8, x + 5, y + 5, 65) for x, y in supports]
+    for ref, box in parts.items():
+        x0, y0, z0, x1, y1, _ = box
+        if not ((x0 >= 0 or ref in {"USB", "COM"}) and x1 <= W and 0 <= y0 < y1 <= H):
+            raise ValueError("Outside trial outline: " + ref)
+        if any(overlap(box, zone) for zone in zones) or z0 + THICK + GAP < 2:
+            raise ValueError("Insufficient mounting clearance: " + ref)
+        if "_HEAD" in ref or ref in {"J1", "J2", "J7", "J8"}:
+            # Vertical driver access, reserving the entire plan of each terminal block.
+            tool = (*box[:2], box[5], *box[3:5], 100)
+            for other, p in parts.items():
+                if overlap(tool, p):
+                    raise ValueError(f"Tool blocked: {ref} by {other}")
+    for a, b in combinations(parts, 2):
+        p, q = parts[a], parts[b]
+        # The through-hole tails pass through the module's own laminate.
+        if (a, b) in {("G1", "L1"), ("G2", "L2")}:
+            continue  # solid intersections tested in bridge_model
+        if (a in {"CPU", "SHUT", "ROT"} and moving[b] == a) or (
+            b in {"CPU", "SHUT", "ROT"} and moving[a] == b
+        ):
+            continue
+        if overlap(p, q):
+            raise ValueError(f"Envelopes overlap: {a}, {b}")
+        for first, second in [(a, b), (b, a)]:
+            if moving[first] and moving[first] != moving[second]:
+                box = parts[first]
+                if overlap((*box[:5], box[5] + LIFT), parts[second]):
+                    raise ValueError(f"Lift blocked: {first} by {second}")
 
 
 def build():
     parts.clear()
+    bounds.cache_clear()
     drawing.clear()
+    moving.clear()
     OUT.mkdir(parents=True, exist_ok=True)
     g2 = Path("build/enclosure/g2.step")
     if hashlib.sha256(g2.read_bytes()).hexdigest() != G2_SHA:
         raise ValueError("Unexpected driver geometry")
     shutil.copyfile(g2, OUT / "G2.step")
-    # Approximate module envelopes. The DDW switch is mounted on the lid, not this board.
-    dark = (0.12, 0.17, 0.23)
-    blue = (0.09, 0.33, 0.58)
-    place("ETH", 21, 21, solid("LAN", 26, 37, 1.6, blue), 6)
-    place("RJ", 21, 13, "Connector_RJ.3dshapes/RJ45_Molex_9346520x_Horizontal", 7.6, 180)
-    place("UETH", 21, 32, "Package_QFP.3dshapes/LQFP-48_7x7mm_P0.5mm", 7.6)
-    place(
-        "USB",
-        48,
-        3.5,
-        "Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
-        rot=180,
-    )
-    place(
-        "COM",
-        80,
-        3,
-        "Connector_Dsub.3dshapes/DSUB-9_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset4.94mm",
-        rot=180,
-    )
-    place("MCU", 49, 26, "RF_Module.3dshapes/ESP32-S3-WROOM-1")
-    ic("RS", 80, 26, 16)
-    label(21, 45, "LAN   /   W5500")
-    label(48, 10, "USB-C")
-    label(49, 43, "ESP32-S3")
-    label(80, 14, "RS-232   /   #505")
-    label(80, 36, "MAX3232")
-    place("BUCK", 116, 18, solid("DC", 27, 21, 13, dark))
-
-    term = "TerminalBlock_Phoenix.3dshapes/TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
-    for ref, x, y in [("DIRECT", 152, 6), ("SW", 136, 6)]:
-        place(ref, x, y, term, rot=180)
-    label(152, 15, "DIRECT")
-    label(136, 15, "STOP")
-    place("K0", 146, 33, solid("CUT", 26, 25, 26, blue))
-    place("F1", 113, 41, "Fuse.3dshapes/Fuseholder_Blade_Mini_Keystone_3568")
-    label(124, 41, "LOG")
-    line(7, 48, 96, 48)
-    for i, (x, n, title) in enumerate(
-        [(15, 4, "ENC"), (34, 5, "DOCK"), (56, 6, "FIELD"), (80, 6, "LOCAL")]
-    ):
-        place(
-            "J" + str(i), x, 57, f"Connector_JST.3dshapes/JST_XH_B{n}B-XH-A_1x0{n}_P2.50mm_Vertical"
-        )
-        label(x, 64, title)
-    for i in range(7):
-        ic("U" + str(11 + i), 12 + i * 13, 77, 14)
-    label(24, 86, "INTERLOCKS")
-    line(7, 91, 95, 91)
-    for i in range(2):
-        place("ISO" + str(i), 14 + i * 16, 105, "Package_DIP.3dshapes/DIP-8_W7.62mm")
-        ic("MON" + str(i), 14 + i * 16, 120, 8)
-    label(22, 130, "GUARD   /   A+B")
-    place("SW1", 32, 136, "Button_Switch_SMD.3dshapes/SW_Push_1P1T_NO_CK_KMR2")
-    label(19, 136, "RESET")
-    place("K1", 69, 114, solid("DOCK", 44, 38, 39, dark))
-
-    line(97, 7, 97, 141)
-    for i, (y, axis) in enumerate([(69, "AZ"), (107, "SH")], 1):
-        place("F" + str(i + 1), 110, y - 15, "Fuse.3dshapes/Fuseholder_Blade_Mini_Keystone_3568")
-        place("G" + str(i), 143, y, "G2", 6)
-        label(143, y + 13.5, f"G{i}   /   {axis}   +   I LIMIT")
-        place("BUF" + str(i), 110, y, "Capacitor_THT.3dshapes/CP_Radial_D12.5mm_P5.00mm")
-        for j in range(2):
-            ic("U" + str(19 + 2 * i + j), 122 + j * 10, 128 + (i - 1) * 11, 8)
-    for x, s in ((110, "SHUT"), (151, "ROT")):
-        place(s, x, 142, term)
-        label(x, 133, s)
-    label(47, 143, "DDW    /    F     +     FIT STUDY ONLY", 1.45)
-    for i in range(7):
-        x = 12 + i * 13
-        place(f"CB{i}", x + 4.6, 74, "Capacitor_SMD.3dshapes/C_0805_2012Metric")
-        for j in range(3):
-            place(f"RP{i}_{j}", x - 4.6, 73 + 3 * j, "Resistor_SMD.3dshapes/R_0805_2012Metric")
-    for i in range(2):
-        place(f"SHUNT{i}", 152, 125 + i * 4, "Resistor_SMD.3dshapes/R_2512_6332Metric")
-    for ref, (x0, y0, _, x1, y1, _) in parts.items():
-        if not (0 <= x0 < x1 <= W and (y0 >= 0 or ref in {"USB", "COM"}) and y1 <= H):
-            raise ValueError("Outside trial outline: " + ref)
-    for a, b in combinations(parts, 2):
-        p, q = parts[a], parts[b]
-        if {a, b} == {"ETH", "RJ"}:  # through-hole Ethernet jack on the module itself
-            continue
-        if all(min(p[j + 3], q[j + 3]) - max(p[j], q[j]) > 0.01 for j in range(3)):
-            raise ValueError(f"Envelopes overlap: {a}, {b}")
+    hardware()
+    bridge_model()
+    base()
+    controller()
+    driver(1, 74, 3)
+    driver(0, 74, 54)
+    validate()
     drawing.append(
         f'(gr_rect(start 0 0)(end {W} {H})(stroke(width 0.1)(type default))(fill none)(layer "Edge.Cuts"))'
     )
-    (OUT / "DDW-F0.kicad_pro").write_text(
-        json.dumps({"meta": {"filename": "DDW-F0.kicad_pro", "version": 1}}, separators=(",", ":"))
-        + "\n"
-    )
-    (OUT / "DDW-F0.kicad_pcb").write_text(
-        '(kicad_pcb(version 20240108)(generator "pcbnew")(general(thickness 1.6))(paper "A4")'
-        '(title_block(title "DDW insert / FIT ONLY / NO COPPER")(rev "F0"))\n'
-        + "\n".join(drawing)
-        + ")\n"
-    )
+    for suffix, lift in [("", 0), ("-lift", LIFT)]:
+        name = "DDW-F0" + suffix
+        content = [item(lift) if callable(item) else item for item in drawing]
+        (OUT / f"{name}.kicad_pro").write_text(
+            json.dumps({"meta": {"filename": name + ".kicad_pro", "version": 1}}) + "\n"
+        )
+        (OUT / f"{name}.kicad_pcb").write_text(
+            '(kicad_pcb(version 20240108)(generator "pcbnew")(general(thickness 1.6))(paper "A4")'
+            '(title_block(title "DDW insert / FIT ONLY / NO COPPER")(rev "F0"))\n'
+            + "\n".join(content)
+            + ")\n"
+        )
     (OUT / "envelopes.json").write_text(json.dumps(parts, indent=2))
     print(
         len(parts),
-        "envelopes checked. Z above / below PCB faces, mm:",
-        max(v[5] for v in parts.values()),
-        -min(v[2] for v in parts.values()) - 1.6,
+        "envelopes checked. Minimum inside depth with 5mm reserve:",
+        round(GAP + THICK + max(v[5] for v in parts.values()) + 5, 2),
     )
 
 

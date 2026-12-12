@@ -130,7 +130,7 @@ conform:
 .PHONY: retrofit retrofit-fit
 KICAD_CLI ?= kicad-cli
 F0 := build/retrofit
-FIT := $(F0)/assembly/DDW-F0
+FIT := $(F0)/shield/DDW-F0
 retrofit:
 	@mkdir -p $(F0)
 	"$(KICAD_CLI)" sch erc --exit-code-violations -o $(F0)/erc.txt hardware/retrofit/retrofit.kicad_sch
@@ -141,4 +141,5 @@ retrofit:
 retrofit-fit:
 	build/cadenv/bin/python -m hardware.retrofit.assembly
 	"$(KICAD_CLI)" pcb render --quality basic --background opaque --width 1900 --height 1600 --zoom 0.89 --rotate "-12,0,-6" -o $(FIT).png $(FIT).kicad_pcb
+	"$(KICAD_CLI)" pcb render --quality basic --background opaque --width 1900 --height 1700 --zoom 0.74 --rotate "-45,12,-18" -o $(FIT)-lift.png $(FIT)-lift.kicad_pcb
 	"$(KICAD_CLI)" pcb export step --force --include-silkscreen -o $(FIT).step $(FIT).kicad_pcb

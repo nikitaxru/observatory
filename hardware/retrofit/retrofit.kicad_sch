@@ -6987,7 +6987,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.cnkefa.com/products/8355.html"
 			(at 365.76 171.45 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6997,7 +6997,7 @@
 				)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "2P barrier / 9.5 mm / M4 / KEFA HB9500 candidate / check fit"
 			(at 365.76 171.45 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7236,7 +7236,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.cnkefa.com/products/8355.html"
 			(at 39.37 64.77 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7246,7 +7246,7 @@
 				)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "2P barrier / 9.5 mm / M4 / KEFA HB9500 candidate / check fit"
 			(at 39.37 64.77 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7312,7 +7312,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.cnkefa.com/products/8355.html"
 			(at 39.37 87.63 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7322,7 +7322,7 @@
 				)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "2P barrier / 9.5 mm / M4 / KEFA HB9500 candidate / check fit"
 			(at 39.37 87.63 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7998,7 +7998,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.cnkefa.com/products/8355.html"
 			(at 365.76 110.49 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8008,7 +8008,7 @@
 				)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "2P barrier / 9.5 mm / M4 / KEFA HB9500 candidate / check fit"
 			(at 365.76 110.49 0)
 			(show_name no)
 			(do_not_autoplace no)
