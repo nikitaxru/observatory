@@ -47,6 +47,17 @@ class Survey(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare(series(1), shifted, 0.3)
 
+    def test_index_also_requires_resolved_edges(self):
+        def coarse(sign):
+            for s in series(sign):
+                if s["ms"] % 80 == 0:
+                    yield s
+
+        with self.assertRaisesRegex(ValueError, "coarse"):
+            compare(coarse(1), coarse(-1), 0.3)
+        with self.assertRaisesRegex(ValueError, "separate A/B"):
+            analyze(series(1), single="a")
+
 
 def stock(sign, north=175, *, pitch=1440):
     # No INDEX, Hall, tags or camera. Start each run pointed at true north.
@@ -65,6 +76,10 @@ def stock(sign, north=175, *, pitch=1440):
 
 
 class StockDome(unittest.TestCase):
+    def test_missing_index_needs_explicit_plate_mode(self):
+        with self.assertRaisesRegex(ValueError, "--plates"):
+            analyze(stock(1))
+
     def test_plates_alone(self):
         for north in (0, 0.25, 175, 359.75):
             result = compare(stock(1, north), stock(-1, north), 0.3, plates=True, from_north=True)

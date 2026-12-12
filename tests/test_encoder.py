@@ -37,6 +37,34 @@ CCW = (2, 3, 1, 0)
 
 
 class EncoderSurvey(unittest.TestCase):
+    def test_one_signal_can_measure_plate_spacing_but_cannot_verify_direction(self):
+        for channel, phase in (("a", 2), ("b", 1)):
+            # Two edges per poll, identical A/B levels in every CSV row.
+            # The two unsigned recordings are intentionally indistinguishable.
+            rows = list(recording((phase, 0), start=0xFFFFFD, repeats=1200))
+            self.assertEqual(diagnose(rows)["ticks"], 0)
+            with self.assertRaisesRegex(ValueError, "direction"):
+                compare(rows, rows, 1, plates=True)
+            result = compare(rows, rows, 1, plates=True, single=channel)
+            self.assertEqual(result["unsigned_edges_per_turn"], 720)
+            self.assertEqual(result["plate_width_deg"], 6)
+            self.assertEqual(result["direction_source"], "operator")
+            self.assertIsNone(result["cw"]["direction"])
+            self.assertNotIn("candidate", result)
+            with self.assertRaisesRegex(ValueError, "coarse"):
+                compare(rows, rows, 0.3, plates=True, single=channel)
+            with self.assertRaisesRegex(ValueError, "activity"):
+                analyze(rows, plates=True, single="a" if channel == "b" else "b")
+
+    def test_one_signal_diagnostic_rejects_mixed_or_corrupt_records(self):
+        for burst in (CW, CCW):
+            with self.assertRaisesRegex(ValueError, "activity"):
+                analyze(recording(burst), plates=True, single="a")
+        rows = list(recording((2, 0), repeats=1200))
+        rows[79]["seq"] += 1
+        with self.assertRaisesRegex(ValueError, "USB row"):
+            analyze(rows, plates=True, single="a")
+
     def test_wrap_signed_and_unsigned(self):
         for burst, expected in ((CW, "cw"), (CCW, "ccw")):
             samples = list(recording(burst, start=0xFFFFFD))
