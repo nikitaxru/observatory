@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from xml.etree import ElementTree
 
 from factory import copper
+from factory.bridges import neighbors
 from factory.dut import Device
 from factory.jig import Fixture
 from factory.runner import Link, check
@@ -193,8 +194,9 @@ def check_leads():
     for (ref, pin), net in nodes.items():
         if ref not in omitted:
             groups.setdefault(net, []).append(f"{ref}.{pin}")
-    isolated = [pins[0] for pins in groups.values() if len(pins) == 1]
-    points = [pin for pins in groups.values() if len(pins) > 1 for pin in pins]
+    spare = {net for (ref, _), net in nodes.items() if ref in omitted}
+    isolated = [pins[0] for net, pins in groups.items() if len(pins) == 1 and net not in spare]
+    points = [pin for pins in groups.values() for pin in pins if pin not in isolated]
     with Path("build/factory/joints.csv").open(newline="") as file:
         reader = csv.reader(file)
         header, *rows = reader
@@ -210,8 +212,31 @@ def check_leads():
             raise RuntimeError(f"unexpected verdict for disconnected lead {lifted}")
     print(
         f"SIMULATION: detected {len(points)} individual disconnected leads, "
-        f"no second lead for {', '.join(sorted(isolated))}"
+        f"no separate pad for {', '.join(sorted(isolated))}"
     )
+    check_bridges(nodes, isolated)
+
+
+def check_bridges(nodes, isolated):
+    """A short collapses resistance between the same two nets at all locations."""
+    pairs = neighbors(nodes, Path("build/station.d356").read_bytes())
+    if set(isolated) - {pin for pads in pairs for pin in pads}:
+        raise RuntimeError("isolated pin missing from neighbor plan")
+    with Path("build/factory/bridges.csv").open(newline="") as file:
+        header, *rows = csv.reader(file)
+    nets = {tuple(sorted(names)) for names in pairs.values()}
+    for short in [None, *sorted(nets)]:
+        measures = io.StringIO()
+        writer = csv.writer(measures)
+        writer.writerow(header)
+        for a, b, x, y, *_ in rows:
+            value = "0.1" if tuple(sorted((x, y))) == short else ">100"
+            writer.writerow([a, b, x, y, "SIMULATION", value])
+        measures.seek(0)
+        result = copper.validate(pairs, measures, "SIMULATION", None, 1.0, bridges=True)
+        if result["result"] != ("FAIL" if short else "PASS"):
+            raise RuntimeError(f"unexpected verdict for solder bridge {short}")
+    print(f"SIMULATION: detected {len(nets)} distinct net shorts across {len(pairs)} pad pairs")
 
 
 if __name__ == "__main__":

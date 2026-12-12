@@ -14,19 +14,26 @@ from xml.etree import ElementTree
 
 from hardware.logic import node_map, unpopulated
 
+from .bridges import neighbors
+
 FIELDS = ["PadA", "PadB", "NetA", "NetB", "Serial", "Ohm"]
 
 
 def plan(nodes, *, omitted=None):
     """On a populated PCB the parts themselves create paths between nets."""
     nets = defaultdict(list)
+    spare = {}
     for (ref, pin), name in sorted(nodes.items()):
         if omitted is None or ref not in omitted:
             nets[name].append(f"{ref}.{pin}")
+        else:
+            spare.setdefault(name, f"pad:{ref}.{pin}")
     if len(nets) < 2:
         raise ValueError("missing netlist")
     pairs = {}
     for name, pads in nets.items():
+        if len(pads) == 1 and name in spare:
+            pads.append(spare[name])
         for pad in pads[1:]:
             pairs[pads[0], pad] = (name, name)
     if omitted is None:
@@ -37,18 +44,32 @@ def plan(nodes, *, omitted=None):
     return pairs
 
 
-def columns(assembled):
+def columns(assembled, bridges=False):
+    if bridges:
+        return ["NeighborA", "NeighborB", *FIELDS[2:]]
     return ["LeadA", "LeadB", *FIELDS[2:]] if assembled else FIELDS
 
 
-def validate(pairs, source, serial, continuity, isolation):
+def validate(pairs, source, serial, continuity, isolation, *, bridges=False):
     assembled = all(a == b for a, b in pairs.values())
-    if not pairs or not serial.strip() or not 0 < continuity < math.inf:
-        raise ValueError("require test plan, serial and finite positive continuity limit")
-    if assembled != (isolation is None) or not assembled and not continuity < isolation < math.inf:
-        raise ValueError("require isolation > continuity on the bare PCB only")
+    if not pairs or not serial.strip():
+        raise ValueError("require test plan and serial")
+    if bridges:
+        if continuity is not None or any(a == b for a, b in pairs.values()):
+            raise ValueError("short test requires distinct nets only")
+        if isolation is None or not 0 < isolation < math.inf:
+            raise ValueError("require a finite positive short detection threshold")
+    else:
+        if continuity is None or not 0 < continuity < math.inf:
+            raise ValueError("require finite positive continuity limit")
+        if (
+            assembled != (isolation is None)
+            or not assembled
+            and not continuity < isolation < math.inf
+        ):
+            raise ValueError("require isolation > continuity on the bare PCB only")
     reader = csv.reader(source, strict=True)
-    if next(reader, None) != columns(assembled):
+    if next(reader, None) != columns(assembled, bridges):
         raise ValueError("wrong measurement columns")
     remaining = pairs.copy()
     errors, defects = [], []
@@ -62,16 +83,20 @@ def validate(pairs, source, serial, continuity, isolation):
                 f"line {reader.line_num}: wrong board, duplicate or unexpected pair {a} {b}"
             )
             continue
+        lower_bound = bridges and raw.startswith(">")
         try:
-            ohm = float(raw)
+            ohm = float(raw[1:] if lower_bound else raw)
         except ValueError:
             ohm = math.nan
         if not 0 <= ohm < math.inf:
             errors.append(f"{a} {b}: require a finite resistance in ohms")
+        elif lower_bound and ohm < isolation:
+            errors.append(f"{a} {b}: insufficient lower bound")
         elif net_a == net_b and ohm > continuity:
             defects.append(f"{net_a}: open or high resistance {a} to {b} ({ohm:g} ohm)")
         elif net_a != net_b and ohm < isolation:
-            defects.append(f"{net_a} / {net_b}: low isolation {a} to {b} ({ohm:g} ohm)")
+            fault = "possible solder bridge" if bridges else "low isolation"
+            defects.append(f"{net_a} / {net_b}: {fault} {a} to {b} ({ohm:g} ohm)")
     if remaining:
         errors.append(
             f"{len(remaining)} missing pairs, starting with {' '.join(next(iter(remaining)))}"
@@ -87,9 +112,12 @@ def validate(pairs, source, serial, continuity, isolation):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("measurements", type=Path, nargs="?")
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
         "--assembled", action="store_true", help="unpowered board, probe component leads"
     )
+    modes.add_argument("--bridges", action="store_true", help="unpowered adjacent pad short test")
+    parser.add_argument("--bridge-min", type=float, help="minimum approved pad resistance in ohms")
     parser.add_argument("--serial")
     parser.add_argument("--continuity-max", type=float, help="maximum resistance in ohms")
     parser.add_argument("--isolation-min", type=float, help="minimum resistance in ohms")
@@ -97,20 +125,30 @@ def main():
     args = parser.parse_args()
     xml = Path("build/station.xml").read_bytes()
     root = ElementTree.fromstring(xml)
-    omitted = unpopulated(root) if args.assembled else None
-    pairs = plan(node_map(root), omitted=omitted)
-    scope = "assembled lead continuity" if args.assembled else "bare copper only"
-    if args.assembled and args.isolation_min is not None:
-        parser.error("no inter-net isolation tests on an assembled board")
-    options = [args.measurements, args.serial, args.continuity_max, args.report]
-    if not args.assembled:
-        options.append(args.isolation_min)
+    options = [args.measurements, args.serial, args.report]
+    if args.bridges:
+        if args.continuity_max is not None or args.isolation_min is not None:
+            parser.error("use --bridge-min only for assembled pad shorts")
+        layout = Path("build/station.d356").read_bytes()
+        pairs = neighbors(node_map(root), layout)
+        scope, filename = "assembled adjacent pad shorts", "bridges.csv"
+        options.append(args.bridge_min)
+    else:
+        if args.bridge_min is not None or args.assembled and args.isolation_min is not None:
+            parser.error("wrong limits for the selected test")
+        pairs = plan(node_map(root), omitted=unpopulated(root) if args.assembled else None)
+        options.append(args.continuity_max)
+        if args.assembled:
+            scope, filename = "assembled lead continuity", "joints.csv"
+        else:
+            scope, filename = "bare copper only", "copper.csv"
+            options.append(args.isolation_min)
     if all(item is None for item in options):
-        template = Path("build/factory") / ("joints.csv" if args.assembled else "copper.csv")
+        template = Path("build/factory") / filename
         template.parent.mkdir(exist_ok=True)
         with template.open("w", newline="") as file:
             writer = csv.writer(file)
-            writer.writerow(columns(args.assembled))
+            writer.writerow(columns(args.assembled, args.bridges))
             writer.writerows([*pads, *nets, "", ""] for pads, nets in pairs.items())
         points = {point for pair in pairs for point in pair}
         print(f"Blank plan, {scope}: {len(points)} points, {len(pairs)} measurements")
@@ -124,7 +162,8 @@ def main():
             io.StringIO(raw.decode("utf-8-sig")),
             args.serial,
             args.continuity_max,
-            args.isolation_min,
+            args.bridge_min if args.bridges else args.isolation_min,
+            bridges=args.bridges,
         )
         result.update(
             scope=scope,
@@ -135,6 +174,10 @@ def main():
             measurements_sha256=hashlib.sha256(raw).hexdigest(),
             netlist_sha256=hashlib.sha256(xml).hexdigest(),
         )
+        if args.bridges:
+            result.update(
+                bridge_min_ohm=args.bridge_min, layout_sha256=hashlib.sha256(layout).hexdigest()
+            )
         with args.report.open("x") as file:
             json.dump(result, file, indent=2, allow_nan=False)
             file.write("\n")
