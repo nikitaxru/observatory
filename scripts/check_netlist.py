@@ -1,8 +1,10 @@
 """Verify hardwired interlocks in the exported netlist and derive the assembly list."""
 
 import csv
-import itertools
 from xml.etree import ElementTree
+
+from factory.spec import expected_mask, vectors
+from hardware.logic import GateNetwork, node_map
 
 
 def check(path, bom):
@@ -17,11 +19,7 @@ def check(path, bom):
     nets = root.findall("./nets/net")
     # Each short signal name has to be unambiguous across the hierarchy.
     assert len({n.get("name").split("/")[-1] for n in nets}) == len(nets)
-    nodes = {
-        (node.get("ref"), int(node.get("pin"))): net.get("name").split("/")[-1]
-        for net in root.findall("./nets/net")
-        for node in net.findall("node")
-    }
+    nodes = node_map(root)
     for ref, ordered in {
         "J1": "V5 GND",
         "J2": "IR GND A_IN B_IN",
@@ -57,29 +55,13 @@ def check(path, bom):
         (26, "AZ_I SH_I PROBE"),
     ]:
         assert all(gpio[i] == name for i, name in enumerate(ordered.split(), start))
-    devices = {
-        item.get("ref"): item.findtext("value") for item in root.findall("./components/comp")
-    }
-    gates = []
-    for ref in ["U2", "U3", "U4"]:
-        assert nodes[ref, 7] == "GND" and nodes[ref, 14] == "V33"
-        assert devices[ref] in ("SN74HCS08D", "SN74HCS00D")
-        for a, b, y in [(1, 2, 3), (4, 5, 6), (9, 10, 8), (12, 13, 11)]:
-            gates.append(
-                (nodes[ref, a], nodes[ref, b], nodes[ref, y], devices[ref] == "SN74HCS00D")
-            )
-    for row in itertools.product([False, True], repeat=8):
-        d = dict(zip("ARM SAFE PWM SELECT INDEX PROOF AZ_OK SH_OK".split(), row))
-        for _ in range(len(gates)):
-            for a, b, y, inv in gates:
-                if a in d and b in d:
-                    d[y] = (d[a] and d[b]) != inv
-        arm, safe, pwm, sel, index, proof, az, sh = row
-        assert d["COIL_EN"] == (sel and index)
-        assert d["AZ_PWM"] == (arm and safe and pwm and not sel and not proof and az)
-        assert d["SH_PWM"] == (arm and safe and pwm and sel and index and proof and sh)
-        assert not (d["AZ_PWM"] and d["SH_PWM"])
-    print("KiCad netlist: pin map and all 256 static interlock states passed")
+    assert gpio[13].startswith("unconnected-") and gpio[14].startswith("unconnected-")
+    logic = GateNetwork(root)
+    for vector in vectors():
+        actual = logic.outputs(vector.inputs, vector.drive)
+        assert actual == expected_mask(vector), (vector, actual)
+        assert actual & 3 != 3
+    print("KiCad netlist: pin map and all 256 static interlock states in both directions passed")
 
     with bom.open("w", newline="") as file:
         table = csv.writer(file)

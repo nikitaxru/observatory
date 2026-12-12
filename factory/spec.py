@@ -1,0 +1,81 @@
+"""Acceptance criteria independent of the as-routed interlock implementation."""
+
+from dataclasses import dataclass
+from itertools import product
+
+from firmware.sensors import probe
+
+INPUTS = "A B INDEX OPEN CLOSED DRY MAINS SAFE AZ_OK SH_OK PROOF KEY".split()
+OUTPUTS = "J5.2/AZ_PWM J6.2/SH_PWM J5.3/DIR J6.3/DIR J7.2/COIL_EN".split()
+CONTACTS = ("away", "locked", "unlocked")
+RAILS = (("J2.1/IR", 4600, 5250), ("J4.1/V33", 3100, 3500), ("U1.39/VSYS", 4200, 5250))
+
+
+@dataclass(frozen=True)
+class Vector:
+    name: str
+    inputs: int = 0
+    drive: int = 0
+    currents: int = 0
+    contact: int = 0
+
+
+def vectors():
+    yield Vector("all-low")
+    yield Vector("all-high", 4095)
+    for i, label in enumerate(INPUTS):
+        yield Vector("one-" + label, 1 << i)
+        yield Vector("zero-" + label, 4095 ^ (1 << i))
+    for currents, contact in product(range(4), range(3)):
+        yield Vector(f"analog-{currents}-{CONTACTS[contact]}", currents=currents, contact=contact)
+    for i, row in enumerate(product(range(2), repeat=8)):
+        arm, safe, pwm, select, index, proof, az, sh = row
+        bits = index << 2 | safe << 7 | az << 8 | sh << 9 | proof << 10
+        for direction in range(2):
+            drive = pwm | direction << 1 | select << 2 | arm << 3
+            yield Vector(f"gate-{i:03}.{direction}", bits, drive)
+
+
+def expected_mask(v):
+    def high(bit):
+        return (v.inputs >> bit) & 1
+
+    pwm, direction, select, arm = ((v.drive >> bit) & 1 for bit in range(4))
+    common = arm & pwm & high(7)
+    coil = select & high(2)
+    az = common & (1 - select) & (1 - high(10)) & high(8)
+    sh = common & coil & high(10) & high(9)
+    return az | sh << 1 | direction << 2 | direction << 3 | coil << 4
+
+
+def differences(labels, actual, expected):
+    return [
+        f"{name} expected {(expected >> bit) & 1}"
+        for bit, name in enumerate(labels)
+        if (actual ^ expected) & (1 << bit)
+    ]
+
+
+def supply_errors(rails):
+    return [
+        f"{name} outside {lo}..{hi} mV"
+        for (name, lo, hi), value in zip(RAILS, rails, strict=True)
+        if not lo <= value <= hi
+    ]
+
+
+def diagnose(v, sample, capture):
+    inputs, az, sh, sense = sample
+    active, off, duration = capture
+    errors = differences(INPUTS, inputs, v.inputs)
+    errors += differences(OUTPUTS, active, expected_mask(v))
+    errors += ["off " + err for err in differences(OUTPUTS, off, 0)]
+    for bit, (name, mv) in enumerate((("J5.5/AZ_I", az), ("J6.5/SH_I", sh))):
+        lo, hi = (940, 1160) if v.currents & (1 << bit) else (0, 40)
+        if not lo <= mv <= hi:
+            errors.append(f"{name} outside {lo}..{hi} mV")
+    if probe(sense) != CONTACTS[v.contact]:
+        errors.append("J8.1 expected " + CONTACTS[v.contact])
+    if not 8000 <= duration <= 50000:
+        errors.append("strobe duration")
+    return errors

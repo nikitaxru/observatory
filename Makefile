@@ -2,23 +2,25 @@
 export PATH := $(CURDIR)/.venv/bin:$(PATH)
 export PYTHONNOUSERSITE := 1
 PY := .venv/bin/python
-SOURCES := host firmware sim tests scripts hardware/spice
+SOURCES := host firmware factory sim tests scripts hardware
 
-.PHONY: help setup verify lint test firmware simulate hardware demo
+.PHONY: help setup verify lint test firmware service simulate hardware assembly demo
 help:
 	@printf '%s\n' 'setup     Install the locked environment with uv' \
 	    'verify    Run all offline checks, including KiCad and ngspice' \
 	    'lint      Check formatting, imports and module boundaries' \
 	    'test      Run software and loopback integration tests' \
 	    'firmware  Cross-compile for RP2040, without flashing' \
+	    'service   Cross-compile isolated fixture programs' \
 	    'simulate  Run the endurance, recovery and two-night scenarios' \
 	    'hardware  Verify CAD, extract the BOM and run circuit simulations' \
+	    'assembly  Simulate the fixture and inject assembly faults' \
 	    'demo      Run a virtual observation on a synthetic sky'
 
 setup:
 	uv sync --locked --all-extras
 
-verify: lint firmware test simulate hardware
+verify: lint firmware service test simulate assembly
 
 lint:
 	ruff check $(SOURCES)
@@ -47,10 +49,21 @@ simulate:
 
 hardware:
 	@mkdir -p build
-	$(PY) scripts/check_hardware.py
+	$(PY) -m scripts.check_hardware
 	$(PY) -m hardware.spice.probe
 	$(PY) -m hardware.spice.mod1
 	$(PY) -m hardware.spice.slider
+
+service:
+	@mkdir -p build/factory
+	@set -e; for mod in dut jig service; do \
+	    mpy-cross -march=armv6m -o build/factory/$$mod.mpy factory/$$mod.py; \
+	done
+
+assembly: service hardware
+	$(PY) -m factory.inspection
+	$(PY) -m factory --simulate --report build/factory/simulation.json
+	$(PY) -m sim.assembly
 
 demo:
 	@mkdir -p build/demo

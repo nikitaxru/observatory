@@ -14,6 +14,7 @@
 		(2 "B.Cu" signal)
 		(13 "F.Paste" user)
 		(5 "F.SilkS" user "F.Silkscreen")
+		(7 "B.SilkS" user "B.Silkscreen")
 		(1 "F.Mask" user)
 		(3 "B.Mask" user)
 		(25 "Edge.Cuts" user)
@@ -7890,6 +7891,54 @@
 		(fill no)
 		(layer "Edge.Cuts")
 		(uuid "f234fd45-675b-4ed2-9ad6-c00dd80e5c13")
+	)
+	(gr_text "17 TEST"
+		(at 102.2 97.164 0)
+		(layer "B.SilkS")
+		(uuid "704d96ec-3395-4141-b847-1de4de6ff6fb")
+		(effects
+			(font
+				(size 0.9 0.9)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "18 GND"
+		(at 102.2 99.704 0)
+		(layer "B.SilkS")
+		(uuid "af7398da-998d-4303-9d4f-e0a735edafb5")
+		(effects
+			(font
+				(size 0.9 0.9)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "19 SYNC"
+		(at 102.2 102.244 0)
+		(layer "B.SilkS")
+		(uuid "4c3823fd-9a72-4008-9dcc-825b6fefa701")
+		(effects
+			(font
+				(size 0.9 0.9)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "39 VSYS"
+		(at 108.6 59.064 0)
+		(layer "B.SilkS")
+		(uuid "95446839-cb1a-4f08-b7c7-877b4bd2138f")
+		(effects
+			(font
+				(size 0.9 0.9)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
 	)
 	(gr_text "ENC"
 		(at 69.144 73.034 0)

@@ -1387,6 +1387,18 @@
 		)
 		(uuid "11c95adb-030d-55cf-a87b-90bd3f5b45c2")
 	)
+	(text "Fixture only   /   U1.17    GP13    TEST to GND     •     U1.19    GP14    STROBE"
+		(exclude_from_sim no)
+		(at 138.43 242.57 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+				(color 39 67 82 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "a8edf06c-7e62-4233-8305-cca51deb2515")
+	)
 	(text "STATION  C    /    BENCH PROTOTYPE"
 		(exclude_from_sim no)
 		(at 20.32 264.16 0)

@@ -1,0 +1,174 @@
+"""Real fixture handlers on virtual pins. No dependence on previous CAD builds."""
+
+import io
+import json
+import sys
+import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from factory import service
+from factory.inspection import checklist, validate
+from factory.runner import Link, check
+from factory.spec import Vector, diagnose, expected_mask, vectors
+from firmware import wire
+from sim.assembly import Bench
+
+
+def bench(**fault):
+    return Bench(fault, logic=SimpleNamespace(outputs=lambda *_: 0))
+
+
+class FixtureTest(unittest.TestCase):
+    def test_truth_table_unique_and_both_directions(self):
+        rows = [v for v in vectors() if v.name.startswith("gate-")]
+        self.assertEqual(len(set((v.inputs, v.drive) for v in rows)), 512)
+        self.assertFalse(any(expected_mask(v) & 3 == 3 for v in rows))
+        self.assertEqual(sum(expected_mask(v) & 1 for v in rows), 8)
+        self.assertEqual(sum(bool(expected_mask(v) & 2) for v in rows), 4)
+
+    def test_fixture_absent_no_drive(self):
+        lab = bench(absent=True)
+        with self.assertRaisesRegex(ValueError, "absent"):
+            lab.dut.execute("pulse", 15)
+        self.assertFalse(any(lab.level["dut", n] for n in (14, 16, 17, 18, 19)))
+
+    def test_loss_during_pulse_immediately_disarms_and_latches(self):
+        lab = bench()
+        lab.jig.execute("set", [4095, 0, 0])
+
+        def interrupt(delay):
+            if delay == 12:
+                self.assertTrue(lab.level["dut", 19])
+                lab.irq["dut", 13](None)
+                self.assertFalse(any(lab.level["dut", n] for n in (14, 16, 17, 18, 19)))
+
+        lab.sleep_ms = interrupt
+        with self.assertRaisesRegex(ValueError, "removed"):
+            lab.dut.execute("pulse", 15)
+        with self.assertRaisesRegex(ValueError, "absent"):
+            lab.dut.execute("pulse", 15)
+
+    def test_missing_strobe_cannot_pass_even_all_low(self):
+        lab = bench(no_strobe=True)
+        result = check(*lab.links(), {})
+        self.assertEqual(result["result"], "INCOMPLETE")
+        self.assertEqual(result["errors"], ["invalid sample strobe"])
+        self.assertFalse(any(side == "jig" for side, _ in lab.level))
+
+    def test_duplicate_devices_rejected(self):
+        dut, jig = bench().links()
+        jig.uid = dut.uid
+        result = check(dut, jig, {})
+        self.assertEqual(result["rows"], [])
+        self.assertEqual(result["result"], "INCOMPLETE")
+
+    def test_no_pulse_with_rail_fault(self):
+        lab = bench(rails={26: 0})
+        lab.dut.execute = Mock(side_effect=AssertionError("no drive permitted"))
+        result = check(*lab.links(), {})
+        self.assertEqual(result["result"], "FAIL")
+        self.assertIn("IR", result["errors"][0])
+        self.assertFalse(any(side == "jig" for side, _ in lab.level))
+
+    def test_wrong_readback(self):
+        self.assertEqual(diagnose(Vector("zero"), [0, 0, 0, 926], [0, 0, 12000]), [])
+        for capture in ([0, 0, 100], [1, 0, 12000], [0, 16, 12000]):
+            self.assertTrue(diagnose(Vector("zero"), [0, 0, 0, 926], capture))
+
+    def test_invalid_command_no_pulse(self):
+        lab = bench()
+        for value in (-1, 16, False, 1.5, None):
+            with self.assertRaises(ValueError):
+                lab.dut.execute("pulse", value)
+        self.assertFalse(lab.level["dut", 19])
+
+
+class Protocol(unittest.TestCase):
+    def test_wrong_crc_role_timeout_or_sequence(self):
+        port = Mock()
+        link = Link(port, "dut-c1")
+        header = [link.token, 0, "dut-c1", "hello", "0" * 16]
+        for response in (
+            b"",
+            b"broken*0000\n",
+            wire.frame(json.dumps([link.token, 1, *header[2:]])),
+            wire.frame(json.dumps([link.token, 0, "jig-c1", *header[3:]])),
+        ):
+            port.readline.return_value = response
+            with self.assertRaises((TimeoutError, ValueError)):
+                link.call("hello")
+            self.assertEqual(link.seq, 0)
+
+    def test_real_usb_loop_rejects_replay_and_drops_outputs(self):
+        class Finished(Exception):
+            pass
+
+        token = "abcde0123456789f"
+
+        def send(seq, cmd, arg=None):
+            return wire.frame(json.dumps([token, seq, "dut-c1", cmd, arg])).decode()
+
+        stdin = io.StringIO(send(0, "hello") + send(1, "pulse", 1) * 2 + send(2, "pulse", 1))
+        stdout = io.StringIO()
+
+        def poll(_):
+            if stdin.tell() == len(stdin.getvalue()):
+                raise Finished
+            return True
+
+        machine = SimpleNamespace(WDT=lambda **_: Mock(), unique_id=lambda: bytes(8))
+        device = Mock(role="dut-c1")
+        device.execute.return_value = [0, 0, 0, 926]
+        clock = SimpleNamespace(ticks_ms=lambda: 0)
+        polling = SimpleNamespace(
+            poll=lambda: SimpleNamespace(poll=poll, register=lambda *_: None), POLLIN=1
+        )
+        with (
+            patch.dict(sys.modules, wire=wire, select=polling),
+            patch.object(service, "time", clock),
+            patch.object(sys, "stdin", stdin),
+            patch.object(sys, "stdout", stdout),
+        ):
+            with self.assertRaises(Finished):
+                service.serve(device, machine)
+        device.execute.assert_called_once_with("pulse", 1)
+        self.assertEqual(device.method_calls[-1][0], "release")
+        replies = [wire.decode(row) for row in stdout.getvalue().encode().splitlines()]
+        self.assertEqual(replies[-2:], ["ERROR", "ERROR"])
+
+
+class Inspection(unittest.TestCase):
+    def setUp(self):
+        parts = [
+            ("R30", "3k9 1%", ""),
+            ("C1", "1n", ""),
+            ("C16", "10n", "DNP"),
+            ("U2", "SN74HCS08D", ""),
+        ]
+        self.items = list(checklist(dict(Reference=r, Value=v, DNP=d) for r, v, d in parts))
+        self.rows = [
+            dict(item, Serial="C005", Observed=item["Expected"], Measured=value, Visual="OK")
+            for item, value in zip(self.items, ["3900", "1", "", ""])
+        ]
+
+    def test_values_checked_against_reference(self):
+        self.assertEqual(validate(self.items, self.rows, "C005"), [])
+        for index, change in [
+            (0, dict(Measured="4000")),
+            (0, dict(Max="5000")),
+            (1, dict(Measured="nan")),
+            (1, dict(Measured="")),
+            (2, dict(Observed="10n")),
+            (3, dict(Observed="SN74HCS00D")),
+            (3, dict(Visual="")),
+            (0, dict(Serial="C004")),
+        ]:
+            with self.subTest(change=change):
+                rows = self.rows.copy()
+                rows[index] = dict(rows[index], **change)
+                self.assertTrue(validate(self.items, rows, "C005"))
+
+    def test_missing_or_duplicate(self):
+        for rows in (self.rows[:-1], self.rows + self.rows[:1], []):
+            self.assertTrue(validate(self.items, rows, "C005"))

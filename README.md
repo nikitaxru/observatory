@@ -2,7 +2,7 @@
 
 Контроллер купола, синхронизация щели с телескопом и программа наблюдений по погоде. **Rev C для стенда.** Нужна проверка штатных разъёмов, датчиков, силовой части и зазоров. До приёмки подключать приводы и оставлять установку без присмотра нельзя.
 
-[Архитектура](docs/architecture.md) · [Проект KiCad](hardware/station/station.kicad_pro) · [Разбор электроники](docs/electronics.md) · [Приёмка на месте](docs/commissioning.md)
+[Архитектура](docs/architecture.md) · [Проект KiCad](hardware/station/station.kicad_pro) · [Разбор электроники](docs/electronics.md) · [Самопроверка и качество сборки](docs/assembly.md) · [Приёмка на месте](docs/commissioning.md)
 
 ## Запуск без оборудования
 
@@ -20,13 +20,15 @@ dev-gate make demo
 |---|---|
 | Тесты и компиляция MicroPython | `build/tests.log`, `build/mpy/` |
 | Слежение, восстановление, две виртуальные ночи | `build/tracking.html`, `build/recovery.csv`, `build/alpaca.json` |
-| Четыре листа схемы, верхний слой и комплектовка | `build/schematic.pdf`, `build/layout.pdf`, `build/bom.csv` |
+| Четыре листа схемы, карта монтажа и комплектовка | `build/schematic.pdf`, `build/layout.pdf`, `build/bom.csv` |
+| Оснастка и приёмка | `build/fixture.pdf`, `build/station.d356`, `build/factory/inspection.csv`, `build/factory/simulation.json`, `build/factory/faults.csv` |
 | ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |
 
 ## Исходники
 
 - [hardware/station](hardware/station/station.kicad_sch) содержит редактируемую схему, [плату](hardware/station/station.kicad_pcb) и локальные библиотеки. Проверка работает с копией проекта. [Модели цепей](hardware/spice/mod1.cir) хранятся отдельно.
 - [firmware](firmware/main.py) управляет входами и приводами через RP2040. [Калибровка](firmware/sitecfg.example.py) по умолчанию отключает запуск на объекте.
+- [factory](factory/__main__.py) проверяет комплектовку и монтаж на изолированном стенде. Для проверки без оборудования служит `dev-gate make assembly`.
 - [host](host/__main__.py) обслуживает Alpaca Dome либо выполняет [один сеанс](examples/plan.json) или [расписание](docs/program.md). Для обоих режимов наблюдений нужен явный `--plan`. [Подключение ASCOM, Stellarium и MQTT](docs/integration.md).
 - [sim](sim/demo.py) содержит модели оборудования. [tests](tests/test_control.py) проверяет поведение, [scripts](scripts/check_hardware.py) проверяет проект и экспортирует результаты.
 - `build/` целиком воспроизводится. Конфигурация площадки, журналы и FITS из `observations/` остаются локальными.

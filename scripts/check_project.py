@@ -5,8 +5,8 @@ import re
 from pathlib import Path
 
 FORBIDDEN = {
-    "firmware": {"host", "sim", "tests", "hardware", "scripts"},
-    "host": {"sim", "tests", "hardware", "scripts"},
+    "firmware": {"host", "factory", "sim", "tests", "hardware", "scripts"},
+    "host": {"factory", "sim", "tests", "hardware", "scripts"},
     "sim": {"tests", "scripts"},
 }
 

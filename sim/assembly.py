@@ -1,0 +1,183 @@
+"""Connect the two service firmwares to virtual pins and the exported gate network."""
+
+import csv
+from functools import lru_cache
+from itertools import combinations, product
+from pathlib import Path
+from types import SimpleNamespace
+from xml.etree import ElementTree
+
+from factory.dut import Device
+from factory.jig import Fixture
+from factory.runner import check
+from factory.spec import INPUTS, OUTPUTS
+from hardware.logic import GateNetwork
+
+
+@lru_cache
+def network():
+    return GateNetwork(ElementTree.parse("build/station.xml"))
+
+
+class Local:
+    def __init__(self, device, uid):
+        self.device = device
+        self.uid = uid
+
+    def call(self, command, args=None):
+        if command == "hello":
+            self.device.release()
+            return self.uid
+        if command == "release":
+            self.device.release()
+            return []
+        return self.device.execute(command, args)
+
+
+class Bench:
+    def __init__(self, fault=None, logic=None):
+        self.fault = fault or {}
+        self.logic = logic or network()
+        self.us = 0
+        self.level = {}
+        self.irq = {}
+        self.dut = Device(self.machine("dut"), self)
+        self.jig = Fixture(self.machine("jig"), self)
+
+    def links(self):
+        return Local(self.dut, "0" * 16), Local(self.jig, "1" * 16)
+
+    def sleep_ms(self, delay):
+        self.us += delay * 1000
+
+    def ticks_us(self):
+        return self.us
+
+    @staticmethod
+    def ticks_diff(a, b):
+        return a - b
+
+    def input(self, bit):
+        bridge = self.fault.get("bridge")
+        if bridge and bit in bridge[:2]:
+            # Two digital resolutions of a solder bridge. Analog contention
+            # and the resistance of a real joint need a separate ICT test.
+            a, b, dominant = bridge
+            return (min if dominant == 0 else max)(self.level_at(a), self.level_at(b))
+        swap = self.fault.get("swap", ())
+        source = sum(swap) - bit if bit in swap else bit
+        return self.fault.get("input", {}).get(bit, self.level_at(source))
+
+    def level_at(self, pin):
+        return self.level.get(("jig", pin), int(pin in (0, 1, 8, 9)))
+
+    def read(self, side, pin):
+        if side == "dut":
+            if pin < 12:
+                return self.input(pin)
+            if pin == 13:
+                return self.fault.get("absent", 0)
+        elif pin == 14:
+            return self.level.get(("dut", 14), 0)
+        elif pin in (12, 15, 16, 17, 18):
+            inputs = sum(self.input(i) << i for i in range(12))
+            drive = sum(self.level["dut", 16 + i] << i for i in range(4))
+            outputs = self.logic.outputs(inputs, drive, self.fault.get("stuck"))
+            bit = (12, 15, 16, 17, 18).index(pin)
+            return self.fault.get("output", {}).get(bit, (outputs >> bit) & 1)
+        return self.level.get((side, pin), 0)
+
+    def mv(self, side, pin):
+        if side == "jig":
+            return self.fault.get("rails", {}).get(pin, (2470, 1650, 2350)[pin - 26])
+        if pin in self.fault.get("adc", {}):
+            return self.fault["adc"][pin]
+        if pin == 28:
+            # Nominal DC solution for 10k / 3k9 and one shunt to ground.
+            load = (
+                220 if ("jig", 21) in self.level else 20000 if ("jig", 22) in self.level else None
+            )
+            return 3300 / (1 + 10000 / 3900 + (10000 / load if load else 0))
+        channel = (53 - pin if self.fault.get("cross_cs") else pin) - 26
+        return self.level["jig", 19 + channel] * 3300 * 2200 / 6900
+
+    def machine(self, side):
+        bench = self
+
+        class Pin:
+            IN, OUT, PULL_UP, PULL_DOWN, IRQ_RISING, IRQ_FALLING = 0, 1, 2, 3, 4, 8
+
+            def __init__(self, n, mode=0, pull=None, value=None):
+                self.n = n
+                self.init(mode, pull, value)
+
+            def init(self, mode, pull=None, value=None):
+                if mode == self.IN:
+                    bench.level.pop((side, self.n), None)
+                else:
+                    self(value)
+
+            def __call__(self, value=None):
+                if value is None:
+                    return bench.read(side, self.n)
+                old = bench.level.get((side, self.n), 0)
+                bench.level[side, self.n] = value
+                if (
+                    side == "dut"
+                    and self.n == 14
+                    and old != value
+                    and not bench.fault.get("no_strobe")
+                ):
+                    bench.irq["jig", 14](bench.jig.strobe)
+
+            def irq(self, callback, **_):
+                bench.irq[side, self.n] = callback
+
+        class ADC:
+            def __init__(self, pin):
+                self.n = pin.n
+
+            def read_u16(self):
+                return round(65535 * bench.mv(side, self.n) / 3300)
+
+        return SimpleNamespace(Pin=Pin, ADC=ADC, disable_irq=lambda: 0, enable_irq=lambda _: None)
+
+
+def faults():
+    for label, names in (("input", INPUTS), ("output", OUTPUTS)):
+        for bit, value in product(range(len(names)), range(2)):
+            yield f"{names[bit]} stuck {value}", {label: {bit: value}}
+    for first, second in combinations(range(12), 2):
+        yield f"{INPUTS[first]} / {INPUTS[second]} swapped", {"swap": (first, second)}
+        for dominant in (0, 1):
+            name = f"{INPUTS[first]} + {INPUTS[second]} bridged, {dominant} dominant"
+            yield name, {"bridge": (first, second, dominant)}
+    nets = ["ARM", "DIR", "SELECT", "PWM"] + [g[2] for g in network().gates]
+    for name, value in product(nets, range(2)):
+        yield f"{name} forced {value}", {"stuck": {name: value}}
+    for pin, mv in product((26, 27, 28), (0, 3300)):
+        yield f"GP{pin} stuck {mv} mV", {"adc": {pin: mv}}
+    yield "CS swapped", {"cross_cs": True}
+    for pin in (26, 27, 28):
+        yield f"fixture ADC{pin - 26} supply lost", {"rails": {pin: 0}}
+
+
+def sweep():
+    rows = []
+    for name, fault in faults():
+        result = check(*Bench(fault).links(), {})
+        row = result["rows"][-1]
+        rows.append([name, result["result"], row["vector"]["name"], ", ".join(result["errors"])])
+    path = Path("build/factory/faults.csv")
+    with path.open("w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(["Injected fault", "Verdict", "First failing vector", "Indications"])
+        writer.writerows(rows)
+    missing = [name for name, verdict, *_ in rows if verdict != "FAIL"]
+    if missing:
+        raise RuntimeError(f"undetected or incomplete: {missing}")
+    print(f"SIMULATION: detected {len(rows)} of {len(rows)} modeled assembly faults")
+
+
+if __name__ == "__main__":
+    sweep()

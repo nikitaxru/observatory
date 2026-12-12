@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from check_netlist import check
+from scripts.check_netlist import check
 
 OUT = Path("build").resolve()
 PROJECT = Path("hardware/station")
@@ -52,10 +52,11 @@ def kicad_check():
             "--format",
             "kicadxml",
             "-o",
-            folder / "station.xml",
+            OUT / "station.xml",
             "station.kicad_sch",
         )
-        check(folder / "station.xml", OUT / "bom.csv")
+        check(OUT / "station.xml", OUT / "bom.csv")
+        kc("pcb", "export", "ipcd356", "-o", OUT / "station.d356", "station.kicad_pcb")
         kc(
             "sch",
             "export",
@@ -66,19 +67,22 @@ def kicad_check():
             OUT / "schematic.pdf",
             "station.kicad_sch",
         )
-        kc(
-            "pcb",
-            "export",
-            "pdf",
-            "--mode-single",
-            "--scale",
-            "0",
-            "--layers",
-            "F.Cu,F.Silkscreen,Edge.Cuts",
-            "-o",
-            OUT / "layout.pdf",
-            "station.kicad_pcb",
-        )
+        for side, filename in (("F", "layout.pdf"), ("B", "fixture.pdf")):
+            kc(
+                "pcb",
+                "export",
+                "pdf",
+                "--mode-single",
+                *(["--mirror"] if side == "B" else []),
+                "--scale",
+                "0",
+                "--black-and-white",
+                "--layers",
+                f"{side}.Mask,{side}.Silkscreen,Edge.Cuts",
+                "-o",
+                OUT / filename,
+                "station.kicad_pcb",
+            )
 
 
 def check_trace(name, windows):
