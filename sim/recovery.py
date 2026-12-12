@@ -73,6 +73,48 @@ def at(angle, position):
     return p
 
 
+def displaced(pos, gap, initial=0):
+    """Move the shell relative to the wheel without generating any A/B transitions."""
+    p = RestartPlant()
+    p.az = initial
+    p.advance(2000)
+    p.action("OPEN")
+    p.action("AZ " + str(pos))
+    p.slip_deg += gap
+    p.az += gap
+    p.tick()
+    return p
+
+
+def slip_sweep():
+    """Both approach directions, four starting phases, both signs of encoder slip."""
+    errors = []
+    with Path("build/wheel-slip.csv").open("w") as f:
+        rows = csv.writer(f)
+        rows.writerow(["start_deg", "slip_deg", "trigger", "correction_deg", "error_deg", "closed"])
+        for direction in (-1, 1):
+            for phase in range(4):
+                start = (-direction * (45 + phase / 4)) % 360
+                for quarters in range(-60, 61):
+                    if abs(quarters) < 9:
+                        continue
+                    gap = quarters / 4
+                    p = displaced(start, gap)
+                    assert not p.c.needs_review and p.position == 1, p.trace
+                    state = p.action("AZ 55" if direction > 0 else "AZ 310")
+                    pos = state["position"]
+                    assert not state["fault"] and pos["review"] and not state["permit"], p.trace
+                    assert state["shutter_confirmed"] and state["shutter"] == "closed", p.trace
+                    assert p.position == 0 and not p.c.relay and not p.c.duty, p.trace
+                    residual = delta(p.az - state["az"])
+                    assert abs(pos["correction_deg"] - gap) <= 0.5 and abs(residual) <= 0.5, p.trace
+                    errors.append(abs(residual))
+                    rows.writerow(
+                        [start, gap, pos["source"], pos["correction_deg"], round(residual, 4), True]
+                    )
+    print(f"Wheel: {len(errors)} slips detected and closed, max residual {max(errors):.3f} deg")
+
+
 def sweep():
     rows = []
     for angle in range(360):
@@ -118,3 +160,4 @@ def sweep():
 
 if __name__ == "__main__":
     sweep()
+    slip_sweep()

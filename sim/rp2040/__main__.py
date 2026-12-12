@@ -12,6 +12,7 @@ from factory import service as factory_service
 from factory.runner import Link
 from factory.spec import supply_errors
 from firmware.restart import MAGIC
+from firmware.sensors import delta
 from firmware.wire import ABORT, decode, frame
 from host.encoder import capture, diagnose
 from host.links import Board, secured
@@ -251,6 +252,38 @@ def encoder_bounce():
     return interlock("bounce", "rotation_during_shutter")
 
 
+def wheel_slip():
+    result = []
+    for initial, target, gap in ((16, 344, 3.75), (344, 16, -2.25)):
+        with pico(slipDeg=gap) as port:
+            board = Board(port)
+            wait(board, lambda s: s["permit"])
+            board.exchange(True, "OPEN")
+            wait(board, lambda s: s["shutter"] == "open" and not s["busy"])
+            board.exchange(True, f"AZ {initial}")
+            before = wait(board, lambda s: not s["busy"])
+            port.event = "wheel_slip"
+            unseen = board.exchange(True)
+            assert unseen["az"] == before["az"] and not unseen["position"]["review"]
+            board.exchange(True, f"AZ {target}")
+            closed = wait(board, secured)
+            state = port.samples[-1]
+            pos = closed["position"]
+            assert pos["source"] == "index_disagreement" and pos["review"]
+            assert not closed["permit"] and not any(state["outputs"]) and state["position"] == 0
+            assert abs(pos["correction_deg"] - gap) <= 0.5
+            residual = delta(state["angle"] - closed["az"])
+            assert abs(residual) <= 0.5
+            result.append(
+                dict(
+                    slip_deg=gap,
+                    correction_deg=pos["correction_deg"],
+                    residual_deg=round(residual, 3),
+                )
+            )
+    return result
+
+
 def rotation_current():
     result = {}
     for settle in (2, 6, 10):
@@ -385,6 +418,7 @@ def run():
         maintenance,
         service,
         blocked_usb,
+        wheel_slip,
         interlock,
         watchdog,
     ):

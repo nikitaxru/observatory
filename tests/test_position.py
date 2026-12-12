@@ -14,21 +14,9 @@ from host.position import request
 from host.ring import Check, Decoder, validate_ring
 from host.session import Session
 from sim.demo import SITE, Lab
-from sim.recovery import SEARCH, RestartPlant
+from sim.recovery import SEARCH, RestartPlant, displaced
 from sim.ring_demo import RING, view
 from sim.simulator import EmulatedPort, Plant
-
-
-def displaced(pos, gap):
-    # Slip of the shell against a stationary wheel produces no count change.
-    p = RestartPlant()
-    p.advance(2000)
-    p.action("OPEN")
-    p.action("AZ " + str(pos))
-    p.slip_deg += gap
-    p.az += gap
-    p.tick()
-    return p
 
 
 class Origin(unittest.TestCase):
@@ -50,7 +38,7 @@ class Origin(unittest.TestCase):
 
     def test_passive_drift_both_directions(self):
         for start, end in [(45, 310), (315, 60)]:
-            for error in (14, -14):
+            for error in (2.25, -2.25, 3.75, -3.75, 6, -6, 14, -14):
                 p = displaced(start, error)
                 initial = p.az
                 state = p.action("AZ " + str(end))
@@ -62,6 +50,7 @@ class Origin(unittest.TestCase):
                     state["position"]["source"], ("missed_reference", "index_disagreement")
                 )
                 self.assertAlmostEqual(state["position"]["correction_deg"], error, delta=0.5)
+                self.assertAlmostEqual(delta(p.az - state["az"]), 0, delta=0.5)
                 self.assertFalse(p.advance(5000)["permit"])
                 self.assertFalse(p.memory[MARK])
                 self.assertEqual(p.tick("OPEN")["reply"], "unsafe")
@@ -69,6 +58,15 @@ class Origin(unittest.TestCase):
                 self.assertEqual(p.tick("ACK")["reply"], "ok")
                 self.assertFalse(p.c.permit)
                 self.assertTrue(p.advance(1300)["permit"])
+
+    def test_unknown_cold_start_within_index_is_not_drift(self):
+        for initial in (-1.18, -1, -0.75, -0.4, 0, 0.4, 0.75, 1, 1.18):
+            for start, end in ((45, 310), (315, 55)):
+                with self.subTest(initial=initial, start=start):
+                    p = displaced(start, 0, initial)
+                    s = p.action("AZ " + str(end))
+                    self.assertFalse(s["fault"] or s["position"]["review"], p.trace)
+                    self.assertEqual(s["shutter"], "open")
 
     def test_crossing_wrap_and_reversal_without_false_alarm(self):
         p = displaced(45, 0)

@@ -97,6 +97,7 @@ if (role === "dut") {
 }
 
 const origin = Math.round(angle * 4);
+let slip = 0;
 let lastAB = -1;
 let driveMs = 0;
 function plant() {
@@ -116,7 +117,7 @@ function plant() {
       angle += direction * duty * 0.016;
     }
   }
-  const ab = [0, 1, 3, 2][(Math.round(angle * 4) - origin) & 3];
+  const ab = [0, 1, 3, 2][(Math.round((angle - slip) * 4) - origin) & 3];
   if (ab !== lastAB) {
     input(0, ab & 2);
     input(1, ab & 1);
@@ -216,6 +217,12 @@ function next() {
   }
   if (!request) return sim.stop();
   const { data, delay, event } = JSON.parse(request);
+  if (event === "wheel_slip") {
+    assert(!high(19) && !high(18) && Math.abs(angle) > 10);
+    // The shell moves relative to the wheel. Only the physical sensors move.
+    slip = start.slipDeg;
+    angle += slip;
+  }
   if (["adc_stall", "adc_invalid", "az_disconnected", "single_period", "az_overload"].includes(event)) {
     assert(high(19) && !high(18), "expected active rotation");
     fault = event;

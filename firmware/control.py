@@ -44,8 +44,11 @@ class Core:
         half = cfg.get("index_half_deg")
         if half is not None and not 180 / self.rev <= half < cfg["dock_width"]:
             raise ValueError("invalid measured INDEX half width")
-        self.half_ticks = round(half * self.rev / 360) if half is not None else None
+        self.half_ticks = half * self.rev / 360 if half is not None else None
+        self.index_level = False
+        self.approach = 0
         self.edge_zero = None
+        self.edge_margin = self.origin_margin = 0
         self.marks = Marks(cfg) if cfg.get("marks_deg") is not None else None
         self.mark_active = False
         if self.marks and not self.enabled:
@@ -90,9 +93,34 @@ class Core:
             self.endpoint_since = self.now
         self.endpoint_stable = end is not None and self.now - self.endpoint_since >= 150
 
+    def sample_index(self, s, reading, change, edges):
+        """Latch the actual leading edge once, including during the coast to rest."""
+        if self.duty and not self.relay:
+            self.approach = self.direction
+        elif self.relay or self.now - self.still >= self.c["brake_ms"]:
+            self.approach = 0
+        if not s["index"]:
+            self.edge_zero = None
+        elif (
+            not self.index_level
+            and self.half_ticks is not None
+            and self.approach
+            and self.approach * change == edges
+            and reading == "locked"
+            and not s["proof"]
+        ):
+            # As in host.survey, the transition lies between the two polls.
+            # Round only the final centre to preserve integer watchdog ticks.
+            self.edge_zero = self.count + self.approach * round(self.half_ticks - edges / 2)
+            self.edge_margin = (edges + 1) * 180 / self.rev
+        self.index_level = bool(s["index"])
+
     def anchor(self):
         """Only a verified physical dock may establish the origin."""
         origin = self.count if self.edge_zero is None else self.edge_zero
+        self.origin_margin = (
+            self.edge_margin if self.edge_zero is not None else self.c.get("index_half_deg") or 0
+        )
         if self.prior_zero is not None:
             self.correction = delta((self.prior_zero - origin) * 360 / self.rev)
             self.prior_zero = None
@@ -120,9 +148,7 @@ class Core:
             # Just passed the nominal azimuth without a marker. Keep approaching
             # in the measured direction instead of reversing for a near-full turn.
             self.hint = self.rev - 1 if self.direction > 0 else 1
-        self.zero = self.az = self.correction = self.edge_zero = None
-        if reason == "index_disagreement" and self.mode == "rotate" and self.half_ticks is not None:
-            self.edge_zero = self.count + self.direction * self.half_ticks
+        self.zero = self.az = self.correction = None
         self.goal, self.shutter = "close", "unknown"
         self.source = reason
         self.recovering = self.closing = True
@@ -143,8 +169,11 @@ class Core:
             if abs(offset) > width:
                 return "index_disagreement"
             if not self.saw_index:
-                if self.mode == "rotate" and self.half_ticks is not None:
-                    self.edge_zero = self.count + self.direction * self.half_ticks
+                if self.edge_zero is not None:
+                    correction = delta((self.zero - self.edge_zero) * 360 / self.rev)
+                    limit = self.origin_margin + max(self.edge_margin, self.c["tol"])
+                    if abs(correction) > limit:
+                        return "index_disagreement"
                 self.checks += 1
             self.last_reference = self.now
             self.cross_side = 0
@@ -161,8 +190,6 @@ class Core:
                 return "missed_reference"
             self.cross_side = 0
         self.previous_offset = offset
-        if not seen:
-            self.edge_zero = None
         self.saw_index = seen
         return ""
 
@@ -386,6 +413,7 @@ class Core:
                 return self.fail("lost_az_current")
         elif max(s["az_mv"], s["sh_mv"]) > self.c["off_max_mv"]:
             return self.fail("current_while_off")
+        change = edges = 0
         if self.prev is not None:
             change = tick_delta(s["ticks"], self.prev)
             edges = tick_delta(s["edges"], self.prev_edges)
@@ -414,6 +442,7 @@ class Core:
         else:
             self.relay_since = now
         reading = probe(s["probe_mv"])
+        self.sample_index(s, reading, change, edges)
         self.sample_endpoint(s, reading)
         # Check the sample taken while PWM was still high. A brake or a CLOSE
         # command must not erase evidence of a false terminal indication.
@@ -664,7 +693,6 @@ class Core:
             self.attempts += 1
             if self.attempts > 3:
                 return self.fail("az_not_converging")
-            self.edge_zero = None
             self.direction = 1 if diff >= 0 else -1
             self.remaining, self.start_count = abs(diff), self.count
             self.last_tick = now
@@ -717,8 +745,6 @@ class Core:
                 return self.fail("no_ticks")
             if s["index"] or reading in ("invalid", "unlocked"):
                 self.found = bool(s["index"])
-                if self.found and reading == "locked" and self.half_ticks is not None:
-                    self.edge_zero = self.count + self.direction * self.half_ticks
                 self.state("seek_stop")
                 self.docked = 0
                 return

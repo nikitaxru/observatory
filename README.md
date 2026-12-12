@@ -19,7 +19,8 @@ dev-gate make demo
 | Что проверить | Где смотреть |
 |---|---|
 | Тесты и компиляция MicroPython | `build/tests.log`, `build/mpy/` |
-| Слежение, восстановление, две виртуальные ночи | `build/tracking.html`, `build/recovery.csv`, `build/alpaca.json`, `build/audiostar.json` |
+| Слежение, проскальзывание и восстановление | `build/tracking.html`, `build/wheel-slip.csv`, `build/recovery.csv` |
+| Две виртуальные ночи | `build/alpaca.json`, `build/audiostar.json` |
 | Четыре листа схемы, карта монтажа и комплектовка | `build/schematic.pdf`, `build/layout.pdf`, `build/bom.csv` |
 | Оснастка и приёмка | `build/fixture.pdf`, `build/station.d356`, `build/factory/copper.csv`, `build/factory/joints.csv`, `build/factory/bridges.csv`, `build/factory/inspection.csv`, `build/factory/simulation.json`, `build/factory/faults.csv` |
 | ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/encoder.txt`, `build/current.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |
