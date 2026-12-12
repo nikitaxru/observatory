@@ -1,4 +1,4 @@
-Rev C J2. Hypothetical current-limited optical sink, not a measured DDW model.
+Rev D J2. Hypothetical current-limited optical sink, not a measured DDW model.
 * Available current in uA. Saturation region approximated by 6k (0.30 V at 50 uA).
 Vphoto light 0 pulse(5 50 1m 1u 1u 3m 10m)
 .subckt wheel gp light params: vdd=3.3 pull=68k leak=0

@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from factory.spec import CS_TEST_MV
 from scripts.check_netlist import check
 
 OUT = Path("build").resolve()
@@ -106,6 +107,22 @@ if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertions required for the verification suite")
     kicad_check()
+    low, high = (mv / 1000 for mv in CS_TEST_MV)
+    check_trace(
+        "current",
+        {
+            "active": (0.090, 0.092),
+            "brake": (-0.001, 0.001),
+            "offset_mv": (45, 46),
+            "leakage": (0.010, 0.011),
+            "discharge": (0, 0.0001),
+            "jig_nom": (0.841, 0.843),
+            "jig_min": (low + 0.015, 0.84),
+            "jig_max": (0.84, high - 0.015),
+            "jig_old": (0.60, low),
+            "jig_missing": (high, 1.10),
+        },
+    )
     check_trace(
         "encoder",
         {

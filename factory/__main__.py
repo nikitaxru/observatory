@@ -1,4 +1,4 @@
-"""Run the isolated Rev C assembly check and save a traceable record."""
+"""Run the isolated Rev D assembly check and save a traceable record."""
 
 import argparse
 import json
@@ -8,6 +8,7 @@ from pathlib import Path
 
 import serial
 
+from . import service
 from .inspection import inspect
 from .runner import Link, check
 
@@ -35,8 +36,8 @@ def main():
         serial=args.serial,
         scope="functional",
         inspection=None,
-        revision="C",
-        procedure="c1",
+        revision=service.REVISION,
+        procedure=service.PROCEDURE,
         started=datetime.now(UTC).isoformat(),
         result="INCOMPLETE",
         errors=[],
@@ -68,8 +69,8 @@ def main():
                         port.reset_input_buffer()
                         return Link(port, role)
 
-                    dut = connect(args.dut, "dut-c1")
-                    jig = connect(args.fixture, "jig-c1")
+                    dut = connect(args.dut, service.DUT)
+                    jig = connect(args.fixture, service.JIG)
                 check(dut, jig, report)
         except (OSError, ValueError) as exc:
             report.update(result="INCOMPLETE", errors=[str(exc)])

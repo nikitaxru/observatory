@@ -3,12 +3,15 @@
 import csv
 from xml.etree import ElementTree
 
+from factory.service import REVISION
 from factory.spec import expected_mask, vectors
 from hardware.logic import GateNetwork, node_map, unpopulated
 
 
 def check(path, bom):
     root = ElementTree.parse(path)
+    sheets = root.findall("./design/sheet")
+    assert sheets and all(s.findtext("title_block/rev") == REVISION for s in sheets), REVISION
     omitted = unpopulated(root)
     assert omitted == {"J10", "R34", "R35", "C16"}, omitted
     print("KiCad base assembly, DNP:", sorted(omitted))
@@ -41,19 +44,27 @@ def check(path, bom):
         "R33": "KEY GND",
         "C15": "KEY GND",
         "D1": "VSYS V5",
+        "R27": "AZ_I AZ_CS",
+        "R28": "SH_I SH_CS",
+        "R36": "AZ_I GND",
+        "R37": "SH_I GND",
         "R29": "V33 SENSE",
         "R30": "GND SENSE",
         "R31": "PROBE SENSE",
         "C10": "PROBE GND",
     }.items():
         assert [nodes[ref, i + 1] for i in range(len(ordered.split()))] == ordered.split(), ref
-    # Keep the electrical model tied to both assembled encoder channels.
+    # Keep the electrical model tied to the assembled encoder and current inputs.
     for ref, value in {
         "R1": "220R",
         "R2": "1k",
         "R3": "68k",
         "R4": "1k",
         "R5": "68k",
+        "R27": "1k",
+        "R28": "1k",
+        "R36": "10k",
+        "R37": "10k",
         "C1": "1n",
         "C2": "1n",
     }.items():

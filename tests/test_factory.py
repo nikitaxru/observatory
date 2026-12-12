@@ -20,6 +20,35 @@ def bench(**fault):
 
 
 class FixtureTest(unittest.TestCase):
+    def test_legacy_service_cannot_run_a_single_vector(self):
+        for side in ("dut", "jig"):
+            with self.subTest(side=side):
+                lab = bench()
+                dut, jig = lab.links()
+                getattr(lab, side).role = side + "-c1"
+                lab.dut.execute = Mock(side_effect=AssertionError("no pulse allowed"))
+                report = check(dut, jig, {})
+                self.assertEqual(report["result"], "INCOMPLETE")
+                self.assertIn("rejected frame", report["errors"][0])
+                self.assertEqual(report["rows"], [])
+
+    def test_current_input_dividers(self):
+        lab = bench()
+        lab.jig.execute("set", [0, 3, 0])
+        self.assertEqual(lab.dut.execute("pulse", 0)[1:3], [841, 841])
+        for ref, channel, connector in (
+            ("R27", 1, "J5.5/AZ_I"),
+            ("R36", 1, "J5.5/AZ_I"),
+            ("R28", 2, "J6.5/SH_I"),
+            ("R37", 2, "J6.5/SH_I"),
+        ):
+            for resistance in (1e12, 4700):
+                with self.subTest(ref=ref, resistance=resistance):
+                    report = check(*bench(ohms={ref: resistance}).links(), {})
+                    self.assertEqual(report["result"], "FAIL")
+                    self.assertEqual(report["rows"][-1]["vector"]["name"], f"analog-{channel}-away")
+                    self.assertTrue(report["errors"][0].startswith(connector))
+
     def test_previous_encoder_pullups_fail_under_fixture_load(self):
         for pin, channel in enumerate("AB"):
             lab = bench(encoder_pull={pin: 4700})
@@ -114,13 +143,13 @@ class FixtureTest(unittest.TestCase):
 class Protocol(unittest.TestCase):
     def test_wrong_crc_role_timeout_or_sequence(self):
         port = Mock()
-        link = Link(port, "dut-c1")
-        header = [link.token, 0, "dut-c1", "hello", "0" * 16]
+        link = Link(port, service.DUT)
+        header = [link.token, 0, service.DUT, "hello", "0" * 16]
         for response in (
             b"",
             b"broken*0000\n",
             wire.frame(json.dumps([link.token, 1, *header[2:]])),
-            wire.frame(json.dumps([link.token, 0, "jig-c1", *header[3:]])),
+            wire.frame(json.dumps([link.token, 0, service.JIG, *header[3:]])),
         ):
             port.readline.return_value = response
             with self.assertRaises((TimeoutError, ValueError)):
@@ -134,7 +163,7 @@ class Protocol(unittest.TestCase):
         token = "abcde0123456789f"
 
         def send(seq, cmd, arg=None):
-            return wire.frame(json.dumps([token, seq, "dut-c1", cmd, arg])).decode()
+            return wire.frame(json.dumps([token, seq, service.DUT, cmd, arg])).decode()
 
         stdin = io.StringIO(send(0, "hello") + send(1, "pulse", 1) * 2 + send(2, "pulse", 1))
         stdout = io.StringIO()
@@ -145,7 +174,7 @@ class Protocol(unittest.TestCase):
             return True
 
         machine = SimpleNamespace(WDT=lambda **_: Mock(), unique_id=lambda: bytes(8))
-        device = Mock(role="dut-c1")
+        device = Mock(role=service.DUT)
         device.execute.return_value = [0, 0, 0, 926]
         clock = SimpleNamespace(ticks_ms=lambda: 0, ticks_diff=lambda a, b: a - b)
         polling = SimpleNamespace(

@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "Motor interfaces and dock measurement")
-		(rev "C")
+		(rev "D")
 		(company "DDW   /   STATION")
 		(comment 1 "BENCH ONLY    /    SIGNAL PCB")
 	)
@@ -612,7 +612,7 @@
 		)
 		(uuid "3e2b133f-15ae-57d0-beb9-45899db8c1ac")
 	)
-	(text "STATION   C      •      BENCH   ONLY"
+	(text "STATION   D      •      BENCH   ONLY"
 		(exclude_from_sim no)
 		(at 318.77 33.02 0)
 		(effects
@@ -773,6 +773,18 @@
 		(color 0 0 0 0)
 		(uuid "ddeab08d-dc35-5f74-953f-46da3d710c9e")
 	)
+	(junction
+		(at 157.48 116.84)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "45102627-8753-422c-b0c0-2981bf41eb8e")
+	)
+	(junction
+		(at 354.33 116.84)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "32c00eaa-9de4-46dc-923b-4d501bd77b21")
+	)
 	(wire
 		(pts
 			(xy 41.91 106.68) (xy 57.15 106.68)
@@ -905,13 +917,43 @@
 	)
 	(wire
 		(pts
-			(xy 340.36 116.84) (xy 370.84 116.84)
+			(xy 340.36 116.84) (xy 354.33 116.84)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4237eed4-74a2-5c9f-b5c6-b4f51957720c")
+		(uuid "e64b3d3c-621b-48ce-a42d-5e9fb7f356a1")
+	)
+	(wire
+		(pts
+			(xy 354.33 116.84) (xy 370.84 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cfa3053c-6326-4cfb-94fb-8b51fd9dd6fd")
+	)
+	(wire
+		(pts
+			(xy 354.33 116.84) (xy 354.33 119.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "084d8ec1-aba3-462e-bb18-156b2aec9329")
+	)
+	(wire
+		(pts
+			(xy 354.33 132.08) (xy 354.33 135.89)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f9b344ff-65fc-4126-b665-ee1c0a1a8371")
 	)
 	(wire
 		(pts
@@ -975,13 +1017,43 @@
 	)
 	(wire
 		(pts
-			(xy 143.51 116.84) (xy 173.99 116.84)
+			(xy 143.51 116.84) (xy 157.48 116.84)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "85be6806-8c46-5d5b-840e-f839a283cffe")
+		(uuid "dae3337e-2f11-4278-83b7-9c043ae12f90")
+	)
+	(wire
+		(pts
+			(xy 157.48 116.84) (xy 173.99 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8f94a44f-5cde-4f8a-afbb-ed1f72a6ebdd")
+	)
+	(wire
+		(pts
+			(xy 157.48 116.84) (xy 157.48 119.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "211a8ee7-6e36-42cf-9b7d-f37eb6ec7a2c")
+	)
+	(wire
+		(pts
+			(xy 157.48 132.08) (xy 157.48 135.89)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f826b660-ab49-473b-a6fe-1c235783e4ca")
 	)
 	(wire
 		(pts
@@ -1499,6 +1571,26 @@
 		(uuid "b966b75c-d7a7-5fcb-bc30-73f42ada5ae8")
 	)
 	(label "GND"
+		(at 354.33 135.89 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "a4c5b34b-40e0-48ee-872b-38e12e2ea5b4")
+	)
+	(label "GND"
+		(at 157.48 135.89 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "4b480cc5-4841-4cb5-bafe-5271c50eeee2")
+	)
+	(label "GND"
 		(at 254 196.85 180)
 		(effects
 			(font
@@ -1893,7 +1985,7 @@
 				)
 			)
 		)
-		(property "Value" "4k7"
+		(property "Value" "1k"
 			(at 334.01 112.522 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1970,7 +2062,7 @@
 				)
 			)
 		)
-		(property "Value" "4k7"
+		(property "Value" "1k"
 			(at 137.16 112.522 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2175,6 +2267,160 @@
 			(project "station"
 				(path "/7d144c8f-27b3-58a6-8b06-ce42b6b65c3b/4cfb8682-a7d4-5432-98de-7b3311d7fb02"
 					(reference "R24")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Station:R")
+		(at 354.33 125.73 270)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "270cb2b9-e64b-48c0-933e-d959c9e44506")
+		(property "Reference" "R37"
+			(at 363.22 124.206 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "10k"
+			(at 363.22 127.508 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.15 1.15)
+				)
+			)
+		)
+		(property "Footprint" "Station:R"
+			(at 354.33 125.73 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 354.33 125.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 354.33 125.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "3d3e888b-3268-4c94-8073-aac1ff880da9")
+		)
+		(pin "2"
+			(uuid "a19f8514-8000-4432-bfd1-182bc1bd1a7b")
+		)
+		(instances
+			(project "station"
+				(path "/7d144c8f-27b3-58a6-8b06-ce42b6b65c3b/4cfb8682-a7d4-5432-98de-7b3311d7fb02"
+					(reference "R37")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Station:R")
+		(at 157.48 125.73 270)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "9b651000-405e-4baa-89ff-f301652a39cf")
+		(property "Reference" "R36"
+			(at 166.37 124.206 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "10k"
+			(at 166.37 127.508 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.15 1.15)
+				)
+			)
+		)
+		(property "Footprint" "Station:R"
+			(at 157.48 125.73 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 157.48 125.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 157.48 125.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "11c9baeb-2e62-4469-8080-85ab22ce7083")
+		)
+		(pin "2"
+			(uuid "be749df3-5855-4c34-b64f-f7bb9d2a7925")
+		)
+		(instances
+			(project "station"
+				(path "/7d144c8f-27b3-58a6-8b06-ce42b6b65c3b/4cfb8682-a7d4-5432-98de-7b3311d7fb02"
+					(reference "R36")
 					(unit 1)
 				)
 			)

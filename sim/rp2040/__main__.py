@@ -8,6 +8,7 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
+from factory import service as factory_service
 from factory.runner import Link
 from factory.spec import supply_errors
 from firmware.restart import MAGIC
@@ -281,7 +282,7 @@ def maintenance():
 
 def service():
     with pico("dut") as port:
-        dut = Link(port, "dut-c1")
+        dut = Link(port, factory_service.DUT)
         assert len(dut.call("hello")) == 16
         inputs, az, sh, probe = dut.call("pulse", 15)
         assert (inputs, az, sh) == (2, 0, 0) and 39 <= probe <= 100
@@ -293,7 +294,7 @@ def service():
         assert dut.call("release") == []
         result = dict(dut=port.metrics(), strobe_ms=round(sample["pulseMs"], 3))
     with pico("jig") as port:
-        jig = Link(port, "jig-c1")
+        jig = Link(port, factory_service.JIG)
         assert len(jig.call("hello")) == 16
         *rails, idle = jig.call("set", [2, 0, 1])
         assert not supply_errors(rails) and idle == 0

@@ -3,13 +3,13 @@
 import time
 
 if __name__ == "__main__":
-    from service import mask, millivolts
+    from service import DUT, mask, millivolts
 else:
-    from .service import mask, millivolts
+    from .service import DUT, mask, millivolts
 
 
 class Device:
-    role = "dut-c1"
+    role = DUT
 
     def __init__(self, machine, clock=time):
         self.clock = clock

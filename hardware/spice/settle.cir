@@ -1,4 +1,4 @@
-Station Rev C: contact step response, NC contacts, not a motor model
+Station Rev D: contact step response, NC contacts, not a motor model
 Vdd v 0 3.3
 R29 v sense 10k
 R30 sense 0 3.9k

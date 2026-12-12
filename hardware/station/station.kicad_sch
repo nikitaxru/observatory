@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "Controller and protected supply")
-		(rev "C")
+		(rev "D")
 		(company "DDW   /   STATION")
 		(comment 1 "BENCH ONLY    /    SIGNAL PCB")
 	)
@@ -1399,7 +1399,7 @@
 		)
 		(uuid "a8edf06c-7e62-4233-8305-cca51deb2515")
 	)
-	(text "STATION  C    /    BENCH PROTOTYPE"
+	(text "STATION  D    /    BENCH PROTOTYPE"
 		(exclude_from_sim no)
 		(at 20.32 264.16 0)
 		(effects
@@ -1513,7 +1513,7 @@
 		)
 		(uuid "a9b0c105-fd43-533e-b926-0f644d81a99d")
 	)
-	(text "STATION   C      •      BENCH   ONLY"
+	(text "STATION   D      •      BENCH   ONLY"
 		(exclude_from_sim no)
 		(at 318.77 33.02 0)
 		(effects

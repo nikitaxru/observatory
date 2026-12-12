@@ -7,6 +7,7 @@ from firmware.sensors import probe
 
 INPUTS = "A B INDEX OPEN CLOSED DRY MAINS SAFE AZ_OK SH_OK PROOF KEY".split()
 OUTPUTS = "J5.2/AZ_PWM J6.2/SH_PWM J5.3/DIR J6.3/DIR J7.2/COIL_EN".split()
+CS_TEST_MV = (780, 905)
 CONTACTS = ("away", "locked", "unlocked")
 RAILS = (("J2.1/IR", 4600, 5250), ("J4.1/V33", 3100, 3500), ("U1.39/VSYS", 4200, 5250))
 
@@ -71,7 +72,7 @@ def diagnose(v, sample, capture):
     errors += differences(OUTPUTS, active, expected_mask(v))
     errors += ["off " + err for err in differences(OUTPUTS, off, 0)]
     for bit, (name, mv) in enumerate((("J5.5/AZ_I", az), ("J6.5/SH_I", sh))):
-        lo, hi = (940, 1160) if v.currents & (1 << bit) else (0, 40)
+        lo, hi = CS_TEST_MV if v.currents & (1 << bit) else (0, 40)
         if not lo <= mv <= hi:
             errors.append(f"{name} outside {lo}..{hi} mV")
     if probe(sense) != CONTACTS[v.contact]:

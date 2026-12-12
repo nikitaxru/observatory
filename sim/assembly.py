@@ -113,7 +113,12 @@ class Bench:
             )
             return 3300 / (1 + 10000 / 3900 + (10000 / load if load else 0))
         channel = (53 - pin if self.fault.get("cross_cs") else pin) - 26
-        return self.level["jig", 19 + channel] * 3300 * 2200 / 6900
+        # The jig divider drives a series resistor and a pulldown on the DUT.
+        source = self.level["jig", 19 + channel] * 3300 * 2200 / 6900
+        parts = self.fault.get("ohms", {})
+        series = parts.get(f"R{27 + channel}", 1000)
+        pull = parts.get(f"R{36 + channel}", 10000)
+        return source * pull / (4700 * 2200 / 6900 + series + pull)
 
     def machine(self, side):
         bench = self
@@ -158,6 +163,9 @@ class Bench:
 
 
 def faults():
+    for ref in ("R27", "R28", "R36", "R37"):
+        yield f"{ref} open", {"ohms": {ref: 1e12}}
+        yield f"{ref} 4k7", {"ohms": {ref: 4700}}
     for pin, ref in enumerate(("R3", "R5")):
         yield f"{ref} 4k7 instead of 68k", {"encoder_pull": {pin: 4700}}
     for label, names in (("input", INPUTS), ("output", OUTPUTS)):

@@ -1,4 +1,4 @@
-"""Find nearby pads on different nets in the KiCad IPC-D-356A export of Rev C."""
+"""Find nearby pads on different nets in the KiCad IPC-D-356A export of Rev D."""
 
 import re
 from itertools import combinations

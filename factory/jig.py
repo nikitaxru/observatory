@@ -3,13 +3,13 @@
 import time
 
 if __name__ == "__main__":
-    from service import mask, millivolts
+    from service import JIG, mask, millivolts
 else:
-    from .service import mask, millivolts
+    from .service import JIG, mask, millivolts
 
 
 class Fixture:
-    role = "jig-c1"
+    role = JIG
 
     def __init__(self, machine, clock=time):
         self.clock = clock

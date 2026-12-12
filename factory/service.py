@@ -10,6 +10,12 @@ else:
     from firmware.wire import decode, frame
 
 
+REVISION = "D"
+PROCEDURE = "d1"
+DUT = "dut-" + PROCEDURE
+JIG = "jig-" + PROCEDURE
+
+
 def mask(pins):
     return sum(pin() << bit for bit, pin in enumerate(pins))
 

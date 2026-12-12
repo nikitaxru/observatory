@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "Hardwired drive interlocks")
-		(rev "C")
+		(rev "D")
 		(company "DDW   /   STATION")
 		(comment 1 "BENCH ONLY    /    SIGNAL PCB")
 	)
@@ -1147,7 +1147,7 @@
 		)
 		(uuid "76e73a8d-ef60-5371-9b4d-efd421bc63ea")
 	)
-	(text "STATION   C      •      BENCH   ONLY"
+	(text "STATION   D      •      BENCH   ONLY"
 		(exclude_from_sim no)
 		(at 318.77 33.02 0)
 		(effects
