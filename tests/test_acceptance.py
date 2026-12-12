@@ -76,11 +76,12 @@ class Acceptance(unittest.TestCase):
             f"U1.40,J1.2,{VBUS},GND,N1,>100\n"
         )
 
-    def execute(self, verdict, offline=False):
+    def execute(self, verdict, offline=False, extra=()):
         mode = ["--offline"] if offline else "--dut U --fixture J --isolated-confirmed".split()
         argv = [
             "factory",
             *mode,
+            *extra,
             *(
                 "--assembly one.csv --serial N1 --continuity-max 1 --isolation-min 1e6 "
                 "--joint-max 2 --bridge-min 3 --report run.json"
@@ -115,6 +116,78 @@ class Acceptance(unittest.TestCase):
         self.assertEqual(report["errors"], ["USB"])
         self.assertEqual(report["measurements"]["bridges"]["result"], "PASS")
 
+    def guard_records(self, powered):
+        """Miniature netlist with a known cross-domain pair. No layout needed."""
+        Path("build/guard").mkdir(exist_ok=True)
+        Path("build/guard/guard.xml").write_text(
+            """<export><design><sheet><title_block><rev>A</rev></title_block></sheet></design>
+            <components>
+            <comp ref="J1"><value>CTRL</value><sheetpath names="/"/></comp>
+            <comp ref="J2"><value>PLATES</value><sheetpath names="/"/></comp>
+            </components><nets>
+            <net name="V33"><node ref="J1" pin="1"/><node ref="J1" pin="2"/></net>
+            <net name="PLATE_A"><node ref="J2" pin="1"/><node ref="J2" pin="2"/></net>
+            </nets></export>"""
+        )
+        forms = [
+            "Reference,Expected,Unit,Min,Max,Serial,Observed,Measured,Visual",
+            "J1,CTRL,,,,N1,CTRL,,OK",
+            "J2,PLATES,,,,N1,PLATES,,OK",
+        ]
+        for state in ("off", "00", "01", "10", "11"):
+            for a, b in combinations(("J2.1", "J2.2", "J3.1", "J3.2"), 2):
+                if state == "01" and a[-1] == b[-1]:
+                    band, reading = "conduct,mV,12,23", "N1,conduct,16,OK"
+                else:
+                    band, reading = "isolate,mV,980,1020", "N1,isolate,999,OK"
+                forms.append(f"{state}/{a}/{b},{band}," + (reading if powered else ",,,"))
+        Path("one.csv").write_text("\n".join(forms) + "\n")
+        joints = "J1.1,J1.2,V33,V33,N1,0.1\nJ2.1,J2.2,PLATE_A,PLATE_A,N1,0.1\n"
+        bridge = "J2.1,J1.1,PLATE_A,V33,N1,"
+        fields = ",NetA,NetB,Serial,Ohm\n"
+        Path("one-copper.csv").write_text("PadA,PadB" + fields + joints + bridge + "1e8\n")
+        Path("one-joints.csv").write_text("LeadA,LeadB" + fields + joints)
+        Path("one-bridges.csv").write_text("NeighborA,NeighborB" + fields + bridge + ">100\n")
+
+    def test_guard_pre_power_report_cannot_be_reused_for_final_inspection(self):
+        self.guard_records(False)
+        result = self.execute("PASS", True, ["--guard", "--unpowered"])
+        self.assertEqual(result["procedure"], "guard-a1")
+        self.assertIn("unpowered only", result["scope"])
+        self.assertEqual(result["measurements"]["copper"]["revision"], "A")
+        self.assertEqual(result["measurements"]["bridges"]["expected_pairs"], 1)
+        Path("run.json").unlink()
+        self.execute("INCOMPLETE", True, ["--guard"])
+        self.usb.assert_not_called()
+
+    def test_guard_rejects_control_to_plate_bridge_and_incorrect_switch(self):
+        self.guard_records(True)
+        result = self.execute("PASS", True, ["--guard"])
+        self.assertIn("switch measurements", result["scope"])
+        Path("run.json").unlink()
+        self.execute("INCOMPLETE", True, ["--guard", "--unpowered"])
+        for filename, before, after, diagnostic in (
+            ("one-bridges.csv", ">100", "0.1", "PLATE_A / V33"),
+            ("one.csv", "conduct,16", "conduct,999", "01/J2.1/J3.1"),
+            ("one.csv", "CTRL,,OK", "CTRL,,FAIL", "visual inspection"),
+        ):
+            Path("run.json").unlink()
+            self.guard_records(True)
+            path = Path(filename)
+            path.write_text(path.read_text().replace(before, after, 1))
+            report = self.execute("FAIL", True, ["--guard"])
+            self.assertIn(diagnostic, report["errors"][0])
+        self.usb.assert_not_called()
+
+    def test_guard_cannot_open_station_ports_or_use_simulated_mode(self):
+        for mode in (["--simulate"], ["--dut", "U", "--fixture", "J", "--isolated-confirmed"]):
+            args = ["factory", *mode, "--guard", "--report", "run.json"]
+            with patch.object(sys, "argv", args), patch("sys.stderr", io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    cli.main()
+            self.assertFalse(Path("run.json").exists())
+        self.usb.assert_not_called()
+
     def test_dut_port_opens_only_after_j1_discharge_and_usb_confirmation(self):
         lab = Bench(logic=SimpleNamespace(outputs=lambda *_: 0))
         lab.usb = False
@@ -142,6 +215,8 @@ class Acceptance(unittest.TestCase):
     def test_defective_or_mixed_records_cannot_start_bench(self):
         for file, before, after, verdict in [
             ("one.csv", "Pico,,OK", "Pico,,", "INCOMPLETE"),
+            ("one.csv", "Pico,,OK", "Pico,,FAIL", "FAIL"),
+            ("one.csv", "Pico,,OK", "WrongPart,,OK", "FAIL"),
             ("one-copper.csv", "1e8", "0.4", "FAIL"),
             ("one-joints.csv", "0.2", "5", "FAIL"),
             ("one-bridges.csv", ">100", "0.2", "FAIL"),

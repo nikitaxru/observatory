@@ -6,11 +6,15 @@ import math
 from itertools import combinations
 from pathlib import Path
 
-from hardware.logic import bom, schematic
+from hardware.logic import bom
 
 from .copper import Artwork
 
 FIELDS = ("Reference", "Expected", "Unit", "Min", "Max", "Serial", "Observed", "Measured", "Visual")
+
+
+class InspectionFailure(ValueError):
+    """Complete inspection records with a confirmed mismatch."""
 
 
 def limits(ref, value):
@@ -61,16 +65,16 @@ def guard_probes():
             )
 
 
-def manifest(board=None, *, guard=False):
-    if guard:
-        root = schematic(Path("build/guard/guard.xml").read_bytes(), "A")
-        return [*checklist(bom(root)), *guard_probes()]
-    return list(checklist(bom((board or Artwork()).root)))
+def manifest(board):
+    items = list(checklist(bom(board.root)))
+    if board.guard:
+        items.extend(guard_probes())
+    return items
 
 
-def validate(expected, rows, serial):
+def validate(expected, rows, serial, *, unpowered=False):
     pending = {row["Reference"]: row for row in expected}
-    errors = []
+    errors, defects = [], []
     for row in rows:
         ref = row.get("Reference")
         item = pending.pop(ref, None)
@@ -80,32 +84,46 @@ def validate(expected, rows, serial):
         if set(row) != set(FIELDS) or any(row.get(k) != v for k, v in item.items()):
             errors.append(f"{ref}: template differs from BOM")
             continue
-        if row["Serial"] != serial or not serial or row["Visual"] != "OK":
+        if unpowered and item["Unit"] == "mV":
+            if any(row[k] != "" for k in FIELDS[5:]):
+                errors.append(f"{ref}: switch readings must be blank before power-up")
+            continue
+        if row["Serial"] != serial or not serial.strip() or row["Visual"] not in ("OK", "FAIL"):
             errors.append(f"{ref}: serial or visual check")
-        if row["Observed"] != item["Expected"]:
-            errors.append(f"{ref}: expected {item['Expected']}")
+        elif row["Visual"] == "FAIL":
+            defects.append(f"{ref}: failed visual inspection")
+        if not (row["Observed"] or "").strip():
+            errors.append(f"{ref}: missing observation")
+        elif row["Observed"] != item["Expected"]:
+            defects.append(f"{ref}: expected {item['Expected']}, observed {row['Observed']}")
         if item["Unit"]:
             try:
                 value = float(row["Measured"])
             except (ValueError, TypeError):
                 value = math.nan
-            if not float(item["Min"]) <= value <= float(item["Max"]):
-                errors.append(f"{ref}: require {item['Min']}..{item['Max']} {item['Unit']}")
+            if not math.isfinite(value):
+                errors.append(f"{ref}: missing or invalid measurement")
+            elif not float(item["Min"]) <= value <= float(item["Max"]):
+                defects.append(
+                    f"{ref}: require {item['Min']}..{item['Max']} {item['Unit']}, got {value:g}"
+                )
         elif row["Measured"]:
             errors.append(f"{ref}: unexpected reading")
     errors.extend(f"{ref}: missing" for ref in pending)
-    return errors
+    return errors, defects
 
 
-def inspect(path, serial, board=None, *, guard=False):
+def inspect(path, serial, board=None, *, unpowered=False):
     with path.open(encoding="utf-8-sig", newline="") as file:
         scanner = csv.DictReader(file, strict=True)
         if scanner.fieldnames != list(FIELDS):
             raise ValueError("unexpected inspection columns")
         rows = list(scanner)
-    errors = validate(manifest(board, guard=guard), rows, serial)
+    errors, defects = validate(manifest(board or Artwork()), rows, serial, unpowered=unpowered)
     if errors:
-        raise ValueError("\n".join(errors))
+        raise ValueError("\n".join(errors + defects))
+    if defects:
+        raise InspectionFailure("\n".join(defects))
     return rows
 
 
@@ -117,19 +135,20 @@ if __name__ == "__main__":
     )
     parser.add_argument("file", nargs="?", type=Path)
     args = parser.parse_args()
+    board = Artwork(guard=args.guard)
     if args.file and args.serial:
         try:
-            rows = inspect(args.file, args.serial, guard=args.guard)
+            rows = inspect(args.file, args.serial, board)
             print("Recorded inspection OK:", len(rows), "rows")
         except (ValueError, OSError, csv.Error) as exc:
             raise SystemExit(str(exc)) from exc
     elif args.file or args.serial:
         parser.error("provide both serial and file")
     else:
-        template = Path("build/guard" if args.guard else "build/factory") / "inspection.csv"
+        template = board.folder / "inspection.csv"
         template.parent.mkdir(exist_ok=True)
         with template.open("w", newline="") as output:
             table = csv.DictWriter(output, fieldnames=FIELDS)
             table.writeheader()
-            table.writerows(manifest(guard=args.guard))
+            table.writerows(manifest(board))
         print("Blank checklist:", template)

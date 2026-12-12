@@ -10,13 +10,12 @@ from types import SimpleNamespace
 from xml.etree import ElementTree
 
 from factory import copper, inspection
-from factory.bridges import short_plan
 from factory.dut import Device
 from factory.jig import Fixture
 from factory.runner import Link, check, check_cold
 from factory.service import Protocol
 from factory.spec import INPUTS, OUTPUTS
-from hardware.logic import GateNetwork, node_map, unpopulated
+from hardware.logic import GateNetwork, unpopulated
 
 
 @lru_cache
@@ -258,12 +257,11 @@ def sweep():
     print(f"SIMULATION: detected {len(rows)} of {len(rows)} modeled assembly faults")
 
 
-def check_leads():
+def check_leads(board):
     """One disconnected component lead at a time, with no parallel conduction."""
-    root = ElementTree.parse("build/station.xml")
-    nodes = node_map(root)
-    omitted = unpopulated(root)
-    pairs = copper.plan(nodes, omitted=omitted)
+    nodes = board.nodes
+    omitted = unpopulated(board.root)
+    pairs = board.pairs("joints")
     groups = {}
     for (ref, pin), net in nodes.items():
         if ref not in omitted:
@@ -271,7 +269,7 @@ def check_leads():
     spare = {net for (ref, _), net in nodes.items() if ref in omitted}
     isolated = [pins[0] for net, pins in groups.items() if len(pins) == 1 and net not in spare]
     points = [pin for pins in groups.values() for pin in pins if pin not in isolated]
-    with Path("build/factory/joints.csv").open(newline="") as file:
+    with (board.folder / "joints.csv").open(newline="") as file:
         reader = csv.reader(file)
         header, *rows = reader
     for lifted in [None, *points]:
@@ -284,24 +282,23 @@ def check_leads():
         result = copper.validate(pairs, measures, "SIMULATION", 1.0, None)
         if result["result"] != ("FAIL" if lifted else "PASS"):
             raise RuntimeError(f"unexpected verdict for disconnected lead {lifted}")
-    print(
-        f"SIMULATION: detected {len(points)} individual disconnected leads, "
-        f"no separate pad for {', '.join(sorted(isolated))}"
-    )
-    check_bridges(nodes, isolated)
+    info = f", no separate pad for {', '.join(sorted(isolated))}" if isolated else ""
+    print(f"SIMULATION: detected {len(points)} individual disconnected leads{info}")
+    check_bridges(board, isolated)
 
 
-def check_bridges(nodes, isolated):
+def check_bridges(board, isolated):
     """A short collapses resistance between the same two nets at all locations."""
-    pairs = short_plan(nodes, Path("build/station.d356").read_bytes())
+    nodes = board.nodes
+    pairs = board.pairs("bridges")
     if set(isolated) - {pin for pads in pairs for pin in pads}:
         raise RuntimeError("isolated pin missing from neighbor plan")
-    with Path("build/factory/bridges.csv").open(newline="") as file:
+    with (board.folder / "bridges.csv").open(newline="") as file:
         header, *rows = csv.reader(file)
     nets = {tuple(sorted(names)) for names in pairs.values()}
-    supplies = ("V5", "GND", "V33", "VSYS", nodes["U1", 40])
-    if not set(combinations(sorted(supplies), 2)) <= nets:
-        raise RuntimeError("untested supply pair")
+    required = set(nodes.values()) if board.guard else {"V5", "GND", "V33", "VSYS", nodes["U1", 40]}
+    if not set(combinations(sorted(required), 2)) <= nets:
+        raise RuntimeError("untested net pair")
     for short in [None, *sorted(nets)]:
         measures = io.StringIO()
         writer = csv.writer(measures)
@@ -318,7 +315,9 @@ def check_bridges(nodes, isolated):
 
 def check_guard():
     """Apply idealized meter readings to the same Guard A form as a technician."""
-    expected = inspection.manifest(guard=True)
+    board = copper.Artwork(guard=True)
+    check_leads(board)
+    expected = inspection.manifest(board)
     with Path("build/guard/inspection.csv").open(newline="") as file:
         template = list(csv.DictReader(file))
     assert len(template) == len(expected) == 48
@@ -338,13 +337,13 @@ def check_guard():
             elif item["Unit"]:
                 row["Measured"] = str((float(row["Min"]) + float(row["Max"])) / 2)
             rows.append(row)
-        errors = inspection.validate(expected, rows, "SIM")
-        if bool(errors) != bool(fault):
-            raise RuntimeError((fault, errors))
+        errors, defects = inspection.validate(expected, rows, "SIM")
+        if errors or bool(defects) != bool(fault):
+            raise RuntimeError((fault, errors, defects))
     print(f"SIMULATION: Guard A detected {len(faults)} single open or shorted switches")
 
 
 if __name__ == "__main__":
     sweep()
-    check_leads()
+    check_leads(copper.Artwork())
     check_guard()

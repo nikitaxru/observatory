@@ -23,7 +23,8 @@ dev-gate make demo
 | Проскальзывание и восстановление | `build/wheel-slip.csv`, `build/recovery.csv` |
 | [Аварийный перезапуск](docs/program.md#если-процесс-наблюдений-прервался) и [служба Linux](examples/observatory.service) | `build/interruption.json` |
 | Две виртуальные ночи | `build/alpaca.json`, `build/audiostar.json` |
-| [Отключение измерителя J8](docs/electronics.md#подключение-guard-a) | `build/guard/schematic.pdf`, `build/guard/layout.pdf`, `build/guard/bom.csv`, `build/guard/inspection.csv`, `build/handover.csv` |
+| [Отключение измерителя J8](docs/electronics.md#подключение-guard-a) | `build/guard/schematic.pdf`, `build/guard/layout.pdf`, `build/guard/bom.csv`, `build/handover.csv` |
+| [Приёмка Guard A до и после включения](docs/assembly.md#проверка-guard-a) | `build/guard/copper.csv`, `build/guard/joints.csv`, `build/guard/bridges.csv`, `build/guard/inspection.csv` |
 | Четыре листа схемы, карта монтажа и комплектовка | `build/schematic.pdf`, `build/layout.pdf`, `build/bom.csv` |
 | Оснастка и приёмка | `build/fixture.pdf`, `build/station.d356`, `build/factory/copper.csv`, `build/factory/joints.csv`, `build/factory/bridges.csv`, `build/factory/inspection.csv`, `build/factory/simulation.json`, `build/factory/faults.csv` |
 | ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/power.txt`, `build/encoder.txt`, `build/current.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |

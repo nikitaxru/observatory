@@ -142,7 +142,7 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual(result["result"], "PASS")
         expected = list(checklist([dict(Reference="C10", DNP="", Value="100n")]))
         row = dict(expected[0], Serial="A", Observed="100n", Measured="82", Visual="OK")
-        self.assertEqual(validate(expected, [row], "A"), ["C10: require 90..110 nF"])
+        self.assertEqual(validate(expected, [row], "A"), ([], ["C10: require 90..110 nF, got 82"]))
 
     def test_probe_timing_requires_both_crossings_and_regular_sampling(self):
         step = Vector("probe-release", contact=service.RELEASE_PROBE)
@@ -365,7 +365,7 @@ class Inspection(unittest.TestCase):
         ]
 
     def test_values_checked_against_reference(self):
-        self.assertEqual(validate(self.items, self.rows, "C005"), [])
+        self.assertEqual(validate(self.items, self.rows, "C005"), ([], []))
         for index, change in [
             (0, dict(Measured="4000")),
             (0, dict(Max="5000")),
@@ -379,8 +379,9 @@ class Inspection(unittest.TestCase):
             with self.subTest(change=change):
                 rows = self.rows.copy()
                 rows[index] = dict(rows[index], **change)
-                self.assertTrue(validate(self.items, rows, "C005"))
+                self.assertTrue(any(validate(self.items, rows, "C005")))
 
     def test_missing_or_duplicate(self):
         for rows in (self.rows[:-1], self.rows + self.rows[:1], []):
-            self.assertTrue(validate(self.items, rows, "C005"))
+            errors, _ = validate(self.items, rows, "C005")
+            self.assertTrue(errors)

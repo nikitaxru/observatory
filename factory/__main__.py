@@ -1,4 +1,4 @@
-"""Run the isolated Rev E assembly check and save a traceable record."""
+"""Review assembly records for both boards and run the isolated Station E fixture."""
 
 import argparse
 import csv
@@ -10,16 +10,16 @@ from pathlib import Path
 import serial
 
 from . import service
-from .copper import Artwork
-from .inspection import inspect
+from .copper import GUARD_REVISION, Artwork
+from .inspection import InspectionFailure, inspect
 from .runner import Link, check, check_cold
 
 
 def preflight(args, report):
     """Re-evaluate the raw records before opening either USB port."""
-    board = Artwork()
+    board = Artwork(guard=args.guard)
     path = args.assembly
-    report["inspection"] = inspect(path, args.serial, board)
+    report["inspection"] = inspect(path, args.serial, board, unpowered=args.unpowered)
     records = report["measurements"] = {}
     for kind, continuity, isolation in (
         ("copper", args.continuity_max, args.isolation_min),
@@ -45,6 +45,10 @@ def run(args, report):
         return
     if args.assembly:
         report["scope"] = "recorded inspection and resistance measurements"
+        if args.guard:
+            report["scope"] += (
+                ", Guard unpowered only" if args.unpowered else ", Guard switch measurements"
+            )
         if not preflight(args, report):
             return
         if args.offline:
@@ -86,6 +90,10 @@ def main():
     )
     mode.add_argument("--dut", help="isolated service Pico serial port")
     parser.add_argument("--fixture")
+    parser.add_argument("--guard", action="store_true", help="Guard A offline records only")
+    parser.add_argument(
+        "--unpowered", action="store_true", help="Guard A before power-up, switch fields blank"
+    )
     records = parser.add_mutually_exclusive_group()
     records.add_argument("--inspection", type=Path, help="inspection sheet only")
     records.add_argument(
@@ -99,6 +107,8 @@ def main():
     parser.add_argument("--isolated-confirmed", action="store_true")
     parser.add_argument("--report", required=True, type=Path)
     args = parser.parse_args()
+    if (args.guard and not args.offline) or (args.unpowered and not args.guard):
+        parser.error("Guard requires --offline, --unpowered is only for Guard")
     limits = (args.continuity_max, args.isolation_min, args.joint_max, args.bridge_min)
     if any((value is not None) != bool(args.assembly) for value in limits):
         parser.error("provide --assembly and all four resistance limits together")
@@ -123,8 +133,8 @@ def main():
         serial=args.serial,
         scope="functional",
         inspection=None,
-        revision=service.REVISION,
-        procedure=service.PROCEDURE,
+        revision=GUARD_REVISION if args.guard else service.REVISION,
+        procedure="guard-a1" if args.guard else service.PROCEDURE,
         started=datetime.now(UTC).isoformat(),
         result="INCOMPLETE",
         errors=[],
@@ -140,6 +150,8 @@ def main():
     with args.report.open("w" if args.simulate else "x") as file:
         try:
             run(args, report)
+        except InspectionFailure as exc:
+            report.update(result="FAIL", errors=str(exc).splitlines())
         except (OSError, ValueError, csv.Error) as exc:
             report.update(result="INCOMPLETE", errors=[str(exc)])
         finally:

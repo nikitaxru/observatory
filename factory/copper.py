@@ -18,6 +18,7 @@ from .bridges import short_plan
 from .service import REVISION
 
 FIELDS = ["PadA", "PadB", "NetA", "NetB", "Serial", "Ohm"]
+GUARD_REVISION = "A"
 
 
 def plan(nodes, *, omitted=None):
@@ -120,17 +121,28 @@ SCOPES = {
 class Artwork:
     """Use a single snapshot of the exported schematic for all measurements."""
 
-    def __init__(self):
-        self.xml = Path("build/station.xml").read_bytes()
-        self.root = schematic(self.xml, REVISION)
+    def __init__(self, *, guard=False):
+        self.guard = guard
+        self.revision = GUARD_REVISION if guard else REVISION
+        self.folder = Path("build/guard" if guard else "build/factory")
+        self.xml = Path("build/guard/guard.xml" if guard else "build/station.xml").read_bytes()
+        self.root = schematic(self.xml, self.revision)
         self.nodes = node_map(self.root)
 
     @cached_property
     def layout(self):
-        return Path("build/station.d356").read_bytes()
+        return Path("build/guard/guard.d356" if self.guard else "build/station.d356").read_bytes()
+
+    def scope(self, kind):
+        if self.guard and kind == "bridges":
+            return "assembled shorts between every pair of Guard nets"
+        return SCOPES[kind]
 
     def pairs(self, kind):
         if kind == "bridges":
+            if self.guard:
+                # Small enough to check all nets, including control vs plate paths.
+                return {p: n for p, n in plan(self.nodes).items() if n[0] != n[1]}
             return short_plan(self.nodes, self.layout)
         if kind == "joints":
             return plan(self.nodes, omitted=unpopulated(self.root))
@@ -149,9 +161,9 @@ class Artwork:
             bridges=kind == "bridges",
         )
         result.update(
-            scope=SCOPES[kind],
+            scope=self.scope(kind),
             serial=serial,
-            revision=REVISION,
+            revision=self.revision,
             utc=datetime.now(UTC).isoformat(),
             continuity_max_ohm=continuity,
             isolation_min_ohm=None if kind == "bridges" else isolation,
@@ -159,15 +171,16 @@ class Artwork:
             netlist_sha256=hashlib.sha256(self.xml).hexdigest(),
         )
         if kind == "bridges":
-            result.update(
-                bridge_min_ohm=isolation, layout_sha256=hashlib.sha256(self.layout).hexdigest()
-            )
+            result["bridge_min_ohm"] = isolation
+            if not self.guard:
+                result["layout_sha256"] = hashlib.sha256(self.layout).hexdigest()
         return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("measurements", type=Path, nargs="?")
+    parser.add_argument("--guard", action="store_true", help="Guard A instead of Station E")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument(
         "--assembled", action="store_true", help="unpowered board, probe component leads"
@@ -179,7 +192,7 @@ def main():
     parser.add_argument("--isolation-min", type=float, help="minimum resistance in ohms")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
-    board = Artwork()
+    board = Artwork(guard=args.guard)
     options = [args.measurements, args.serial, args.report]
     if args.bridges:
         if args.continuity_max is not None or args.isolation_min is not None:
@@ -197,14 +210,14 @@ def main():
             options.append(args.isolation_min)
     if all(item is None for item in options):
         pairs = board.pairs(kind)
-        template = Path("build/factory") / f"{kind}.csv"
+        template = board.folder / f"{kind}.csv"
         template.parent.mkdir(exist_ok=True)
         with template.open("w", newline="") as file:
             writer = csv.writer(file)
             writer.writerow(columns(args.assembled, args.bridges))
             writer.writerows([*pads, *nets, "", ""] for pads, nets in pairs.items())
         points = {point for pair in pairs for point in pair}
-        print(f"Blank plan, {SCOPES[kind]}: {len(points)} points, {len(pairs)} measurements")
+        print(f"Blank plan, {board.scope(kind)}: {len(points)} points, {len(pairs)} measurements")
         return
     if any(item is None for item in options):
         parser.error("provide measurements, serial, applicable limits and report together")
@@ -221,7 +234,7 @@ def main():
             file.write("\n")
     except (OSError, ValueError, csv.Error) as exc:
         raise SystemExit(f"INCOMPLETE: {exc}") from exc
-    print(SCOPES[kind], result["result"], args.report)
+    print(board.scope(kind), result["result"], args.report)
     if result["result"] != "PASS":
         raise SystemExit("\n".join((result["errors"] + result["defects"])[:8]))
 

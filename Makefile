@@ -78,6 +78,9 @@ assembly: service hardware
 	$(PY) -m factory.copper
 	$(PY) -m factory.copper --assembled
 	$(PY) -m factory.copper --bridges
+	$(PY) -m factory.copper --guard
+	$(PY) -m factory.copper --guard --assembled
+	$(PY) -m factory.copper --guard --bridges
 	$(PY) -m factory --simulate --report build/factory/simulation.json
 	$(PY) -m sim.assembly
 
