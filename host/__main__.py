@@ -38,7 +38,9 @@ def main():
             parser.error("night requires --plan with explicit observing targets")
         plan = validate_plan(json.loads(args.plan.read_text(), object_pairs_hook=unique_fields))
     weather = Weather(site)
-    with serial.Serial(site["usb"], 115200, timeout=0.5, write_timeout=0.5, exclusive=True) as usb:
+    with serial.Serial(
+        site["usb"], 115200, timeout=Board.STARTUP_S, write_timeout=Board.REPLY_S, exclusive=True
+    ) as usb:
         usb.reset_input_buffer()
         b = Board(usb)
         imager = Alpaca(site["camera"]) if args.mode in ("night", "program") else None

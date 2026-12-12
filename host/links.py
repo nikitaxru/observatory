@@ -19,16 +19,30 @@ def unique_fields(pairs):
 
 
 class Board:
+    STARTUP_S = 3.0
+    REPLY_S = 0.5
+
     def __init__(self, port):
         self.port = port
         self.session = secrets.token_hex(4)
         self.seq = itertools.count()
-        self.exchange(False)
+        # USB can enumerate before MicroPython has imported main.py. Extend
+        # only the single, disarmed handshake. Never repeat a motion command.
+        port.timeout = self.STARTUP_S
+        try:
+            self.exchange(False)
+        finally:
+            port.timeout = self.REPLY_S
 
     def exchange(self, good, command=""):
         seq = next(self.seq)
-        self.port.write(frame(f"{self.session},{seq},{int(good)},{command}"))
-        packet = json.loads(decode(self.port.readline(2048)), object_pairs_hook=unique_fields)
+        request = frame(f"{self.session},{seq},{int(good)},{command}")
+        if self.port.write(request) != len(request):
+            raise IOError("incomplete controller request")
+        raw = self.port.read_until(size=2048)
+        if not raw.endswith(b"\n"):
+            raise TimeoutError("incomplete controller response")
+        packet = json.loads(decode(raw), object_pairs_hook=unique_fields)
         if packet["session"] != self.session or packet["seq"] != seq:
             raise IOError("stale controller response")
         if packet["fault"]:

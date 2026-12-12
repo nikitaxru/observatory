@@ -130,7 +130,9 @@ def replay(read_mv, position=1, trip=False, offset=0, fixture=False):
             reset_cause=lambda: 3,
             WDT=lambda **_: SimpleNamespace(feed=lambda: None),
         ),
-        micropython=SimpleNamespace(alloc_emergency_exception_buf=lambda _: None),
+        micropython=SimpleNamespace(
+            alloc_emergency_exception_buf=lambda _: None, kbd_intr=lambda _: None
+        ),
         control=control,
         sensors=sensors,
         restart=restart,

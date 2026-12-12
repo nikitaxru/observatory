@@ -61,6 +61,16 @@ def run():
 
     names = ("index", "opened", "closed", "dry", "mains", "safe", "az_ok", "sh_ok", "proof")
     pins = [Pin(i, Pin.IN) for i in range(2, 11)]
+    # Local servicing requires the TEST strap and an open safety circuit at
+    # power-up. Latch the fault even if both return high before the first poll.
+    fixture = not test()
+    service = fixture and not pins[5]()
+    if fixture:
+        c.fail("fixture_present")
+    if not service:
+        # A stray USB interrupt character must not escape into the REPL and
+        # clear the one-shot recovery ticket while the shutter is open.
+        micropython.kbd_intr(-1)
     # Catch short SAFE and driver fault pulses even without watchdog recovery.
     for pin in (pins[5], pins[6], pins[7], key):
         if pin is not None:
@@ -80,22 +90,29 @@ def run():
     rx = Receiver()
     partial = ""
     now = time.ticks_ms()
-    wdt = WDT(timeout=1000)
+    wdt = None if service else WDT(timeout=1000)
     while True:
         weather, cmd = None, ""
         for _ in range(72):
             if not poll.poll(0):
                 break
             ch = sys.stdin.read(1)
+            if ch == "\x03":
+                # Revoke the permit locally and discard the entire line.
+                # SAFE and driver faults still take precedence over closure.
+                weather_edge = True
+                partial = None
+                break
             if ch == "\n":
-                try:
-                    cmd, weather = rx.read(partial.encode())
-                except (ValueError, UnicodeError):
-                    pass
+                if partial:
+                    try:
+                        cmd, weather = rx.read(partial.encode())
+                    except (ValueError, UnicodeError):
+                        pass
                 partial = ""
                 break
-            if len(partial) < 72:
-                partial += ch
+            if partial is not None:
+                partial = partial + ch if len(partial) < 72 else None
         sample = {n: p() for n, p in zip(names, pins)}
         if key is not None:
             sample["key"] = key()
@@ -149,7 +166,8 @@ def run():
             packet = c.snapshot()
             packet.update(seq=rx.last, session=rx.session, inputs=sample)
             sys.stdout.write(frame(json.dumps(packet)).decode())
-        wdt.feed()
+        if wdt is not None:
+            wdt.feed()
         time.sleep_ms(10)
 
 
@@ -161,3 +179,4 @@ finally:
     select_k(0)
     if ticket is not None:
         ticket.clear()
+    micropython.kbd_intr(3)

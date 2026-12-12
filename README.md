@@ -24,6 +24,8 @@ dev-gate make demo
 | Оснастка и приёмка | `build/fixture.pdf`, `build/station.d356`, `build/factory/copper.csv`, `build/factory/joints.csv`, `build/factory/bridges.csv`, `build/factory/inspection.csv`, `build/factory/simulation.json`, `build/factory/faults.csv` |
 | ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |
 
+Для [выполнения MicroPython на виртуальном RP2040](docs/rp2040.md) нужен также Node.js. Один раз запустить `dev-gate make pico-setup`, затем `dev-gate make pico`. Отчёт об обмене по USB, работе АЦП, прерываниях и восстановлении после сброса находится в `build/rp2040/result.json`.
+
 Отдельная проверка через [официальный клиент ASCOM ConformU](docs/integration.md#проверка-conformu) запускается командой `dev-gate make conform` с установленным ConformU. Итог находится в `build/conform/summary.json`.
 
 ## Исходники

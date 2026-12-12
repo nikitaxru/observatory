@@ -1,12 +1,22 @@
 """USB-CDC text frames. CRC covers payload only. Single outstanding request."""
 
 
+def _entry(byte):
+    value = byte << 8
+    for _ in range(8):
+        value = ((value << 1) ^ (0x1021 if value & 0x8000 else 0)) & 0xFFFF
+    return value
+
+
+# Compute the CCITT-FALSE table once, before any drive can be armed. A bit
+# loop per telemetry byte delays sampling of the motor and contact inputs.
+_TABLE = tuple(_entry(i) for i in range(256))
+
+
 def crc(data):
     value = 0xFFFF
     for byte in data:
-        value ^= byte << 8
-        for _ in range(8):
-            value = ((value << 1) ^ (0x1021 if value & 0x8000 else 0)) & 0xFFFF
+        value = ((value & 255) << 8) ^ _TABLE[(value >> 8) ^ byte]
     return value
 
 

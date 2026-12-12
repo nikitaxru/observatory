@@ -111,6 +111,7 @@ class EmulatedPort:
                 dict(self.plant.tick(cmd, permit), seq=self.rx.last, session=self.rx.session)
             )
         )
+        return len(data)
 
-    def readline(self, *_):
-        return self.reply
+    def read_until(self, size):
+        return self.reply[:size]

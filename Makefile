@@ -4,10 +4,12 @@ export PYTHONNOUSERSITE := 1
 PY := .venv/bin/python
 SOURCES := host firmware factory sim tests scripts hardware
 
-.PHONY: conform help setup verify lint test firmware service simulate hardware assembly demo
+.PHONY: conform help setup verify lint test firmware service simulate hardware assembly demo pico-setup pico
 help:
 	@printf '%s\n' 'setup     Install the locked environment with uv' \
-	    'verify    Run all offline checks, including KiCad and ngspice' \
+	    'verify    Run the standard offline checks, including KiCad and ngspice' \
+	    'pico-setup Download and verify the pinned RP2040 and MicroPython inputs' \
+	    'pico      Execute firmware on the virtual RP2040 after pico-setup' \
 	    'lint      Check formatting, imports and module boundaries' \
 	    'test      Run software and loopback integration tests' \
 	    'firmware  Cross-compile for RP2040, without flashing' \
@@ -22,6 +24,12 @@ setup:
 	uv sync --locked --all-extras
 
 verify: lint firmware service test simulate assembly
+
+pico-setup:
+	$(PY) -m sim.rp2040.images
+
+pico:
+	$(PY) -m sim.rp2040
 
 lint:
 	ruff check $(SOURCES)

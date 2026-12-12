@@ -1,0 +1,250 @@
+"""Run the production and test firmware under the official MicroPython RP2 interpreter."""
+
+import json
+import select
+import subprocess
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+
+from factory.runner import Link
+from factory.spec import supply_errors
+from firmware.restart import MAGIC
+from host.links import Board, secured
+
+from .images import OUT, flash, prepare
+
+
+class Port:
+    """A pySerial-shaped connection to the virtual USB endpoint, in virtual time."""
+
+    def __init__(self, process):
+        self.process = process
+        self.timeout = 1
+        self.delay = 0
+        self.event = ""
+        self.samples = []
+
+    def write(self, data):
+        cmd = dict(data=data.decode(), delay=self.delay, event=self.event)
+        self.process.stdin.write(json.dumps(cmd) + "\n")
+        self.process.stdin.flush()
+        self.delay = 180
+        self.event = ""
+        return len(data)
+
+    def receive(self):
+        if not select.select([self.process.stdout], [], [], 90)[0]:
+            raise TimeoutError("virtual Pico stalled")
+        line = self.process.stdout.readline()
+        if not line:
+            raise OSError("virtual Pico exited")
+        return json.loads(line)
+
+    def read_until(self, size):
+        state = self.receive()
+        self.samples.append(state)
+        if state["latency"] > self.timeout * 1000:
+            raise TimeoutError(f"USB response took {state['latency']} ms")
+        return state["line"].encode()[:size]
+
+    readline = read_until
+
+    def hang(self):
+        self.event = "hang"
+        self.write(b"")
+        return self.receive()
+
+    def metrics(self):
+        first, *later = self.samples
+        last = self.samples[-1]
+        return dict(
+            exchanges=len(self.samples),
+            startup_ms=round(first["latency"], 2),
+            reply_max_ms=round(max((s["latency"] for s in later), default=0), 2),
+            sample_gap_max_ms=round(last["maxGap"], 2),
+            adc_cycles=last["samples"],
+            drive_ms=last["driveMs"],
+        )
+
+
+@contextmanager
+def pico(role="station", **initial):
+    with tempfile.TemporaryDirectory() as directory:
+        image = Path(directory) / "littlefs.img"
+        flash(image, role)
+        args = ["node", "sim/rp2040/pico.mjs", str(image), role, json.dumps(initial)]
+        with subprocess.Popen(
+            args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+        ) as proc:
+            try:
+                yield Port(proc)
+            except BaseException:
+                proc.kill()
+                raise
+            finally:
+                proc.stdin.close()
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+        if proc.returncode:
+            raise RuntimeError(f"virtual {role} exited with {proc.returncode}")
+
+
+def wait(board, ready, permit=True):
+    for _ in range(60):
+        status = board.exchange(permit)
+        if ready(status):
+            return status
+    raise TimeoutError(status)
+
+
+def watchdog():
+    with pico() as port:
+        board = Board(port)
+        first = wait(board, lambda s: s["permit"])
+        assert secured(first) and first["self_test"] == "passed"
+        assert not port.samples[-1]["armed"]
+        board.exchange(True, "OPEN")
+        wait(board, lambda s: s["shutter"] == "open" and not s["busy"])
+        assert port.samples[-1]["position"] == 1
+        board.exchange(True, "AZ 30")
+        status = wait(board, lambda s: s["az"] > 4)
+        assert status["mode"] == "rotate"
+        stopped = port.hang()
+        assert stopped["reason"] == 1 and stopped["scratch"][0] == MAGIC
+        assert stopped["angle"] > status["az"] and stopped["position"] == 1
+        result = dict(
+            before_reset=port.metrics(),
+            saved_ticks=stopped["scratch"][2],
+            reset_angle_deg=round(stopped["angle"], 3),
+        )
+    with pico(**stopped) as port:
+        board = Board(port)
+        closed = wait(board, secured, False)
+        assert closed["position"]["source"] == "watchdog"
+        assert not closed["permit"]
+        state = port.samples[-1]
+        assert state["position"] == 0 and abs(state["angle"]) <= 1.2
+        assert state["selected"] and state["armed"] and not any(state["outputs"])
+        result.update(
+            after_reset=port.metrics(), restored_angle_deg=round(state["angle"], 3), closed=True
+        )
+    return result
+
+
+def interrupted_open(event):
+    with pico() as port:
+        board = Board(port)
+        wait(board, lambda s: s["permit"])
+        board.exchange(True, "OPEN")
+        wait(board, lambda s: s["mode"] == "travel")
+        if event in ("heartbeat", "bad_crc"):
+            # Delay the next good heartbeat past the lease while drive is active.
+            port.delay = 3000
+            port.event = event
+        else:
+            # An entire low pulse fits between polls. The next USB command
+            # still requests permission, so only the controller can protect.
+            port.event = event
+        status = board.exchange(True)
+        assert status["protect"] and not status["permit"] and not secured(status)
+        if event in ("dry", "mains"):
+            assert status["inputs"][event] == 1
+        wait(board, secured)
+        assert port.samples[-1]["position"] == 0
+        return dict(**port.metrics(), closed=True)
+
+
+def expect_fault(operation, error):
+    try:
+        operation()
+    except (ValueError, RuntimeError) as exc:
+        if error not in str(exc):
+            raise
+    else:
+        raise AssertionError(f"missing fault {error}")
+
+
+def interlock():
+    # Boot docked and open. A sub-sample SAFE break must latch during closure.
+    with pico(position=1) as port:
+        board = Board(port)
+        wait(board, lambda s: s["mode"] == "travel", False)
+        port.event = "trip"
+        expect_fault(lambda: board.exchange(False), "interlock_edge")
+        at_trip = port.samples[-1]
+        expect_fault(lambda: board.exchange(False), "interlock_edge")
+        last = port.samples[-1]
+        assert last["armed"] and not any(last["outputs"])
+        assert last["driveMs"] == at_trip["driveMs"] and last["scratch"][0] == 0
+        return dict(**port.metrics(), inhibited=True)
+
+
+def fixture():
+    with pico(fixture=True) as port:
+        expect_fault(lambda: Board(port), "fixture_present")
+        assert not port.samples[-1]["armed"] and not port.samples[-1]["selected"]
+        return dict(**port.metrics(), inhibited=True)
+
+
+def maintenance():
+    with pico(fixture=True, service=True) as port:
+        expect_fault(lambda: Board(port), "fixture_present")
+        port.event = "restore"
+        port.delay = 1300
+        expect_fault(lambda: Board(port), "fixture_present")
+        assert not port.samples[-1]["armed"] and not port.samples[-1]["selected"]
+        port.write(b"\x03\n")
+        console = port.receive()
+        assert "KeyboardInterrupt" in console["line"] and not any(console["outputs"])
+        return dict(inhibited=True, console=True)
+
+
+def service():
+    with pico("dut") as port:
+        dut = Link(port, "dut-c1")
+        assert len(dut.call("hello")) == 16
+        inputs, az, sh, probe = dut.call("pulse", 15)
+        assert (inputs, az, sh) == (2, 0, 0) and 39 <= probe <= 100
+        sample = port.samples[-1]
+        assert 8 <= sample["pulseMs"] <= 50 and not any(sample["outputs"])
+        assert sample["armed"] and sample["selected"]
+        port.event = "remove"
+        expect_fault(lambda: dut.call("pulse", 15), "fixture absent")
+        assert dut.call("release") == []
+        result = dict(dut=port.metrics(), strobe_ms=round(sample["pulseMs"], 3))
+    with pico("jig") as port:
+        jig = Link(port, "jig-c1")
+        assert len(jig.call("hello")) == 16
+        *rails, idle = jig.call("set", [2, 0, 1])
+        assert not supply_errors(rails) and idle == 0
+        port.event = "strobe"
+        mask, idle, duration = jig.call("read")
+        assert mask == 2 and not idle and 11500 <= duration <= 12500
+        assert jig.call("release") == []
+        result.update(jig=port.metrics(), captured_us=duration)
+    return result
+
+
+def run():
+    if not __debug__:
+        raise SystemExit("Assertions required for emulator tests")
+    result = dict(simulation=True, result="INCOMPLETE", runtime="RPI_PICO-20260824-v1.29.0")
+    OUT.mkdir(exist_ok=True, parents=True)
+    path = OUT / "result.json"
+    path.write_text(json.dumps(result))
+    prepare()
+    for test in (fixture, maintenance, service, interlock, watchdog):
+        result[test.__name__] = test()
+        print(test.__name__, result[test.__name__], flush=True)
+    for event in ("heartbeat", "bad_crc", "mains", "dry", "interrupt"):
+        result[event] = interrupted_open(event)
+        print(event, result[event], flush=True)
+    result["result"] = "PASS"
+    path.write_text(json.dumps(result, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    run()

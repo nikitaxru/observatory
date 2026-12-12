@@ -1,0 +1,196 @@
+// Drive the actual Cortex-M0+ firmware through emulated peripherals only.
+import assert from "node:assert/strict";
+import { readFileSync, readSync, writeSync } from "node:fs";
+import { ConsoleLogger, GPIOPinState, LogLevel, Simulator, USBCDC } from "../../build/rp2040/package/dist/esm/index.js";
+
+const [, , image, role, initial] = process.argv;
+const start = JSON.parse(initial);
+const sim = new Simulator();
+const { clock, rp2040: chip } = sim;
+chip.logger = new ConsoleLogger(LogLevel.Error);
+const rom = readFileSync("build/rp2040/b1.bin");
+chip.loadBootrom(new Uint32Array(rom.buffer, rom.byteOffset, rom.length / 4));
+const uf2 = readFileSync("build/rp2040/pico.uf2");
+for (let i = 0; i < uf2.length; i += 512) {
+  const block = uf2.subarray(i, i + 512);
+  const offset = block.readUInt32LE(12) - 0x10000000;
+  const length = block.readUInt32LE(16);
+  assert(offset >= 0 && length === 256 && offset + length <= 0xa0000);
+  chip.flash.set(block.subarray(32, 32 + length), offset);
+}
+chip.flash.set(readFileSync(image), 0xa0000);
+
+const usb = new USBCDC(chip.usbCtrl);
+const watchdog = chip.peripherals[0x40058];
+const input = (pin, high) => chip.gpio[pin].setInputValue(Boolean(high));
+const high = (pin) => chip.gpio[pin].value === GPIOPinState.High;
+const adc = (ch, mv) => { chip.adc.channelValues[ch] = Math.round(mv * 4095 / 3300); };
+const after = (ms, fn) => clock.createAlarm(fn).schedule(ms * 1e6);
+const now = () => clock.micros / 1000;
+const report = (msg) => writeSync(1, JSON.stringify(msg) + "\n");
+
+let angle = start.angle ?? 0, position = start.position ?? 0;
+let maxGap = 0, lastSample = 0, lastChannel = -1, samples = 0;
+const convert = chip.adc.onADCRead;
+chip.adc.onADCRead = (channel) => {
+  if (channel === 0 && lastChannel !== 0) {
+    if (lastSample) maxGap = Math.max(maxGap, now() - lastSample);
+    lastSample = now();
+    samples++;
+  }
+  lastChannel = channel;
+  convert(channel);
+};
+
+let armed = false, selected = false, rise = null, pulseMs = null;
+chip.gpio[19].addListener(() => { if (high(19)) armed = true; });
+chip.gpio[18].addListener(() => { if (high(18)) selected = true; });
+if (role === "dut") {
+  input(13, false);
+  input(1, true);
+  adc(2, 65);
+  chip.gpio[14].addListener(() => {
+    if (high(14)) rise = now();
+    else if (rise !== null) pulseMs = now() - rise;
+  });
+} else if (role === "jig") {
+  adc(0, 2450);
+  adc(1, 1640);
+  adc(2, 2250);
+}
+
+const origin = Math.round(angle * 4);
+let lastAB = -1;
+let driveMs = 0;
+function plant() {
+  // GP16 = slice 0 A. Read the compare and TOP registers, not Python state.
+  const cc = chip.readUint32(0x4005000c) & 65535;
+  const top = chip.readUint32(0x40050010) + 1;
+  const duty = high(19) ? cc / top : 0;
+  const direction = high(17) ? 1 : -1;
+  const relay = high(18);
+  if (duty) {
+    assert(duty <= 1);
+    driveMs++;
+    if (relay) {
+      assert(Math.abs(angle) <= 1.2, "shutter powered off dock");
+      position = Math.max(0, Math.min(1, position + direction / 4000));
+    } else {
+      angle += direction * duty * 0.016;
+    }
+  }
+  const ab = [0, 1, 3, 2][(Math.round(angle * 4) - origin) & 3];
+  if (ab !== lastAB) {
+    input(0, ab & 2);
+    input(1, ab & 1);
+    lastAB = ab;
+  }
+  const home = Math.abs(angle) <= 1.2;
+  input(2, home);
+  input(3, home && position >= 1);
+  input(4, home && position <= 0);
+  input(10, relay);
+  const load = direction > 0 ? position < 1 : position > 0;
+  adc(0, duty && !relay ? 98 : 0);
+  adc(1, duty && relay ? (load ? 115 : 50) : 0);
+  adc(2, relay || Math.abs(angle) > 3 ? 930 : 65);
+  after(1, plant);
+}
+
+if (role === "station") {
+  for (const i of [5, 6, 7, 8, 9, 11]) input(i, true);
+  if (start.service) input(7, false);
+  input(13, !start.fixture);
+  if (start.scratch) {
+    // rp2040js exposes the watchdog but delegates reset and retention to the caller.
+    watchdog.scratchData.set(start.scratch);
+    watchdog.reason = start.reason;
+  }
+  plant();
+}
+
+function state() {
+  return {
+    ms: now(), angle, position, armed, selected, driveMs, samples, maxGap,
+    pulseMs, outputs: [16, 17, 18, 19].map(high), scratch: [...watchdog.scratchData],
+    reason: chip.readUint32(0x40058008),
+  };
+}
+
+let frozen = false;
+watchdog.onWatchdogTrigger = () => {
+  assert(frozen, "unexpected watchdog reset");
+  report(state());
+  // Reset ends this machine. Do not let its peripherals advance after reset.
+  process.exit(0);
+};
+
+let sent, line = "";
+function next() {
+  // Virtual time is paused while the Python host chooses the next stimulus.
+  const byte = Buffer.alloc(1);
+  let request = "";
+  while (readSync(0, byte, 0, 1, null)) {
+    if (byte[0] === 10) break;
+    request += byte.toString();
+  }
+  if (!request) return sim.stop();
+  const { data, delay, event } = JSON.parse(request);
+  if (event === "hang") {
+    assert(high(19), "expected a running drive");
+    frozen = true;
+    sim.stop();
+    // Stop executing instructions. The controller, PWM, inputs and watchdog
+    // clocks continue until the actual RP2040 watchdog timer fires.
+    setImmediate(() => {
+      clock.tick(1100e6);
+      throw new Error("watchdog did not fire");
+    });
+    return;
+  }
+  if (event === "strobe") {
+    input(15, true);
+    input(14, true);
+    after(12, () => { input(14, false); input(15, false); });
+  }
+  if (["trip", "dry", "mains"].includes(event)) {
+    const pin = { trip: 7, dry: 5, mains: 6 }[event];
+    input(pin, false);
+    after(1, () => input(pin, true));
+  }
+  if (event === "remove") input(13, true);
+  if (event === "restore") {
+    input(7, true);
+    input(13, true);
+  }
+  if (event === "interrupt") {
+    usb.sendSerialByte(3);
+    usb.sendSerialByte(10);
+  }
+  if (event === "bad_crc") {
+    // Send the next permission halfway through the outage, with one bad CRC
+    // digit. Accepting it would extend the lease past the next good request.
+    after(1400, () => {
+      const broken = Buffer.from(data);
+      const last = broken.length - 2;
+      broken[last] = broken[last] === 48 ? 49 : 48;
+      for (const byte of broken) usb.sendSerialByte(byte);
+    });
+  }
+  after(delay, () => {
+    sent = now();
+    for (const byte of Buffer.from(data)) usb.sendSerialByte(byte);
+  });
+}
+
+usb.onDeviceConnected = next;
+usb.onSerialData = (bytes) => {
+  line += Buffer.from(bytes).toString();
+  if (!line.endsWith("\n")) return;
+  report({ ...state(), latency: now() - sent, line });
+  line = "";
+  next();
+};
+after(45000, () => { throw new Error("virtual time limit"); });
+chip.core.PC = 0x10000000;
+sim.execute();
