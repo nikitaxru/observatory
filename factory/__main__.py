@@ -90,9 +90,9 @@ def main():
     )
     mode.add_argument("--dut", help="isolated service Pico serial port")
     parser.add_argument("--fixture")
-    parser.add_argument("--guard", action="store_true", help="Guard A offline records only")
+    parser.add_argument("--guard", action="store_true", help="Guard B offline records only")
     parser.add_argument(
-        "--unpowered", action="store_true", help="Guard A before power-up, switch fields blank"
+        "--unpowered", action="store_true", help="Guard B before power-up, switch fields blank"
     )
     records = parser.add_mutually_exclusive_group()
     records.add_argument("--inspection", type=Path, help="inspection sheet only")
@@ -134,7 +134,7 @@ def main():
         scope="functional",
         inspection=None,
         revision=GUARD_REVISION if args.guard else service.REVISION,
-        procedure="guard-a1" if args.guard else service.PROCEDURE,
+        procedure="guard-b1" if args.guard else service.PROCEDURE,
         started=datetime.now(UTC).isoformat(),
         result="INCOMPLETE",
         errors=[],

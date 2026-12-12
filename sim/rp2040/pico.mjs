@@ -117,6 +117,7 @@ const origin = Math.round(angle * 4);
 let slip = 0;
 let lastAB = -1;
 let driveMs = 0;
+let probeAfter = 284, lastRelay = false;
 function plant() {
   // GP16 = slice 0 A. Read the compare and TOP registers, not Python state.
   const cc = chip.readUint32(0x4005000c) & 65535;
@@ -124,6 +125,8 @@ function plant() {
   const duty = high(19) ? cc / top : 0;
   const direction = high(17) ? 1 : -1;
   const relay = high(18);
+  if (lastRelay && !relay) probeAfter = now() + (start.guardMs ?? 284);
+  lastRelay = relay;
   if (duty) {
     assert(duty <= 1);
     driveMs++;
@@ -147,7 +150,8 @@ function plant() {
   input(10, relay && fault !== "aux_drop");
   const load = direction > 0 ? position < 1 : position > 0;
   adc(1, duty && relay ? (load ? 115 : 50) : 0);
-  adc(2, (relay && !start.probeAttached) || Math.abs(angle) > 3 ? 930 : 65);
+  const isolated = (relay && !start.probeAttached) || now() < probeAfter;
+  adc(2, isolated || Math.abs(angle) > 3 ? 930 : 78);
   after(1, plant);
 }
 

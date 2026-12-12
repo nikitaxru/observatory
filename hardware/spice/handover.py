@@ -10,6 +10,7 @@ from pathlib import Path
 from firmware.sensors import probe
 
 from .mod1 import FRONT, STATES
+from .window import interlock
 
 # At the end of travel the local contact has already interrupted the motor.
 # No arc, spinning motor, supply transients or RP2040 clamp model here.
@@ -82,12 +83,15 @@ def circuit(temp, voltage, high, dsr, case, variant):
         # Start in DC equilibrium. After 1 ms, brake for 300 ms, or lose
         # both drive connections immediately. Logic still runs on USB.
         release = 301 if case == "brake" else 1
-        contact = release + 2
+        contact = release + (2 if variant == "direct" else 284)
         power = f"pulse({voltage} 0 1m 1u 1u 2 4)" if case == "brake" else str(voltage)
+        if variant == "direct":
+            lines.append(f"Von nc 0 pulse(0 3 {contact}m 1u 1u 2 4)")
+        else:
+            lines += interlock(280, release)
+            lines.append(f"Von mirror 0 pulse(0 3 {release + 2}m 1u 1u 2 4)")
         lines += [
             f"Voff no 0 pulse(3 0 {release}m 1u 1u 2 4)",
-            f"Vcmd cmd 0 pulse(0 3 {release + 1}m 1u 1u 2 4)",
-            f"Von nc 0 pulse(0 3 {contact}m 1u 1u 2 4)",
             "Sa a supplya no 0 touch",
             "Sb b supplyb no 0 touch",
             ".meas tran stored find par('v(xmod.vcoil)-v(xmod.minus)') at=0.9m",
@@ -101,10 +105,11 @@ def circuit(temp, voltage, high, dsr, case, variant):
         stop = 22
         power = f"pulse(0 {voltage} 1m 1u 1u 1 2)"
         other = "b" if case == "sense" else "a"
+        if variant != "direct":
+            lines += interlock(140, 100)
+            lines.append("Von mirror 0 0")
         lines += [
             f"Rno {other} supply{other} 0.1",
-            "Von nc 0 0",
-            "Vcmd cmd 0 0",
             ".meas tran before find v(probe) at=0.9m",
             ".meas tran return_dc find par('abs(i(Vreturn))') at=20m",
         ]

@@ -11,7 +11,7 @@ flowchart TB
     Program[Задания наблюдений] -->|night или program| Host
     Host <-->|USB CDC, CRC| Pico[RP2040]
     Inputs[Энкодер, HOME, концевики, ток] --> Pico
-    Plates[Штатные пластины] --- Probe[Guard A]
+    Plates[Штатные пластины] --- Probe[Guard B]
     Probe -->|J8| Pico
     Logic -->|COIL_EN| Probe
     Motors -->|Зеркальный контакт K1| Probe

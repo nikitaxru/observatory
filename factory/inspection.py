@@ -6,7 +6,7 @@ import math
 from itertools import combinations
 from pathlib import Path
 
-from hardware.logic import bom
+from hardware.logic import bom, resistance
 
 from .copper import Artwork
 
@@ -22,11 +22,7 @@ def limits(ref, value):
     if ref.startswith("C") and value.endswith("n"):
         return "nF", float(value[:-1]), 0.1
     if ref.startswith("R"):
-        code = value.split()[0]
-        number = (
-            float(code.replace("k", ".")) * 1000 if "k" in code else float(code.removesuffix("R"))
-        )
-        return "ohm", number, 0.01
+        return "ohm", resistance(value), 0.001 if value.endswith(" 0.1%") else 0.01
     return "", None, None
 
 
@@ -52,6 +48,17 @@ def checklist(parts):
 
 def guard_probes():
     """Isolated, floating 1 V source through 1k. Read voltage across each pair."""
+    # U4 inhibits both packages on a drive command. Check each contact
+    # directly as well, or an individual short can hide behind the other IC.
+    for package in ("U1", "U2"):
+        for a, b in ((8, 7), (6, 5)):
+            yield dict(
+                Reference=f"off/{package}.{a}/{package}.{b}",
+                Expected="isolate",
+                Unit="mV",
+                Min="980",
+                Max="1020",
+            )
     paths = (("J2.1", "J3.1"), ("J2.2", "J3.2"))
     for state in ("off", "00", "01", "10", "11"):
         for a, b in combinations(("J2.1", "J2.2", "J3.1", "J3.2"), 2):
@@ -62,6 +69,27 @@ def guard_probes():
                 Unit="mV",
                 Min="12" if on else "980",
                 Max="23" if on else "1020",
+            )
+    for sign, minimum, maximum in (("positive", 1050, 1600), ("negative", -420, -40)):
+        yield dict(
+            Reference=f"trip/{sign}",
+            Expected="inhibit",
+            Unit="mV",
+            Min=str(minimum),
+            Max=str(maximum),
+        )
+    for cause in ("positive", "negative", "command"):
+        yield dict(Reference=f"delay/{cause}", Expected="release", Unit="ms", Min="140", Max="280")
+    # READY on the IC alone would miss a short across the LED return FET.
+    for stimulus in ("zero", "positive", "negative"):
+        on = stimulus == "zero"
+        for ref in ("R3", "R4", "R5", "R6"):
+            yield dict(
+                Reference=f"led/{stimulus}/{ref}",
+                Expected="on" if on else "off",
+                Unit="mV",
+                Min="1370" if on else "-10",
+                Max="2450" if on else "90",
             )
 
 
@@ -84,7 +112,7 @@ def validate(expected, rows, serial, *, unpowered=False):
         if set(row) != set(FIELDS) or any(row.get(k) != v for k, v in item.items()):
             errors.append(f"{ref}: template differs from BOM")
             continue
-        if unpowered and item["Unit"] == "mV":
+        if unpowered and item["Unit"] in ("mV", "ms"):
             if any(row[k] != "" for k in FIELDS[5:]):
                 errors.append(f"{ref}: switch readings must be blank before power-up")
             continue
@@ -131,7 +159,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial")
     parser.add_argument(
-        "--guard", action="store_true", help="Guard A inspection and isolated paths"
+        "--guard", action="store_true", help="Guard B inspection and isolated paths"
     )
     parser.add_argument("file", nargs="?", type=Path)
     args = parser.parse_args()

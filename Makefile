@@ -63,7 +63,9 @@ hardware:
 	$(PY) -m scripts.check_hardware
 	$(PY) -m hardware.spice.probe
 	$(PY) -m hardware.spice.mod1
+	$(PY) -m hardware.spice.window
 	$(PY) -m hardware.spice.handover
+	$(PY) -m hardware.spice.coast
 	$(PY) -m hardware.spice.slider
 
 service:

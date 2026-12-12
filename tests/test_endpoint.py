@@ -21,6 +21,26 @@ def moving(closing):
 
 
 class EndpointProof(unittest.TestCase):
+    def test_guard_must_return_and_then_hold_before_confirming_close(self):
+        for delay in (140, 284, 590, 1100):
+            p = moving(True)
+            p.guard_ms = delay
+            for _ in range(120):
+                if p.c.mode == "verify":
+                    break
+                p.tick()
+            self.assertEqual(p.c.mode, "verify")
+            for _ in range(min(1000, delay + 140) // 20):
+                state = p.tick()
+                self.assertFalse(secured(state) or p.c.duty or p.c.relay)
+                self.assertNotEqual(state["shutter"], "closed")
+            result = p.advance(1200)
+            if delay <= 590:
+                self.assertTrue(secured(result), result)
+            else:
+                self.assertEqual(result["fault"], "endpoint_unconfirmed")
+                self.assertFalse(secured(result))
+
     def test_aux_alone_never_proves_isolation(self):
         for mv in (0, 65, 690, 820, 3300):
             p = Plant()

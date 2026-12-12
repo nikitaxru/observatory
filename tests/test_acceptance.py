@@ -120,7 +120,7 @@ class Acceptance(unittest.TestCase):
         """Miniature netlist with a known cross-domain pair. No layout needed."""
         Path("build/guard").mkdir(exist_ok=True)
         Path("build/guard/guard.xml").write_text(
-            """<export><design><sheet><title_block><rev>A</rev></title_block></sheet></design>
+            """<export><design><sheet><title_block><rev>B</rev></title_block></sheet></design>
             <components>
             <comp ref="J1"><value>CTRL</value><sheetpath names="/"/></comp>
             <comp ref="J2"><value>PLATES</value><sheetpath names="/"/></comp>
@@ -141,6 +141,27 @@ class Acceptance(unittest.TestCase):
                 else:
                     band, reading = "isolate,mV,980,1020", "N1,isolate,999,OK"
                 forms.append(f"{state}/{a}/{b},{band}," + (reading if powered else ",,,"))
+        for package in ("U1", "U2"):
+            for a, b in ((8, 7), (6, 5)):
+                reading = "N1,isolate,999,OK" if powered else ",,,"
+                forms.append(f"off/{package}.{a}/{package}.{b},isolate,mV,980,1020,{reading}")
+        for sign, low, high, level in (
+            ("positive", 1050, 1600, 1310),
+            ("negative", -420, -40, -228),
+        ):
+            reading = f"N1,inhibit,{level},OK" if powered else ",,,"
+            forms.append(f"trip/{sign},inhibit,mV,{low},{high},{reading}")
+        for cause in ("positive", "negative", "command"):
+            reading = "N1,release,212,OK" if powered else ",,,"
+            forms.append(f"delay/{cause},release,ms,140,280,{reading}")
+        for stimulus in ("zero", "positive", "negative"):
+            for ref in ("R3", "R4", "R5", "R6"):
+                band, reading = (
+                    ("on,mV,1370,2450", "N1,on,2050,OK")
+                    if stimulus == "zero"
+                    else ("off,mV,-10,90", "N1,off,0,OK")
+                )
+                forms.append(f"led/{stimulus}/{ref},{band}," + (reading if powered else ",,,"))
         Path("one.csv").write_text("\n".join(forms) + "\n")
         joints = "J1.1,J1.2,V33,V33,N1,0.1\nJ2.1,J2.2,PLATE_A,PLATE_A,N1,0.1\n"
         bridge = "J2.1,J1.1,PLATE_A,V33,N1,"
@@ -152,9 +173,9 @@ class Acceptance(unittest.TestCase):
     def test_guard_pre_power_report_cannot_be_reused_for_final_inspection(self):
         self.guard_records(False)
         result = self.execute("PASS", True, ["--guard", "--unpowered"])
-        self.assertEqual(result["procedure"], "guard-a1")
+        self.assertEqual(result["procedure"], "guard-b1")
         self.assertIn("unpowered only", result["scope"])
-        self.assertEqual(result["measurements"]["copper"]["revision"], "A")
+        self.assertEqual(result["measurements"]["copper"]["revision"], "B")
         self.assertEqual(result["measurements"]["bridges"]["expected_pairs"], 1)
         Path("run.json").unlink()
         self.execute("INCOMPLETE", True, ["--guard"])
@@ -169,6 +190,10 @@ class Acceptance(unittest.TestCase):
         for filename, before, after, diagnostic in (
             ("one-bridges.csv", ">100", "0.1", "PLATE_A / V33"),
             ("one.csv", "conduct,16", "conduct,999", "01/J2.1/J3.1"),
+            ("one.csv", "inhibit,-228", "inhibit,228", "trip/negative"),
+            ("one.csv", "inhibit,1310", "inhibit,1970", "trip/positive"),
+            ("one.csv", "release,212", "release,12", "delay/positive"),
+            ("one.csv", "off,0,OK", "off,2050,OK", "led/positive/R3"),
             ("one.csv", "CTRL,,OK", "CTRL,,FAIL", "visual inspection"),
         ):
             Path("run.json").unlink()

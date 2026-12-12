@@ -37,11 +37,14 @@ class Plant:
         self.cycle = 0
         self.trace = []
         self.freeze = self.stuck = False
+        self.guard_ms = 284  # 280 ms supervisor + 4 ms PhotoMOS
+        self.guard_start = 0
 
     def inputs(self):
         c = self.c
         angle = abs(delta(self.az))
         at = angle <= 1.2
+        isolated = c.relay or c.now - self.guard_start < self.guard_ms
         powered = c.relay and c.duty > 0
         load = powered and (self.position < 1 if c.direction > 0 else self.position > 0)
         s = dict(
@@ -55,7 +58,7 @@ class Plant:
             ticks=round((self.az - self.slip_deg) * SIM["ticks"] / 360) & 0xFFFFFF,
             az_ok=True,
             sh_ok=True,
-            probe_mv=930 if angle > 3 or c.relay else 65,
+            probe_mv=930 if angle > 3 or isolated else 78,
             index=at,
             opened=at and self.position >= 1,
             closed=at and self.position <= 0,
@@ -72,8 +75,11 @@ class Plant:
     def tick(self, cmd="", good=True):
         c = self.c
         old = (c.mode, c.goal)
+        selected = c.relay
         s = self.inputs()
         c.step(20, s, cmd, good)
+        if selected and not c.relay:
+            self.guard_start = c.now
         if old != (c.mode, c.goal):
             self.trace.append(
                 (c.now, c.mode, c.goal, round(self.az, 2), round(self.position, 2), c.error)

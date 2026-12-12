@@ -351,6 +351,14 @@ class Protocol(unittest.TestCase):
 
 
 class Inspection(unittest.TestCase):
+    def test_precision_divider_uses_the_guard_tolerance(self):
+        items = list(checklist([dict(Reference="R12", Value="1M1 0.1%", DNP="")]))
+        self.assertEqual((items[0]["Min"], items[0]["Max"]), ("1.0989e+06", "1.1011e+06"))
+        row = dict(items[0], Serial="G1", Observed="1M1 0.1%", Measured="1101200", Visual="OK")
+        errors, defects = validate(items, [row], "G1")
+        self.assertFalse(errors)
+        self.assertIn("R12", defects[0])
+
     def setUp(self):
         parts = [
             ("R30", "3k9 1%", ""),

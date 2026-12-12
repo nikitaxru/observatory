@@ -18,7 +18,7 @@ from .bridges import short_plan
 from .service import REVISION
 
 FIELDS = ["PadA", "PadB", "NetA", "NetB", "Serial", "Ohm"]
-GUARD_REVISION = "A"
+GUARD_REVISION = "B"
 
 
 def plan(nodes, *, omitted=None):
@@ -180,7 +180,7 @@ class Artwork:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("measurements", type=Path, nargs="?")
-    parser.add_argument("--guard", action="store_true", help="Guard A instead of Station E")
+    parser.add_argument("--guard", action="store_true", help="Guard B instead of Station E")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument(
         "--assembled", action="store_true", help="unpowered board, probe component leads"

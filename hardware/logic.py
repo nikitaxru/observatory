@@ -83,3 +83,12 @@ class GateNetwork:
                 if y not in nets and a in nets and b in nets:
                     nets[y] = (nets[a] & nets[b]) ^ inv
         return sum(nets[name] << bit for bit, name in enumerate(self.monitor))
+
+
+def resistance(value):
+    """Read the RKM notation used on both KiCad boards, ignoring tolerance."""
+    code = value.split()[0]
+    for unit, factor in (("M", 1e6), ("k", 1e3), ("R", 1)):
+        if unit in code:
+            return factor * float(code.replace(unit, "."))
+    return float(code)

@@ -16,6 +16,7 @@ from factory.runner import Link, check, check_cold
 from factory.service import Protocol
 from factory.spec import INPUTS, OUTPUTS
 from hardware.logic import GateNetwork, unpopulated
+from hardware.spice.window import NOMINAL, thresholds
 
 
 @lru_cache
@@ -314,25 +315,45 @@ def check_bridges(board, isolated):
 
 
 def check_guard():
-    """Apply idealized meter readings to the same Guard A form as a technician."""
+    """Apply idealized meter readings to the same Guard B form as a technician."""
     board = copper.Artwork(guard=True)
     check_leads(board)
     expected = inspection.manifest(board)
     with Path("build/guard/inspection.csv").open(newline="") as file:
         template = list(csv.DictReader(file))
-    assert len(template) == len(expected) == 48
+    assert len(template) == len(expected) == 85
     faults = list(product(("U1", "U2"), ("1", "2"), ("open", "short")))
+    faults += [("Q2", "", mode) for mode in ("open", "short")]
+    trips = dict(zip(("negative", "positive"), thresholds(NOMINAL, 3.3, 0, 0)))
     for fault in [None, *faults]:
         rows = []
         for item in template:
             row = dict(item, Serial="SIM", Visual="OK", Observed=item["Expected"])
-            if item["Unit"] == "mV":
+            if item["Reference"].startswith("led/"):
+                gated = item["Reference"].split("/")[1] == "zero"
+                if fault and fault[0] == "Q2":
+                    gated = fault[2] == "short"
+                row["Measured"] = "2050" if gated else "0"
+            elif item["Reference"].startswith("trip/"):
+                row["Measured"] = str(1000 * trips[item["Reference"].split("/")[1]])
+            elif item["Unit"] == "ms":
+                row["Measured"] = "210"
+            elif item["Unit"] == "mV":
                 state, a, b = item["Reference"].split("/")
-                switches = {"U1": state in ("00", "01"), "U2": state in ("01", "11")}
-                if fault and fault[1] == a[-1]:
+                switches = {"U1": state in ("00", "01"), "U2": state == "01"}
+                direct = a.startswith("U")
+                channel = ("1" if a[-1] == "8" else "2") if direct else a[-1]
+                if fault and fault[0] == "Q2":
+                    if fault[2] == "open":
+                        switches = {"U1": False, "U2": False}
+                    elif state == "11":
+                        switches["U2"] = True
+                elif fault and fault[1] == channel:
                     switches[fault[0]] = fault[2] == "short"
                 path = a[:2] != b[:2] and a[-1] == b[-1] and all(switches.values())
-                resistance = 15 + 2 * 0.83 if path else 1e7
+                if direct:
+                    path = switches[a[:2]]
+                resistance = (0.83 if direct else 15 + 2 * 0.83) if path else 1e7
                 row["Measured"] = str(1000 * resistance / (1000 + resistance))
             elif item["Unit"]:
                 row["Measured"] = str((float(row["Min"]) + float(row["Max"])) / 2)
@@ -340,7 +361,9 @@ def check_guard():
         errors, defects = inspection.validate(expected, rows, "SIM")
         if errors or bool(defects) != bool(fault):
             raise RuntimeError((fault, errors, defects))
-    print(f"SIMULATION: Guard A detected {len(faults)} single open or shorted switches")
+    print(
+        f"SIMULATION: Guard B detected {len(faults)} single open or shorted switches including Q2"
+    )
 
 
 if __name__ == "__main__":

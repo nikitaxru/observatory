@@ -270,7 +270,25 @@ def selector():
         expect_fault(lambda: wait(board, lambda s: s["mode"] == "travel", False), "probe_coupling")
         last = port.samples[-1]
         assert last["selected"] and not last["armed"] and last["driveMs"] == 0
-    return dict(attached_inhibited=True, aux=interlock("aux_drop"), index=interlock("index_drop"))
+    # A late J8 return must not be treated as an already confirmed endpoint.
+    with pico(position=1, guardMs=590) as port:
+        board = Board(port)
+        wait(board, lambda s: s["mode"] == "verify", False)
+        assert not secured(board.exchange(False))
+        wait(board, secured, False)
+        assert port.samples[-1]["position"] == 0
+    with pico(position=1, guardMs=5000) as port:
+        board = Board(port)
+        wait(board, lambda s: s["mode"] == "verify", False)
+        expect_fault(lambda: wait(board, secured, False), "endpoint_unconfirmed")
+        assert not any(port.samples[-1]["outputs"])
+    return dict(
+        attached_inhibited=True,
+        delayed_ms=590,
+        missing_inhibited=True,
+        aux=interlock("aux_drop"),
+        index=interlock("index_drop"),
+    )
 
 
 def wheel_slip():

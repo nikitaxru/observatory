@@ -8,7 +8,9 @@ from pathlib import Path
 
 from factory.spec import RISE_US
 
-# Unloaded jig and enabled Guard A. Two 15 ohm resistors with 1% tolerance,
+from .window import BIAS
+
+# Unloaded jig and enabled Guard B. Two 15 ohm resistors with 1% tolerance,
 # and four PhotoMOS channels with up to 2.5 ohms per channel in series.
 LOADS = {"short": [0.1], "locked": [196, 220, 250], "unlocked": [19000, 21000], "away": [1e9]}
 EXTRA_OHMS = (0, 29.7, 40.3)
@@ -21,14 +23,22 @@ def simulate():
         for rl, extra, ru, rd, leak in itertools.product(
             loads, EXTRA_OHMS, [9900, 10100], [3861, 3939], [-1e-6, 1e-6]
         ):
-            jobs.append((name, rl + extra, ru, rd, leak))
-    circuit = ["DDW probe corners", "Vs v 0 3.3"]
-    for i, (_, rl, ru, rd, leak) in enumerate(jobs):
+            jobs.append((name, rl, extra, ru, rd, leak))
+    circuit = ["DDW probe corners", "Vs v 0 3.3", ".subckt monitor v a b", *BIAS, ".ends"]
+    for i, (_, rl, extra, ru, rd, leak) in enumerate(jobs):
+        if extra:
+            circuit += [
+                f"Rin{i} a{i} p{i} {extra / 2}",
+                f"Rout{i} n{i} 0 {extra / 2}",
+                f"Xmon{i} v p{i} n{i} monitor",
+                f"Rl{i} p{i} n{i} {rl}",
+            ]
+        else:
+            circuit.append(f"Rl{i} a{i} 0 {rl}")
         circuit.extend(
             [
                 f"Ru{i} v a{i} {ru}",
                 f"Rd{i} a{i} 0 {rd}",
-                f"Rl{i} a{i} 0 {rl}",
                 f"Rs{i} a{i} b{i} 4700",
                 f"I{i} b{i} 0 {leak}",
                 f"C{i} b{i} 0 100n",

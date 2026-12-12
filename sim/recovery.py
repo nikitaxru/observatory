@@ -27,6 +27,9 @@ class RestartPlant(Plant):
         self.max_search = 0
 
     def reset(self, reason=1):
+        # Only a released selector restarts the physical timer. A watchdog
+        # resets the controller clock even when the guard stayed powered.
+        self.guard_start = 0 if self.c.relay else self.guard_start - self.c.now
         self.memory[REASON] = reason
         self.ticket = Ticket(self.memory)
         self.c = Core(SEARCH, self.ticket.take(SEARCH["ticks"], reason == 1), reason == 1)
