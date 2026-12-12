@@ -20,6 +20,8 @@ help:
 	    'boards    Check and export bare PCB archives, STEP, GLB and renders' \
 	    'viewer    Embed the exported models into an offline 3D viewer' \
 	    'kit       Export both boards, viewer, breadboard and complete prototype kit' \
+	    'retrofit     Check DDW-F0 schematic, exercise interlocks and export PDF' \
+	    'retrofit-fit Render the DDW-F0 mechanical mock-up after cabinet-setup' \
 	    'cabinet-setup  Install the isolated CAD tools and fetch the Pololu STEP' \
 	    'cabinet   Build the enclosure, wiring and guide after boards and cabinet-setup' \
 	    'conform   Run external ConformU on local simulators only' \
@@ -124,3 +126,19 @@ demo:
 
 conform:
 	$(PY) -m sim.conform
+
+.PHONY: retrofit retrofit-fit
+KICAD_CLI ?= kicad-cli
+F0 := build/retrofit
+FIT := $(F0)/assembly/DDW-F0
+retrofit:
+	@mkdir -p $(F0)
+	"$(KICAD_CLI)" sch erc --exit-code-violations -o $(F0)/erc.txt hardware/retrofit/retrofit.kicad_sch
+	"$(KICAD_CLI)" sch export netlist --format kicadxml -o $(F0)/retrofit.xml hardware/retrofit/retrofit.kicad_sch
+	$(PY) -m hardware.retrofit.check $(F0)/retrofit.xml
+	"$(KICAD_CLI)" sch export pdf --exclude-pdf-property-popups -o $(F0)/retrofit.pdf hardware/retrofit/retrofit.kicad_sch
+
+retrofit-fit:
+	build/cadenv/bin/python -m hardware.retrofit.assembly
+	"$(KICAD_CLI)" pcb render --quality basic --background opaque --width 1900 --height 1600 --zoom 0.89 --rotate "-12,0,-6" -o $(FIT).png $(FIT).kicad_pcb
+	"$(KICAD_CLI)" pcb export step --force --include-silkscreen -o $(FIT).step $(FIT).kicad_pcb
