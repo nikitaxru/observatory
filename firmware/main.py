@@ -1,0 +1,143 @@
+"""Raspberry Pi Pico, MicroPython RP2. See docs/commissioning.md before connecting any actuator."""
+
+import json
+import select
+import sys
+import time
+
+import micropython
+from control import Core
+from machine import ADC, PWM, WDT, Pin, disable_irq, enable_irq
+from sensors import Quadrature
+from wire import Receiver, frame
+
+arm = Pin(19, Pin.OUT, value=0)
+select_k = Pin(18, Pin.OUT, value=0)
+direction = Pin(17, Pin.OUT, value=0)
+pwm = PWM(Pin(16), freq=20000, duty_u16=0)
+
+ticket = None
+
+
+def run():
+    global ticket
+    from sitecfg import config
+
+    if config.get("bench_verified") is not True:
+        raise ValueError("uncommissioned")
+    hint, watchdog = None, False
+    key = None
+    if config.get("recovery_verified") is True:
+        import machine
+        from restart import Ticket
+
+        if "RP2040" not in getattr(sys.implementation, "_machine", ""):
+            raise ValueError("RP2040 watchdog registers required")
+        ticket = Ticket(machine.mem32)
+        watchdog = machine.reset_cause() == machine.WDT_RESET
+        hint = ticket.take(config["ticks"], watchdog)
+        key = Pin(11, Pin.IN)
+    c = Core(config, hint, watchdog)
+    mark = Pin(12, Pin.IN, None) if c.marks else None
+    micropython.alloc_emergency_exception_buf(128)
+    a, b = Pin(0, Pin.IN), Pin(1, Pin.IN)
+    enc = Quadrature((a() << 1) | b())
+
+    def edge(_):
+        enc.edge((a() << 1) | b())
+
+    for pin in (a, b):
+        pin.irq(edge, trigger=Pin.IRQ_FALLING | Pin.IRQ_RISING, hard=True)
+    interlock_lost = False
+    invalidate = ticket.clear if ticket is not None else None
+
+    def inhibit(_):
+        nonlocal interlock_lost
+        arm(0)
+        interlock_lost = True
+        if invalidate is not None:
+            invalidate()
+
+    names = ("index", "opened", "closed", "dry", "mains", "safe", "az_ok", "sh_ok", "proof")
+    pins = [Pin(i, Pin.IN) for i in range(2, 11)]
+    # Catch short SAFE and driver fault pulses even without watchdog recovery.
+    for pin in (pins[5], pins[6], pins[7], key):
+        if pin is not None:
+            pin.irq(inhibit, trigger=Pin.IRQ_FALLING, hard=True)
+    az, sh, probe = [ADC(Pin(i)) for i in (26, 27, 28)]
+    poll = select.poll()
+    poll.register(sys.stdin, select.POLLIN)
+    rx = Receiver()
+    partial = ""
+    now = time.ticks_ms()
+    wdt = WDT(timeout=1000)
+    while True:
+        weather, cmd = None, ""
+        for _ in range(72):
+            if not poll.poll(0):
+                break
+            ch = sys.stdin.read(1)
+            if ch == "\n":
+                try:
+                    cmd, weather = rx.read(partial.encode())
+                except (ValueError, UnicodeError):
+                    pass
+                partial = ""
+                break
+            if len(partial) < 72:
+                partial += ch
+        sample = {n: p() for n, p in zip(names, pins)}
+        if key is not None:
+            sample["key"] = key()
+        if mark is not None:
+            sample["mark"] = not mark()
+        sample["ticks"], sample["bad_encoder"] = enc.count, enc.error
+        sample["az_mv"] = max(az.read_u16() for _ in range(8)) * 3300 // 65535
+        sample["sh_mv"] = max(sh.read_u16() for _ in range(8)) * 3300 // 65535
+        sample["probe_mv"] = sum(probe.read_u16() for _ in range(8)) * 3300 // 524280
+        t = time.ticks_ms()
+        if interlock_lost and not c.error:
+            c.fail("interlock_edge")
+        c.step(time.ticks_diff(t, now), sample, cmd, weather)
+        now = t
+        if not c.duty:
+            arm(0)
+            pwm.duty_u16(0)
+        if ticket is not None:
+            ticket.save(c)
+        direction(int(c.direction > 0))
+        if c.duty:
+            pwm.duty_u16(c.duty * 65535 // 100)
+        # Never overwrite an already handled trip with a stale drive request.
+        previous = disable_irq()
+        try:
+            if not interlock_lost:
+                select_k(int(c.relay))
+                if c.duty:
+                    arm(1)
+        finally:
+            enable_irq(previous)
+        if interlock_lost:
+            arm(0)
+            pwm.duty_u16(0)
+            select_k(0)
+            if not c.error:
+                c.fail("interlock_edge")
+            if invalidate is not None:
+                invalidate()
+        if weather is not None:
+            packet = c.snapshot()
+            packet.update(seq=rx.last, session=rx.session, inputs=sample)
+            sys.stdout.write(frame(json.dumps(packet)).decode())
+        wdt.feed()
+        time.sleep_ms(10)
+
+
+try:
+    run()
+finally:
+    arm(0)
+    pwm.duty_u16(0)
+    select_k(0)
+    if ticket is not None:
+        ticket.clear()

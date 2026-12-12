@@ -1,0 +1,106 @@
+"""Synthetic station with the same telemetry format as the live MQTT subscriber."""
+
+import json
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+from firmware.control import Core
+from host.config import validate
+from host.weather import Weather
+from sim.demo import SITE, Lab
+from sim.simulator import SIM
+
+
+class Integrated(unittest.TestCase):
+    def test_site_rejects_unset(self):
+        site = json.loads(Path("examples/site.example.json").read_text())
+        with self.assertRaises(ValueError):
+            validate(site)
+        site["commissioned"] = True
+        with self.assertRaises(ValueError):
+            validate(site)
+        validate(dict(site, **dict(SITE, simulate=False)))
+
+    def test_calibration_bounds(self):
+        for name, v in [
+            ("tol", 0.0001),
+            ("stall_ms", 60000),
+            ("brake_ms", 0),
+            ("dry_ms", 0),
+            ("ticks", 0),
+        ]:
+            with self.assertRaises(ValueError):
+                Core(dict(SIM, **{name: v}))
+
+    def test_rain_then_clear_between_beats(self):
+        lab = Lab()
+        w = Weather(SITE, lab.seconds, lab.utc)
+
+        def send(rain=0):
+            w.receive(
+                json.dumps(
+                    dict(
+                        utc=lab.utc().isoformat(),
+                        rain_mm_h=rain,
+                        humidity_pct=65,
+                        gust_m_s=2,
+                        cloud_pct=10,
+                    )
+                )
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            s = lab.session(tmp)
+            s.safety = None
+            s.weather = w
+            old = lab.wait
+
+            def next_sample():
+                old()
+                if s.exposing:
+                    send(0.2)
+                    lab.plant.advance(20, None)
+                send()
+
+            lab.wait = next_sample
+            with self.assertRaisesRegex(RuntimeError, "weather"):
+                s.observe(json.loads(Path("examples/plan.json").read_text()))
+            self.assertTrue(lab.plant.c.home)
+            self.assertEqual(lab.plant.c.shutter, "closed")
+            self.assertTrue(lab.values["atpark"])
+            self.assertFalse(s.written)
+            self.assertIn("abortexposure", lab.commands)
+
+    def test_slow_readout_keeps_lease(self):
+        lab = Lab()
+        wait = lab.wait
+        get = lab.get
+        release = threading.Event()
+        started = threading.Event()
+        elapsed = [0]
+
+        def delayed(name, **params):
+            if name == "imagearray":
+                started.set()
+                if not release.wait(5):
+                    raise TimeoutError("blocked heartbeat")
+            return get(name, **params)
+
+        def wait_long():
+            wait()
+            if started.is_set() and not release.is_set():
+                elapsed[0] += 0.18
+                if elapsed[0] > 4:
+                    release.set()
+
+        lab.get = delayed
+        lab.wait = wait_long
+        with tempfile.TemporaryDirectory() as tmp:
+            s = lab.session(tmp)
+            frames = s.observe([dict(name="M1", ra=5.57556, dec=22.01, frames=1, seconds=1)])
+            self.assertGreater(elapsed[0], 4)
+            self.assertEqual(len(frames), 1)
+            self.assertEqual(lab.plant.c.shutter, "closed")
+            self.assertFalse(lab.plant.c.error)

@@ -1,0 +1,16 @@
+{
+  "commissioned": false,
+  "lat": null, "lon": null, "height": null,
+  "radius": null, "offset": [null,null,null],
+  "alt_min": 20, "alt_max": 80, "sun_max": -12,
+  "point_tol": 0.5, "slit_tol": null, "track_start": null, "lead_s": 20,
+  "max_session_s": 43200, "wait_s": 18000, "slew_timeout": 180, "shutdown_s": 600,
+  "client_timeout": 30, "port": 11113,
+  "wind_max": null, "humidity_max": null, "cloud_max": null, "age_max": 30,
+  "ring": null,
+  "verify_exposure_time": true,
+  "usb": "/dev/serial/by-id/SET_ME",
+  "telescope": "http://127.0.0.1:11111/api/v1/telescope/0",
+  "camera": "http://127.0.0.1:11111/api/v1/camera/0",
+  "mqtt": {"host":"weather.invalid","port":8883,"tls":true,"topic":"station/weather","user":"observer"}
+}

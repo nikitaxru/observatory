@@ -1,0 +1,119 @@
+"""Check an isolated copy of the editable KiCad sources. No source regeneration."""
+
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from check_netlist import check
+
+OUT = Path("build").resolve()
+PROJECT = Path("hardware/station")
+
+
+def kicad_check():
+    cli = os.environ.get("KICAD_CLI") or shutil.which("kicad-cli")
+    if not cli:
+        raise SystemExit("Set KICAD_CLI to the KiCad 10 executable or add kicad-cli to PATH.")
+    OUT.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=OUT) as work:
+        folder = Path(work)
+        cad = shutil.copytree(
+            PROJECT,
+            folder / "station",
+            ignore=shutil.ignore_patterns("*.kicad_prl", "*-backups", "~*", "_autosave-*"),
+        )
+        config = folder / "config"
+        config.mkdir()
+        env = dict(os.environ, KICAD_CONFIG_HOME=str(config))
+
+        def kc(*args):
+            subprocess.run([cli, *args], cwd=cad, env=env, check=True)
+
+        kc("version")
+        kc("sch", "erc", "--exit-code-violations", "-o", OUT / "erc.txt", "station.kicad_sch")
+        kc(
+            "pcb",
+            "drc",
+            "--schematic-parity",
+            "--refill-zones",
+            "--save-board",
+            "--exit-code-violations",
+            "-o",
+            OUT / "drc.txt",
+            "station.kicad_pcb",
+        )
+        kc(
+            "sch",
+            "export",
+            "netlist",
+            "--format",
+            "kicadxml",
+            "-o",
+            folder / "station.xml",
+            "station.kicad_sch",
+        )
+        check(folder / "station.xml", OUT / "bom.csv")
+        kc(
+            "sch",
+            "export",
+            "pdf",
+            "--exclude-pdf-property-popups",
+            "--exclude-pdf-metadata",
+            "-o",
+            OUT / "schematic.pdf",
+            "station.kicad_sch",
+        )
+        kc(
+            "pcb",
+            "export",
+            "pdf",
+            "--mode-single",
+            "--scale",
+            "0",
+            "--layers",
+            "F.Cu,F.Silkscreen,Edge.Cuts",
+            "-o",
+            OUT / "layout.pdf",
+            "station.kicad_pcb",
+        )
+
+
+def check_trace(name, windows):
+    """Reject a missing measurement, a failed SPICE invocation or a threshold violation."""
+    with (OUT / f"{name}.txt").open("w") as log:
+        subprocess.run(
+            ["ngspice", "-b", f"hardware/spice/{name}.cir"],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            check=True,
+        )
+    text = (OUT / f"{name}.txt").read_text()
+    values = dict(re.findall(r"^(\w+)\s+=\s+([-+0-9.e]+)", text, re.M))
+    for key, (lo, hi) in windows.items():
+        if key not in values or not lo < float(values[key]) < hi:
+            raise ValueError(f"{name}.{key}: {values.get(key)} outside ({lo}, {hi})")
+    print(name, {key: values[key] for key in windows})
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Assertions required for the verification suite")
+    kicad_check()
+    check_trace(
+        "settle",
+        {
+            "away": (0.89, 0.98),
+            "unlatched": (0.76, 0.865),
+            "latched": (0.039, 0.100),
+            "released": (0.76, 0.865),
+            "offdock": (0.89, 0.98),
+            "fall": (0, 0.005),
+            "recover": (0, 0.005),
+        },
+    )
+    check_trace(
+        "hall", {"released": (2, 3.31), "asserted": (0, 0.8), "down": (0, 0.001), "up": (0, 0.001)}
+    )

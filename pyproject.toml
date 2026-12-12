@@ -1,0 +1,34 @@
+[project]
+name = "ddw-observatory"
+version = "0.2.2"
+description = "DDW dome controller and observing scheduler for Meade LX90 AudioStar"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "astropy>=7.1,<9",
+    "numpy>=2,<3",
+    "paho-mqtt>=2.1,<3",
+    "pyserial==3.5",
+]
+
+[project.optional-dependencies]
+vision = ["opencv-python-headless>=4.10,<5"]
+
+[dependency-groups]
+dev = [
+    "mpy-cross==1.29.0.post2",
+    "ruff==0.17.7",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["build", ".local", "firmware/sitecfg.py"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["host", "sim", "firmware", "tests"]

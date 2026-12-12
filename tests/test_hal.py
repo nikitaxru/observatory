@@ -1,0 +1,152 @@
+"""Execute the deployed MicroPython entry point with virtual pins and USB."""
+
+import io
+import json
+import runpy
+import sys
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from firmware import control, sensors, wire
+from sim.pico import EndOfBench
+from sim.simulator import SIM, Plant
+
+
+class HAL(unittest.TestCase):
+    def test_pico_entrypoint(self):
+        self.run_entry()
+
+    def test_trip_between_samples_without_recovery(self):
+        for pin in (7, 8, 9):
+            for phase in ("between", "write"):
+                with self.subTest(pin=pin, phase=phase):
+                    self.run_entry(pin, phase)
+
+    def run_entry(self, trip=None, phase=None):
+        p = Plant()
+        # Isolate electrical I/O and the 10 ms loop. The firmware itself owns its state.
+        states = {0: 0, 1: 0, 2: 1, 3: 0, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 0}
+        elapsed = 0
+        duty = 0
+        wdt = []
+        source = io.StringIO()
+        sink = io.StringIO()
+        commands = []
+        irq = {}
+        tripped = False
+
+        def short_break():
+            nonlocal tripped
+            states[trip] = 0
+            irq[trip](None)
+            states[trip] = 1
+            tripped = True
+            self.assertEqual(states[19], 0)
+
+        class Pin:
+            IN = 0
+            OUT = 1
+            IRQ_FALLING = 2
+            IRQ_RISING = 1
+
+            def __init__(self, n, *args, value=None):
+                self.n = n
+                if value is not None:
+                    states[n] = value
+
+            def __call__(self, value=None):
+                if value is not None:
+                    if self.n == 19 and value and tripped:
+                        raise AssertionError("ARM rose after IRQ")
+                    states[self.n] = value
+                return states[self.n]
+
+            def irq(self, callback, **kwargs):
+                assert kwargs["hard"]
+                irq[self.n] = callback
+
+        class ADC:
+            def __init__(self, pin):
+                self.pin = pin
+
+            def read_u16(self):
+                mv = {
+                    26: 0,
+                    27: 0 if not duty else 50 if (states[3] if states[17] else states[4]) else 110,
+                    28: 930 if states[18] else 65,
+                }[self.pin.n]
+                return round(mv * 65535 / 3300)
+
+        class PWM:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def duty_u16(self, d):
+                nonlocal duty
+                duty = d
+                if d and phase == "write" and not tripped and elapsed >= 3100:
+                    short_break()
+
+        def advance(ms):
+            nonlocal elapsed, source
+            elapsed += ms
+            states[10] = states[18]
+            if duty:
+                self.assertTrue(states[19] and states[18] and states[2])
+                p.position = max(0, min(1, p.position + (0.0025 if states[17] else -0.0025)))
+                states[3] = int(p.position >= 1)
+                states[4] = int(p.position <= 0)
+                if phase == "between" and not tripped and elapsed >= 3100:
+                    short_break()
+            if elapsed % 200 == 0 and elapsed <= 8000:
+                seq = elapsed // 200 - 1
+                msg = "OPEN" if elapsed == 2200 else ""
+                commands.append(msg)
+                source = io.StringIO(wire.frame(f"deadbeef,{seq},{int(seq > 0)},{msg}").decode())
+            if elapsed >= 17000:
+                raise EndOfBench()
+
+        clock = SimpleNamespace(
+            ticks_ms=lambda: elapsed, ticks_diff=lambda a, b: a - b, sleep_ms=advance
+        )
+        poll = SimpleNamespace(
+            register=lambda *args: None, poll=lambda ms: source.tell() < len(source.getvalue())
+        )
+        modules = dict(
+            machine=SimpleNamespace(
+                disable_irq=lambda: 1,
+                enable_irq=lambda previous: self.assertEqual(previous, 1),
+                Pin=Pin,
+                ADC=ADC,
+                PWM=PWM,
+                WDT=lambda **k: SimpleNamespace(feed=lambda: wdt.append(elapsed)),
+            ),
+            micropython=SimpleNamespace(alloc_emergency_exception_buf=lambda _: None),
+            control=control,
+            sensors=sensors,
+            wire=wire,
+            sitecfg=SimpleNamespace(config=dict(SIM, bench_verified=True)),
+            select=SimpleNamespace(poll=lambda: poll, POLLIN=1),
+            time=clock,
+        )
+        stdin = SimpleNamespace(read=lambda n: source.read(n))
+        with (
+            patch.dict(sys.modules, modules),
+            patch.object(sys, "stdin", stdin),
+            patch.object(sys, "stdout", sink),
+        ):
+            with self.assertRaises(EndOfBench):
+                runpy.run_path("firmware/main.py")
+        packets = [json.loads(wire.decode(line.encode())) for line in sink.getvalue().splitlines()]
+        self.assertEqual(len(packets), len(commands))
+        self.assertGreater(len(wdt), 1600)
+        if trip:
+            self.assertTrue(tripped)
+            self.assertEqual(packets[-1]["fault"], "interlock_edge")
+            self.assertFalse(packets[-1]["shutter_confirmed"])
+            self.assertTrue(0 < p.position < 1)
+        else:
+            self.assertEqual(packets[-1]["shutter"], "open")
+            self.assertEqual(p.position, 0)
+        self.assertFalse(states[19] or states[18] or duty)

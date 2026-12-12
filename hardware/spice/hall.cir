@@ -1,0 +1,17 @@
+Station Rev C: J10 open-drain Hall, illustrative 2nF cable and 50 ohm sink
+Vlogic v 0 3.3
+R34 v wire 4.7k
+R35 wire gp12 1k
+C16 gp12 0 10n
+Cwire wire 0 2n
+Ileak1 wire 0 1u
+Ileak2 gp12 0 1u
+Vfield magnet 0 pulse(0 3 1m 1u 1u 1m 5m)
+S1 wire 0 magnet 0 hall
+.model hall sw(ron=50 roff=1G vt=1.5 vh=0.1)
+.tran 0.2u 4m
+.meas tran released find v(gp12) at=3.8m
+.meas tran asserted find v(gp12) at=1.8m
+.meas tran down trig v(magnet) val=1.5 rise=1 targ v(gp12) val=0.8 fall=1
+.meas tran up trig v(magnet) val=1.5 fall=1 targ v(gp12) val=2 rise=1
+.end

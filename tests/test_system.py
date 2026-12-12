@@ -1,0 +1,202 @@
+import json
+import tempfile
+import threading
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from astropy.io import fits
+
+from host.api import Dome, server
+from host.links import Alpaca, safe_weather
+from host.sky import slit
+from host.tracking import Tracker
+from host.weather import Weather
+from sim.demo import SITE, Lab
+
+
+class Forecast(unittest.TestCase):
+    def setUp(self):
+        self.start = datetime.now(timezone.utc)
+        self.now = self.start
+        self.ts = 0
+        self.w = Weather(SITE, lambda: self.ts, lambda: self.now)
+
+    def publish(self, retained=False, **updates):
+        obj = dict(
+            utc=self.start.isoformat(), rain_mm_h=0, humidity_pct=60, cloud_pct=10, gust_m_s=3
+        )
+        self.w.receive(json.dumps(dict(obj, **updates)), retained)
+
+    def test_duplicate_does_not_extend(self):
+        self.publish()
+        self.assertTrue(self.w.ok())
+        self.ts = 46
+        self.publish()
+        self.assertFalse(self.w.ok())
+
+    def test_bad_readings(self):
+        for vals in [
+            dict(retained=True),
+            dict(gust_m_s=9),
+            dict(cloud_pct=55),
+            dict(rain_mm_h=0.1),
+            dict(humidity_pct=90),
+            dict(gust_m_s=-1),
+            dict(cloud_pct=float("nan")),
+            dict(rain_mm_h=False),
+            dict(utc="invalid"),
+            dict(utc=(self.start + timedelta(seconds=3)).isoformat()),
+        ]:
+            self.setUp()
+            self.publish(**vals)
+            self.assertFalse(self.w.ok(), vals)
+
+    def test_out_of_order(self):
+        self.publish()
+        self.publish(utc=(self.start - timedelta(seconds=1)).isoformat())
+        self.assertFalse(self.w.ok())
+
+    def test_malformed(self):
+        self.publish()
+        self.w.receive(b"{}")
+        self.assertFalse(self.w.ok())
+
+    def test_no_reopening_after_reconnect(self):
+        self.publish()
+        self.w.reset("disconnect")
+        self.publish(retained=True)
+        self.assertFalse(self.w.ok())
+
+
+class System(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.lab = Lab()
+        self.s = self.lab.session(self.temp.name)
+        self.plan = json.loads(Path("examples/plan.json").read_text())
+
+    def test_whole_night(self):
+        files = self.s.observe(self.plan)
+        self.assertEqual(len(files), 3)
+        with fits.open(files[0], checksum=True) as hdus:
+            self.assertEqual(hdus[0].verify_checksum(), 1)
+            self.assertTrue(hdus[0].header["SIMULATE"])
+            self.assertEqual(hdus[0].data.tolist(), [[12, 23, 16], [15, 20, 71]])
+        self.assertTrue(self.lab.values["atpark"])
+        self.assertTrue(self.lab.plant.c.home)
+        self.assertEqual(self.lab.plant.c.shutter, "closed")
+
+    def test_shutdown_rejects_false_closed_and_still_parks(self):
+        plant = self.lab.plant
+        plant.advance(2000)
+        plant.action("OPEN")
+        self.lab.values["atpark"] = False
+        self.s.cfg = dict(SITE, shutdown_s=12)
+        wait = self.lab.wait
+
+        def false_contact():
+            wait()
+            if 0.1 < plant.position < 0.4:
+                plant.override["closed"] = True
+
+        self.lab.wait = false_contact
+        with self.assertRaisesRegex(RuntimeError, "closure=False, park=True.*endpoint_under_load"):
+            self.s.shutdown()
+        self.assertTrue(0.1 < plant.position < 0.4)
+        self.assertFalse(self.s.shutdown_ok or plant.c.duty or plant.c.relay)
+        event = json.loads(self.s.logfile.read_text().splitlines()[-1])
+        self.assertFalse(event["closed"])
+        self.assertTrue(event["parked"])
+
+    def test_rain_during_exposure(self):
+        wait = self.lab.wait
+
+        def rain():
+            wait()
+            if self.s.exposing:
+                self.lab.values["rainrate"] = 0.1
+
+        self.lab.wait = rain
+        with self.assertRaisesRegex(RuntimeError, "weather"):
+            self.s.observe(self.plan)
+        self.assertIn("abortexposure", self.lab.commands)
+        self.assertTrue(self.lab.values["atpark"])
+        self.assertEqual(self.lab.plant.c.shutter, "closed")
+        self.assertEqual(self.s.written, [])
+
+    def test_site_mismatch(self):
+        self.lab.values["sitelatitude"] = -10
+        with self.assertRaisesRegex(ValueError, "site mismatch"):
+            self.s.observe(self.plan)
+        self.assertFalse(self.lab.commands)
+
+    def test_unobservable(self):
+        self.plan[0]["dec"] = -80
+        self.assertEqual(self.s.observe(self.plan[:1]), [])
+        self.assertNotIn("startexposure", self.lab.commands)
+
+    def test_bad_weather(self):
+        for name, value in [
+            ("timesincelastupdate", 46),
+            ("timesincelastupdate", -1),
+            ("issafe", False),
+            ("windgust", 15),
+            ("humidity", 88),
+            ("rainrate", 1),
+        ]:
+            self.lab.values[name] = value
+            self.assertFalse(safe_weather(self.lab, self.lab, SITE))
+            self.lab.values[name] = Lab().values[name]
+
+    def test_slit(self):
+        c = dict(SITE, offset=[0, 0, 0])
+        for a in [0, 15, 90, 270, 359.9]:
+            self.assertAlmostEqual(slit(a, 52, c), a, places=8)
+        with self.assertRaises(ValueError):
+            slit(0, 90, c)
+        with self.assertRaises(ValueError):
+            slit(30, 45, dict(SITE, radius=0.1))
+        self.assertGreater(slit(0, 0, dict(SITE, offset=[0.5, 0, 0])), 10)
+
+    def test_continuous_exposure_tracking(self):
+        t = Tracker(dict(SITE, offset=[0, 0, 0]))
+        status = dict(az=359, busy=False)
+        self.assertIsNone(t.update(10, 359.9, 33, status, True))
+        self.assertTrue(t.update(11, 0.3, 33, status, True).startswith("AZ "))
+        with self.assertRaisesRegex(RuntimeError, "slit lost"):
+            t.update(12, 5, 33, status, True)
+
+    def test_http(self):
+        self.s.cfg = dict(SITE, client_timeout=30)
+        dome = Dome(self.s)
+        with server(dome, 0) as http:
+            worker = threading.Thread(target=http.serve_forever, daemon=True)
+            worker.start()
+            try:
+                client = Alpaca(f"http://127.0.0.1:{http.server_port}/api/v1/dome/0")
+                self.assertEqual(client.get("name"), "DDW Station C")
+                client.put("connected", Connected="true")
+                for _ in range(15):
+                    self.lab.wait()
+                    dome.refresh()
+                self.assertTrue(client.get("athome"))
+                self.assertEqual(client.get("shutterstatus"), 1)
+                with self.assertRaises(OSError):
+                    client.put("slewtoazimuth", Azimuth=400)
+                client.put("openshutter")
+                for _ in range(35):
+                    self.lab.wait()
+                    dome.refresh()
+                self.assertEqual(client.get("shutterstatus"), 0)
+                client.put("slewtoazimuth", Azimuth=35)
+                self.assertTrue(client.get("slewing"))
+                client.put("closeshutter")
+                for _ in range(60):
+                    self.lab.wait()
+                    dome.refresh()
+                self.assertEqual(client.get("shutterstatus"), 1)
+            finally:
+                http.shutdown()
+                worker.join()

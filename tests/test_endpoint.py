@@ -1,0 +1,111 @@
+"""Test terminal proof against electrical failures independently of the mechanics."""
+
+import unittest
+from types import SimpleNamespace
+
+from firmware.control import Core
+from host.api import Dome
+from host.links import secured
+from sim.simulator import SIM, Plant
+
+
+def moving(closing):
+    plant = Plant()
+    plant.advance(2000)
+    if closing:
+        plant.action("OPEN")
+    plant.tick("CLOSE" if closing else "OPEN")
+    plant.advance(3000)
+    assert plant.c.motion > SIM["min_travel"] and 0 < plant.position < 1
+    return plant
+
+
+class EndpointProof(unittest.TestCase):
+    def test_false_terminal_while_drawing_current(self):
+        for closing in (False, True):
+            for command in ("", "CLOSE", "STOP"):
+                p = moving(closing)
+                p.override["closed" if closing else "opened"] = True
+                before = p.position
+                s = p.tick(command)
+                self.assertEqual(s["fault"], "endpoint_under_load")
+                self.assertFalse(p.c.relay or p.c.duty or s["shutter_confirmed"])
+                self.assertEqual(p.advance(3000)["shutter"], "unknown")
+                self.assertFalse(secured(s))
+                self.assertEqual(before, p.position)
+
+    def test_stop_cannot_make_disconnected_cs_look_like_eot(self):
+        for mv in (0, SIM["sh_idle_min_mv"] - 1, SIM["sh_idle_max_mv"] + 1, SIM["load_mv"] - 1):
+            p = moving(True)
+            p.override.update(sh_mv=mv, closed=True)
+            self.assertEqual(p.tick()["fault"], "endpoint_current_invalid")
+            self.assertFalse(p.c.relay or p.c.duty)
+
+    def test_limit_that_chatters_after_release_is_not_a_proof(self):
+        p = moving(True)
+        while p.c.mode == "travel":
+            p.tick()
+        self.assertEqual(p.c.mode, "brake")
+        for i in range(80):
+            p.override["closed"] = i % 5 != 0
+            s = p.tick()
+            self.assertNotEqual(s["shutter"], "closed")
+            self.assertFalse(secured(s))
+        self.assertEqual(s["fault"], "endpoint_unconfirmed")
+
+    def test_too_early_even_with_plausible_idle_current(self):
+        p = Plant()
+        p.advance(2000)
+        p.action("OPEN")
+        p.tick("CLOSE")
+        p.advance(850)
+        p.override.update(closed=True, sh_mv=50)
+        self.assertEqual(p.advance(1500)["fault"], "early_limit")
+
+    def test_power_up_pulse_does_not_authorize_opening(self):
+        p = Plant()
+        p.position = 0.62
+        p.advance(480)
+        p.override["closed"] = True
+        s = p.tick("OPEN")
+        self.assertFalse(s["shutter_confirmed"] or s["permit"] or p.c.duty)
+        self.assertEqual(s["mode"], "boot")
+        p.override.clear()
+        self.assertTrue(secured(p.advance(7000)))
+        self.assertEqual(p.position, 0)
+
+    def test_drop_any_dock_proof(self):
+        for loss in (dict(index=False), dict(closed=False), dict(probe_mv=930)):
+            p = Plant()
+            self.assertTrue(secured(p.advance(2000)))
+            p.override.update(loss)
+            s = p.tick()
+            self.assertTrue(s["fault"])
+            self.assertFalse(s["shutter_confirmed"] or s["permit"] or secured(s))
+            self.assertEqual(s["shutter"], "unknown")
+
+    def test_active_current_window_disjoint(self):
+        for opts in (
+            dict(sh_idle_min_mv=0),
+            dict(sh_idle_max_mv=SIM["load_mv"]),
+            dict(sh_idle_min_mv=60, sh_idle_max_mv=60),
+        ):
+            with self.assertRaises(ValueError):
+                Core(dict(SIM, **opts))
+
+    def test_alpaca_closed_needs_new_proof(self):
+        p = Plant()
+        valid = p.advance(2000)
+        dome = Dome(SimpleNamespace(status=valid))
+        dome.connected = True
+        dome.s.clock = SimpleNamespace(seconds=lambda: 0)
+        self.assertEqual(dome.command("GET", "shutterstatus", {}), 1)
+        for key in ("shutter_confirmed", "home", "busy", "fault"):
+            dome.s.status = valid.copy()
+            del dome.s.status[key]
+            self.assertFalse(secured(dome.s.status))
+            self.assertEqual(dome.command("GET", "shutterstatus", {}), 4)
+        dome.s.status = p.action("AZ 40")
+        self.assertFalse(secured(dome.s.status))
+        self.assertEqual(dome.command("GET", "shutterstatus", {}), 4)
+        self.assertTrue(secured(p.action("CLOSE")))

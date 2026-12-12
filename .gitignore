@@ -1,0 +1,31 @@
+# Machine-specific configuration, logs and observing data
+/.local/
+/site.json
+/firmware/sitecfg.py
+/observations/
+.env
+.env.*
+
+# Generated reports, build products and interpreter caches
+/build/
+/dist/
+/output/
+/tmp/
+.cache/
+.venv/
+__pycache__/
+*.py[cod]
+*.mpy
+.ruff_cache/
+.coverage
+.pytest_cache/
+.DS_Store
+
+# KiCad user state, recovery files and local backups
+*.kicad_prl
+*-backups/
+*.kicad_sch-bak
+*.kicad_pcb-bak
+~*.lck
+_autosave-*
+~$*

@@ -1,0 +1,67 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Слежение за M1 · DDW</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101925;color:#eef5fc;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1090px;margin:0 auto;padding:34px 30px}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #354453;padding-bottom:18px;color:#afc0d1;font-size:14px}strong{color:#f4c570;font-size:13px;letter-spacing:.1em}
+h1{font-size:clamp(25px,4vw,40px);letter-spacing:-.04em;line-height:1.13;margin:28px 0 7px}p{margin:0 0 12px;color:#b4c8d9}
+section{display:grid;grid-template-columns:36% 1fr;align-items:center;gap:30px;margin:25px 0}
+svg{width:100%;display:block}svg text{font:14px system-ui;fill:#a6bccf}.sm{font-size:13px;color:#acc0d1}
+#readouts{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;margin:12px 0 18px}
+b{display:block;font-size:28px;line-height:1.2;font-weight:550;letter-spacing:-.02em}time{font-size:22px}input{width:100%;accent-color:#71d8cc;cursor:pointer}
+button{border:1px solid #476174;border-radius:6px;color:#e4edf6;background:#1a2c3c;font-size:14px;padding:9px 13px;cursor:pointer}button:hover{background:#2b4658}button:disabled{opacity:.45}
+footer{padding-top:18px;border-top:1px solid #354453;margin-top:20px}#history{background:#152231;border-radius:10px;padding:10px 14px}
+#history .line{margin-top:6px;font-size:14px}#history svg{cursor:crosshair}.gold{color:#ffcb74}.mint{color:#68d8cf}
+@media(max-width:730px){main{padding:20px 16px}section{grid-template-columns:1fr;gap:0;margin-top:12px}section>svg{width:min(80vw,310px);margin:auto}b{font-size:24px}#history{padding:6px}button{padding:9px 7px}.line.nav{display:grid;grid-template-columns:1fr 1fr}#play{grid-column:1/-1;grid-row:1}}
+</style><main>
+<header><span>DDW &nbsp; / &nbsp; Meade LX90 &nbsp; / &nbsp; 12 декабря 2026</span><strong>ЭМУЛЯЦИЯ · 4 ЧАСА</strong></header>
+<h1>Как купол следует за M1</h1>
+<p>Телескоп движется непрерывно. Купол поворачивается короткими шагами, пока цель остаётся в щели.</p>
+<section><svg id="dial" viewBox="-170 -170 340 340" aria-label="Вид сверху. Север наверху">
+<circle r="132" stroke="#2d4356" stroke-width="12" fill="#152131"/><circle r="92" fill="none" stroke="#2d4356" stroke-dasharray="2 5"/>
+<path d="M0 -131V131M-131 0H131" stroke="#2d4356"/>
+<g text-anchor="middle"><text y="-148">С</text><text y="159">Ю</text><text x="-154" y="5">З</text><text x="154" y="5">В</text></g>
+<g id="slot"><path d="M-4.61 -131.92 A132 132 0 0 1 4.61 -131.92" stroke-width="16" stroke="#68d8cf" fill="none"/>
+<path d="M0 0V-130" stroke="#68d8cf" stroke-dasharray="3 4"/></g>
+<g id="beam"><path id="ray" stroke="#ffcb74" stroke-width="2"/><circle cx="6.336" cy="4.224" r="5" fill="#ffcb74"/></g>
+</svg><div>
+<div class="line"><time id="clock"></time><span class="sm" id="step"></span></div>
+<div id="readouts">
+<div class="gold">Телескоп<b id="az"></b></div><div class="mint">Купол<b id="dome"></b></div>
+<div>Центр луча на куполе<b id="aim"></b></div><div>Ошибка щели<b id="err"></b></div></div>
+<div id="history"><div class="line"><span>Отклонение за 10 мин</span><span class="mint">Допуск ±2°</span></div>
+<svg viewBox="0 0 530 112" id="plot"><path d="M10 9H520M10 103H520" stroke="#43837d"/><path d="M10 56H520" stroke="#405367" stroke-dasharray="3 6"/>
+<polyline id="trace" stroke="#69d4cd" stroke-width="1.8" fill="none"/><path id="mark" stroke="#ffcb74" stroke-width="2"/></svg>
+<div class="line sm"><span id="from"></span><span id="to"></span></div></div>
+</div></section>
+<label class="sm" for="position">Время наблюдения · UTC</label>
+<input id="position" type="range" min="0" max="14400" value="7200" step="1">
+<div class="line nav"><button id="back">← Предыдущий поворот</button><button id="play">Пуск ×60</button><button id="next">Следующий поворот →</button></div>
+<footer class="sm"><p>Расчёт с шагом 1 с. Радиус модели 2,5 м. Точка наблюдения смещена на 12 см к востоку, 8 см к югу и 10 см вверх. Порог коррекции 1,25°. Реальные размеры и выбег приводов пока неизвестны.</p></footer></main>
+<script>
+const data=/*SAMPLES*/;
+const $=id=>document.getElementById(id),pos=$('position'),turns=data.flatMap((r,i)=>r[5]?[i]:[]);
+const utc=t=>new Date((72000+t)*1000).toISOString().slice(11,19),angle=x=>x.toFixed(2).replace('.',',')+'°';
+let timer;
+function show(t){
+ t=Math.max(0,Math.min(14400,t));pos.value=t;
+ const [a,h,aim,d,e]=data[t];
+ $('clock').textContent=utc(t)+' UTC';$('step').textContent='Поворотов '+turns.filter(x=>x<=t).length+' из '+turns.length;
+ for(const [id,v] of [['az',a],['dome',d],['aim',aim],['err',Math.abs(e)]])$(id).textContent=angle(v);
+ $('slot').setAttribute('transform','rotate('+d+')');
+ const rad=aim*Math.PI/180;
+ $('ray').setAttribute('d','M6.336 4.224L'+132*Math.sin(rad)+' '+(-132*Math.cos(rad)));
+ const start=Math.max(0,Math.min(t-300,13800));$('from').textContent=utc(start);$('to').textContent=utc(start+600);
+ $('trace').setAttribute('points',data.slice(start,start+601).map((r,i)=>(10+i*.85)+','+(56-23.5*r[4])).join(' '));
+ $('mark').setAttribute('d','M'+(10+(t-start)*.85)+' 5v102');
+ $('back').disabled=t<=turns[0];$('next').disabled=t>=turns.at(-1);
+ if(t===14400)stopPlay()
+}
+function stopPlay(){clearInterval(timer);timer=undefined;$('play').textContent='Пуск ×60'}
+pos.oninput=()=>{stopPlay();show(+pos.value)};
+$('next').onclick=()=>{stopPlay();show(turns.find(x=>x>+pos.value))};
+$('back').onclick=()=>{stopPlay();show(turns.filter(x=>x<+pos.value).at(-1))};
+$('play').onclick=()=>{if(timer)return stopPlay();if(+pos.value===14400)show(0);$('play').textContent='Пауза';timer=setInterval(()=>show(+pos.value+3),50)};
+$('plot').onclick=event=>{stopPlay();const box=$('plot').getBoundingClientRect();show(Math.max(0,Math.min(+pos.value-300,13800))+Math.round(600*((event.clientX-box.left)/box.width*530-10)/510))};
+show(+pos.value)
+</script></html>

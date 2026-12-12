@@ -1,0 +1,38 @@
+# DDW · Meade LX90 AudioStar
+
+Контроллер купола, синхронизация щели с телескопом и программа наблюдений по погоде. **Rev C для стенда.** Нужна проверка штатных разъёмов, датчиков, силовой части и зазоров. До приёмки подключать приводы и оставлять установку без присмотра нельзя.
+
+[Архитектура](docs/architecture.md) · [Проект KiCad](hardware/station/station.kicad_pro) · [Разбор электроники](docs/electronics.md) · [Приёмка на месте](docs/commissioning.md)
+
+## Запуск без оборудования
+
+Нужны Git, Make, uv, KiCad 10 CLI, ngspice и Mosquitto. Python 3.13 и зависимости указаны в [pyproject.toml](pyproject.toml) и [uv.lock](uv.lock). Если `kicad-cli` вне PATH, задайте `KICAD_CLI` полным путём к нему.
+
+```sh
+make setup
+dev-gate make verify
+dev-gate make demo
+```
+
+В этой рабочей среде полные сборки и тесты запускаются через dev-gate. На отдельном сервере проверки без этой обёртки доступны цели Makefile. Команды не открывают реальные устройства.
+
+| Что проверить | Где смотреть |
+|---|---|
+| Тесты и компиляция MicroPython | `build/tests.log`, `build/mpy/` |
+| Слежение, восстановление, две виртуальные ночи | `build/tracking.html`, `build/recovery.csv`, `build/alpaca.json` |
+| Четыре листа схемы, верхний слой и комплектовка | `build/schematic.pdf`, `build/layout.pdf`, `build/bom.csv` |
+| ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |
+
+## Исходники
+
+- [hardware/station](hardware/station/station.kicad_sch) содержит редактируемую схему, [плату](hardware/station/station.kicad_pcb) и локальные библиотеки. Проверка работает с копией проекта. [Модели цепей](hardware/spice/mod1.cir) хранятся отдельно.
+- [firmware](firmware/main.py) управляет входами и приводами через RP2040. [Калибровка](firmware/sitecfg.example.py) по умолчанию отключает запуск на объекте.
+- [host](host/__main__.py) обслуживает Alpaca Dome либо выполняет [один сеанс](examples/plan.json) или [расписание](docs/program.md). Для обоих режимов наблюдений нужен явный `--plan`. [Подключение ASCOM, Stellarium и MQTT](docs/integration.md).
+- [sim](sim/demo.py) содержит модели оборудования. [tests](tests/test_control.py) проверяет поведение, [scripts](scripts/check_hardware.py) проверяет проект и экспортирует результаты.
+- `build/` целиком воспроизводится. Конфигурация площадки, журналы и FITS из `observations/` остаются локальными.
+
+## С чего начать на объекте
+
+Сначала [пассивно измерить штатное колесо и пластины](docs/commissioning.md#штатные-пластины). Для этого достаточно штатных деталей. Наличие независимых INDEX, OPEN и CLOSED для управления приводами ещё нужно установить. [Проверка смещения и калибровка](docs/calibration.md) опирается на проход HOME. Между проходами общее проскальзывание колеса может остаться незамеченным.
+
+В базовой комплектации J10, R34, R35 и C16 пропускаются. [Дополнительные метки](docs/night.md) и камера отключены. [Сравнение вариантов позиционирования](docs/position-comparison.html) открывается локально в браузере. [Возврат после watchdog](docs/recovery.md) требует отдельного допуска.

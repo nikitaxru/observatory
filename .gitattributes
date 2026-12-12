@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.kicad_pcb diff=default
+*.png binary
+*.pdf binary
+*.zip binary

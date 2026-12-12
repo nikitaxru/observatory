@@ -1,0 +1,35 @@
+* Approximate idle MOD 1 from DDW 5.2 p.86. Only the measurement throws of K1.
+* DSR shunt, bridge, 200 uF storage, two steering legs, NPN and unloaded coil.
+* The NO contact is open. No motor voltage source, RF charger or precharged caps.
+* Unknown silicon models, reed and winding resistances are exploratory values.
+.model rect D(Is=2n N=1.75 Rs=0.2)
+.model ctl NPN(Is=5f Bf=100)
+.model touch sw(ron=0.1 roff=10G vt=1.5 vh=0.1)
+.subckt relay a b params: dsr=220 op=1e8 cl=1e8
+Rmark a b 20k
+Rguard a b {dsr}
+D1 a plus rect
+D2 b plus rect
+D3 minus a rect
+D4 minus b rect
+Rlim plus vcoil 4.7
+Cstore vcoil minus 200u
+Rcoil vcoil collector 150
+Dfly collector vcoil rect
+Qctrl collector base minus ctl
+Rbias base minus 10k
+Rbase drive base 2k
+Cfilter drive minus 50n
+Ra a open_in 100
+Rb b close_in 100
+Da open_in open_store rect
+Db close_in close_store rect
+Ca open_store minus 100u
+Cb close_store minus 100u
+Ropen open_store os 5k
+Rclose close_store cs 5k
+Rop os minus {op}
+Rcl cs minus {cl}
+Dopen os drive rect
+Dclose cs drive rect
+.ends relay
