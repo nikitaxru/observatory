@@ -1,0 +1,2297 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "d2924fda-6561-5edd-996d-3d3be60cdd23")
+	(paper "A4")
+	(title_block
+		(title "AudioStar   /   4P4C")
+		(rev "F0")
+		(company "DDW   /   CONTROL")
+		(comment 1 "DESIGN REVIEW    /    VERIFY CABLE BEFORE USE")
+	)
+	(lib_symbols
+		(symbol "Retrofit:AudioStar_4P4C"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 19.05 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "AudioStar_4P4C"
+				(at 0 15.24 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Connector_RJ:RJ9_Evercom_5301-440xxx_Horizontal"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://atta.szlcsc.com/upload/public/pdf/source/20251016/91CB36B5FB5C29D36CE0F59FD6B0A171.pdf"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Evercom 5301-4P4C, tab down, #505 clone lead only"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "AudioStar_4P4C_0_1"
+				(rectangle
+					(start -15.24 12.7)
+					(end 15.24 -12.7)
+					(stroke
+						(width 0.25)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "AudioStar_4P4C_1_1"
+				(pin passive line
+					(at -19.05 9.525 0)
+					(length 3.81)
+					(name "GND"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -19.05 3.175 0)
+					(length 3.81)
+					(name "NC"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -19.05 -3.175 0)
+					(length 3.81)
+					(name "TX"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -19.05 -9.525 0)
+					(length 3.81)
+					(name "RX"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Retrofit:C"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board no)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "C"
+				(at 0 6.223 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.25 1.25)
+					)
+				)
+			)
+			(property "Value" "C"
+				(at 0 3.112 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.25 1.25)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "C_0_1"
+				(polyline
+					(pts
+						(xy -1.27 2.54) (xy -1.27 -2.54)
+					)
+					(stroke
+						(width 0.23)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 2.54) (xy 1.27 -2.54)
+					)
+					(stroke
+						(width 0.23)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_1_1"
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name ""
+						(effects
+							(font
+								(size 1.11 1.11)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 0.98 0.98)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 3.81)
+					(name ""
+						(effects
+							(font
+								(size 1.11 1.11)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 0.98 0.98)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Retrofit:MAX3232ID"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "U"
+				(at 0 33.02 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "MAX3232ID"
+				(at 0 29.21 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://www.ti.com/lit/ds/symlink/max3232.pdf"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "3.3 V UART to RS-232, TI D package"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "MAX3232ID_0_1"
+				(rectangle
+					(start -20.32 26.67)
+					(end 20.32 -26.67)
+					(stroke
+						(width 0.25)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "MAX3232ID_1_1"
+				(pin passive line
+					(at -24.13 -16.51 0)
+					(length 3.81)
+					(name "C1+"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 24.13 22.86 180)
+					(length 3.81)
+					(name "V+"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -24.13 -22.86 0)
+					(length 3.81)
+					(name "C1-"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 24.13 -16.51 180)
+					(length 3.81)
+					(name "C2+"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 24.13 -22.86 180)
+					(length 3.81)
+					(name "C2-"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 -30.48 90)
+					(length 3.81)
+					(name "V-"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 24.13 -1.27 180)
+					(length 3.81)
+					(name "DOUT2"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at 24.13 -7.62 180)
+					(length 3.81)
+					(name "RIN2"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at -24.13 -7.62 0)
+					(length 3.81)
+					(name "ROUT2"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -24.13 -1.27 0)
+					(length 3.81)
+					(name "DIN2"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -24.13 12.7 0)
+					(length 3.81)
+					(name "DIN1"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at -24.13 6.35 0)
+					(length 3.81)
+					(name "ROUT1"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at 24.13 6.35 180)
+					(length 3.81)
+					(name "RIN1"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 24.13 12.7 180)
+					(length 3.81)
+					(name "DOUT1"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -7.62 -30.48 90)
+					(length 3.81)
+					(name "GND"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "15"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -24.13 22.86 0)
+					(length 3.81)
+					(name "VCC"
+						(effects
+							(font
+								(size 1.18 1.18)
+							)
+						)
+					)
+					(number "16"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+	)
+	(text "3  TX"
+		(exclude_from_sim no)
+		(at 218.44 90.17 0)
+		(effects
+			(font
+				(size 1.46 1.46)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "01c95c47-760e-583f-8736-072ecaa4e977")
+	)
+	(text "1  GND"
+		(exclude_from_sim no)
+		(at 218.44 74.93 0)
+		(effects
+			(font
+				(size 1.46 1.46)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "1b36d02a-d080-5ceb-b747-f021d56cd1be")
+	)
+	(text "Гнездо J6 на съёмной плате управления. Пульт остаётся на HBX монтировки LX90. По этому кабелю питание не подаётся."
+		(exclude_from_sim no)
+		(at 17.78 31.75 0)
+		(effects
+			(font
+				(size 1.43 1.43)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "1b7e1af9-6fe6-5cb1-b591-fe121348b3c6")
+	)
+	(text "Перед подключением"
+		(exclude_from_sim no)
+		(at 218.44 144.78 0)
+		(effects
+			(font
+				(size 1.55 1.55)
+				(bold yes)
+				(color 150 56 20 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "1e102f64-16e9-54ae-8b94-b925742d1239")
+	)
+	(text "J6.2 без подключения. Проверить кабель отдельно от пульта и контроллера."
+		(exclude_from_sim no)
+		(at 17.78 182.88 0)
+		(effects
+			(font
+				(size 1.33 1.33)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "24514a9e-b770-5293-8bfd-854a39aecbaf")
+	)
+	(text "04    /    AudioStar     •     4P4C"
+		(exclude_from_sim no)
+		(at 17.78 24.13 0)
+		(effects
+			(font
+				(size 3.5 3.5)
+				(bold yes)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "268d4dd4-90bf-592e-8f85-e7061ba13429")
+	)
+	(text "Вид в оба гнезда. Защёлка внизу."
+		(exclude_from_sim no)
+		(at 218.44 57.15 0)
+		(effects
+			(font
+				(size 1.28 1.28)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "29c3c66c-3503-518a-a272-2e95a1ed395f")
+	)
+	(text "соответствуют контактам слева"
+		(exclude_from_sim no)
+		(at 218.44 113.03 0)
+		(effects
+			(font
+				(size 1.28 1.28)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "45894e81-c60f-5ece-ae25-885b78ba5d56")
+	)
+	(text "U31.10 и U31.8 на GND"
+		(exclude_from_sim no)
+		(at 17.78 97.79 0)
+		(effects
+			(font
+				(size 1.34 1.34)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "4a38e568-3fd8-5f2c-b4ed-057ed0d8f3ff")
+	)
+	(text "Исключить КЗ и питание на J6."
+		(exclude_from_sim no)
+		(at 218.44 156.21 0)
+		(effects
+			(font
+				(size 1.28 1.28)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "5bf93cc9-d0c8-524d-b7cb-e73697e6c03c")
+	)
+	(text "4.1    UART1   /   3,3 В"
+		(exclude_from_sim no)
+		(at 17.78 43.18 0)
+		(effects
+			(font
+				(size 1.78 1.78)
+				(bold yes)
+				(color 9 104 108 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "65327e9e-5602-5aa2-ba88-772e4a0984b6")
+	)
+	(text "2  NC"
+		(exclude_from_sim no)
+		(at 218.44 82.55 0)
+		(effects
+			(font
+				(size 1.46 1.46)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "69a360fe-708a-5cb0-8e30-494649a06aa7")
+	)
+	(text "V33   /   3,3 В. На разъём J6 выведены только линии RS-232 и общий провод."
+		(exclude_from_sim no)
+		(at 17.78 176.53 0)
+		(effects
+			(font
+				(size 1.33 1.33)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "6ad566c8-029c-5528-87e5-4ef63e31dc88")
+	)
+	(text "DDW    /    F0      +      CONTROL"
+		(exclude_from_sim no)
+		(at 203.2 22.86 0)
+		(effects
+			(font
+				(size 1.65 1.65)
+				(bold yes)
+				(color 9 104 108 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "782f8561-2f82-5917-a35d-685907835550")
+	)
+	(text "A3.23    GPIO17    →"
+		(exclude_from_sim no)
+		(at 48.26 65.786 0)
+		(effects
+			(font
+				(size 1.35 1.35)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "7fef0c0d-f06d-52a6-b2ac-f0278bec14e5")
+	)
+	(text "4.4    Кабель Meade #505"
+		(exclude_from_sim no)
+		(at 218.44 43.18 0)
+		(effects
+			(font
+				(size 1.78 1.78)
+				(bold yes)
+				(color 9 104 108 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "882c388d-c317-5c2f-8949-68356d9e0e5a")
+	)
+	(text "U31.7 и U31.9 свободны"
+		(exclude_from_sim no)
+		(at 17.78 102.87 0)
+		(effects
+			(font
+				(size 1.34 1.34)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "91d95a9c-4342-5b3d-a94b-b8294a26d554")
+	)
+	(text "A3.24    GPIO18    ←"
+		(exclude_from_sim no)
+		(at 48.26 72.136 0)
+		(effects
+			(font
+				(size 1.35 1.35)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "936a7a95-f69b-59cb-9ddf-69cac2a186d5")
+	)
+	(text "Пульт по нумерации R. Seymour."
+		(exclude_from_sim no)
+		(at 218.44 133.35 0)
+		(effects
+			(font
+				(size 1.28 1.28)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "9aff17f9-87a4-5847-907a-5484bf83045c")
+	)
+	(text "Короткий кабель Clone, 4P4C ↔ 4P4C."
+		(exclude_from_sim no)
+		(at 218.44 52.07 0)
+		(effects
+			(font
+				(size 1.28 1.28)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "9ea047a7-cf46-52e1-b536-c8bdc6c410fb")
+	)
+	(text "AudioStar"
+		(exclude_from_sim no)
+		(at 255.27 67.31 0)
+		(effects
+			(font
+				(size 1.48 1.48)
+				(color 9 104 108 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "aad47f82-1afd-557f-912b-da6119e08771")
+	)
+	(text "4  RX"
+		(exclude_from_sim no)
+		(at 218.44 97.79 0)
+		(effects
+			(font
+				(size 1.46 1.46)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "aee81b4a-e25f-56d3-be41-95bb3755bf19")
+	)
+	(text "Позиции сверху вниз в таблице"
+		(exclude_from_sim no)
+		(at 218.44 107.95 0)
+		(effects
+			(font
+				(size 1.28 1.28)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "bef21cfb-c0b5-5323-b139-5c560f002bc0")
+	)
+	(text "направо на каждом гнезде."
+		(exclude_from_sim no)
+		(at 218.44 118.11 0)
+		(effects
+			(font
+				(size 1.28 1.28)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "c79b0c1d-059e-564d-9e9b-e93dd9e6c48c")
+	)
+	(text "4.3    Питание и преобразователь напряжения U31"
+		(exclude_from_sim no)
+		(at 17.78 127 0)
+		(effects
+			(font
+				(size 1.78 1.78)
+				(bold yes)
+				(color 9 104 108 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "cbec26ea-afbc-5b2f-83cf-63acee9ab330")
+	)
+	(text "4.2    Линия RS-232"
+		(exclude_from_sim no)
+		(at 142.24 43.18 0)
+		(effects
+			(font
+				(size 1.78 1.78)
+				(bold yes)
+				(color 9 104 108 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "cd9776cf-ac63-555c-93f1-ead08531cf90")
+	)
+	(text "TX    2"
+		(exclude_from_sim no)
+		(at 259.08 90.17 0)
+		(effects
+			(font
+				(size 1.46 1.46)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "d668a752-d73e-5b68-a805-a56383e31d07")
+	)
+	(text "C35 рядом с выводом 16."
+		(exclude_from_sim no)
+		(at 151.13 157.48 0)
+		(effects
+			(font
+				(size 1.32 1.32)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "d97d3867-117f-5f2a-9bde-ba0289d6f3e9")
+	)
+	(text "NC    3"
+		(exclude_from_sim no)
+		(at 259.08 82.55 0)
+		(effects
+			(font
+				(size 1.46 1.46)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "da7a6738-a7f2-5e7a-bbeb-140494a407f8")
+	)
+	(text "Проверить GND и перекрёст TX/RX."
+		(exclude_from_sim no)
+		(at 218.44 151.13 0)
+		(effects
+			(font
+				(size 1.28 1.28)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "dabb82aa-70b0-5989-802b-2686c786d84b")
+	)
+	(text "GND  4"
+		(exclude_from_sim no)
+		(at 259.08 74.93 0)
+		(effects
+			(font
+				(size 1.46 1.46)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "dc137944-20fb-54ed-b941-16ce8dec93c1")
+	)
+	(text "J6"
+		(exclude_from_sim no)
+		(at 218.44 67.31 0)
+		(effects
+			(font
+				(size 1.48 1.48)
+				(color 9 104 108 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "df5f41f0-bcbe-5927-94e8-18b928f474df")
+	)
+	(text "J6 по чертежу Evercom 5301."
+		(exclude_from_sim no)
+		(at 218.44 128.27 0)
+		(effects
+			(font
+				(size 1.28 1.28)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "e531da29-c82c-58e0-bb63-91af34a2e89d")
+	)
+	(text "RX    1"
+		(exclude_from_sim no)
+		(at 259.08 97.79 0)
+		(effects
+			(font
+				(size 1.46 1.46)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "f3e89c37-26e5-5dd4-9abc-afd988215da6")
+	)
+	(text "C31–C35    X7R    0805"
+		(exclude_from_sim no)
+		(at 151.13 162.56 0)
+		(effects
+			(font
+				(size 1.32 1.32)
+				(color 27 54 78 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "fae135a8-430f-54bc-b505-4dc449963596")
+	)
+	(no_connect
+		(at 80.01 87.63)
+		(uuid "1f380239-9aa7-51dc-9a43-831fd168f3b6")
+	)
+	(no_connect
+		(at 172.72 60.96)
+		(uuid "4f2728fe-7f81-582e-b6b2-a33b2104a837")
+	)
+	(no_connect
+		(at 128.27 81.28)
+		(uuid "a8300190-584b-51b5-9bc0-15b6e7e286d1")
+	)
+	(wire
+		(pts
+			(xy 38.1 73.66) (xy 80.01 73.66)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0d97550a-e557-5a8e-83a2-3052cde62c9c")
+	)
+	(wire
+		(pts
+			(xy 128.27 67.31) (xy 172.72 67.31)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1586e3f6-2d8c-5978-bbc6-5e847fe075c2")
+	)
+	(wire
+		(pts
+			(xy 111.76 110.49) (xy 111.76 115.57)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "176e8f4b-9899-566b-9999-32e1126fc68b")
+	)
+	(wire
+		(pts
+			(xy 38.1 57.15) (xy 80.01 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1b515df0-fe6b-56ae-97f2-ae61a5916d58")
+	)
+	(wire
+		(pts
+			(xy 101.6 162.56) (xy 85.09 162.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1f19c005-239c-5bf8-ab3c-a82fce144ba1")
+	)
+	(polyline
+		(pts
+			(xy 17.78 130.81) (xy 208.28 130.81)
+		)
+		(stroke
+			(width 0.24)
+			(type solid)
+			(color 9 104 108 1)
+		)
+		(uuid "28fcb5a8-56ba-5381-9e22-414ee8016a08")
+	)
+	(polyline
+		(pts
+			(xy 17.78 35.56) (xy 276.86 35.56)
+		)
+		(stroke
+			(width 0.24)
+			(type solid)
+			(color 9 104 108 1)
+		)
+		(uuid "2bb6c692-66c8-53cd-8b42-3ef7797c0e92")
+	)
+	(polyline
+		(pts
+			(xy 231.14 97.028) (xy 256.54 89.408)
+		)
+		(stroke
+			(width 0.33)
+			(type solid)
+			(color 164 68 18 1)
+		)
+		(uuid "2dac5cda-0a31-5acb-8523-a33116caba01")
+	)
+	(wire
+		(pts
+			(xy 38.1 162.56) (xy 21.59 162.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "30607bbd-c13e-5da1-8358-59f40c9b0a7a")
+	)
+	(wire
+		(pts
+			(xy 48.26 144.78) (xy 64.77 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "309927a6-9d53-57e2-81bf-e6c49b14fa24")
+	)
+	(wire
+		(pts
+			(xy 38.1 144.78) (xy 21.59 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "334b13a5-b306-5e3a-a552-481e60ba0002")
+	)
+	(wire
+		(pts
+			(xy 101.6 144.78) (xy 85.09 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3e1e036e-2004-5328-9a7c-50710c590f01")
+	)
+	(wire
+		(pts
+			(xy 128.27 96.52) (xy 143.51 96.52)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "41ba6f24-f68e-51ce-81e8-770fc9d2b2e9")
+	)
+	(wire
+		(pts
+			(xy 80.01 96.52) (xy 64.77 96.52)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4693b7d1-f66d-553f-a700-dabda1a8cb3a")
+	)
+	(polyline
+		(pts
+			(xy 231.14 89.408) (xy 256.54 97.028)
+		)
+		(stroke
+			(width 0.33)
+			(type solid)
+			(color 9 104 108 1)
+		)
+		(uuid "46f91593-7312-5807-a9e5-6e6b08d6877b")
+	)
+	(polyline
+		(pts
+			(xy 231.14 74.168) (xy 256.54 74.168)
+		)
+		(stroke
+			(width 0.33)
+			(type solid)
+			(color 27 54 78 1)
+		)
+		(uuid "4a9362d6-da39-5d07-a820-9dcac9c7f59f")
+	)
+	(wire
+		(pts
+			(xy 38.1 67.31) (xy 80.01 67.31)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4ff2124b-9324-50bb-8e2d-6b4f71b83708")
+	)
+	(polyline
+		(pts
+			(xy 213.36 41.91) (xy 213.36 161.29)
+		)
+		(stroke
+			(width 0.24)
+			(type solid)
+			(color 9 104 108 1)
+		)
+		(uuid "5569534c-104c-5fe1-a4fa-6e1be198fd46")
+	)
+	(wire
+		(pts
+			(xy 111.76 144.78) (xy 128.27 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "636155d8-2103-5d49-8731-c83529442786")
+	)
+	(wire
+		(pts
+			(xy 128.27 73.66) (xy 172.72 73.66)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "73eade34-c0a6-5dce-9063-84340bf9a849")
+	)
+	(wire
+		(pts
+			(xy 111.76 115.57) (xy 125.73 115.57)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8754065b-6443-555a-b483-53ea776cc1bd")
+	)
+	(wire
+		(pts
+			(xy 96.52 115.57) (xy 83.82 115.57)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b4c6c783-d49f-5654-bac9-d53828706947")
+	)
+	(wire
+		(pts
+			(xy 128.27 87.63) (xy 146.05 87.63)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bbd12087-0bb9-599b-8e00-0a1ec162c6d4")
+	)
+	(wire
+		(pts
+			(xy 179.07 144.78) (xy 195.58 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c8a32372-a505-5d9f-9733-1a078734d537")
+	)
+	(wire
+		(pts
+			(xy 128.27 102.87) (xy 143.51 102.87)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c90366dc-df7e-5958-9aa0-f52e96424bae")
+	)
+	(wire
+		(pts
+			(xy 96.52 110.49) (xy 96.52 115.57)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d7bd6477-f368-5070-b09a-1b2273ecb44d")
+	)
+	(wire
+		(pts
+			(xy 168.91 144.78) (xy 152.4 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dbd53277-85d2-50a1-9378-0e6bd87ed335")
+	)
+	(wire
+		(pts
+			(xy 48.26 162.56) (xy 64.77 162.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e0519a95-d32a-510f-bddc-0cc0b5b9352e")
+	)
+	(wire
+		(pts
+			(xy 38.1 81.28) (xy 80.01 81.28)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e7c0eefa-aadc-5655-990c-fe257f06a0e2")
+	)
+	(wire
+		(pts
+			(xy 172.72 54.61) (xy 158.75 54.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ec0ca3ad-8623-5249-a76c-2e13f47ec885")
+	)
+	(wire
+		(pts
+			(xy 111.76 162.56) (xy 128.27 162.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f340b43f-c634-596d-9e07-39c230ec842a")
+	)
+	(wire
+		(pts
+			(xy 128.27 57.15) (xy 146.05 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f796dd52-3c3a-5e7c-9d3a-04cbd28b27ef")
+	)
+	(wire
+		(pts
+			(xy 80.01 102.87) (xy 64.77 102.87)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fbe7723d-6577-5a15-8f38-dc255e4495bd")
+	)
+	(label "P2A"
+		(at 143.51 96.52 180)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify right bottom)
+		)
+		(uuid "078e0899-fee6-5e4e-9676-849846cb1974")
+	)
+	(label "P1A"
+		(at 64.77 96.52 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "1a30ad6f-b7dc-5fef-bee5-353057233253")
+	)
+	(label "AS_TX"
+		(at 140.97 67.31 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "21259d85-19ec-5c67-9e48-d575644edfb4")
+	)
+	(label "P2B"
+		(at 143.51 102.87 180)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify right bottom)
+		)
+		(uuid "26d2a8cc-5eb3-554a-8bd6-f6ba9d399815")
+	)
+	(label "P1A"
+		(at 21.59 144.78 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "58bdada8-cc70-5956-a16d-1312001ba702")
+	)
+	(label "GND"
+		(at 158.75 54.61 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "5d90f2fd-eec9-544c-bba3-82bb34197db8")
+	)
+	(label "PUMP_P"
+		(at 21.59 162.56 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "628bb22c-0ff9-5a60-9442-ca5d787db454")
+	)
+	(label "GND"
+		(at 128.27 162.56 180)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify right bottom)
+		)
+		(uuid "79992550-a0bf-58c0-a1ac-23e002bfaa06")
+	)
+	(label "GND"
+		(at 64.77 162.56 180)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify right bottom)
+		)
+		(uuid "7ab108f9-aa2f-532e-b2f1-daad0e775a5e")
+	)
+	(label "P1B"
+		(at 64.77 102.87 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "7f183891-0c52-57d9-9bb8-25067b587382")
+	)
+	(label "P2A"
+		(at 85.09 144.78 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "a4bdf3b7-6897-5fe8-8bad-969e2ff4f4c5")
+	)
+	(label "GND"
+		(at 146.05 87.63 180)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify right bottom)
+		)
+		(uuid "aa95b61c-120d-5d98-827d-9d5beb4f761a")
+	)
+	(label "PUMP_P"
+		(at 146.05 57.15 180)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify right bottom)
+		)
+		(uuid "b35ed31d-8306-5a60-a577-03476525ae11")
+	)
+	(label "V33"
+		(at 152.4 144.78 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "b6951e3a-1843-5e77-b328-2c3e7fb84560")
+	)
+	(label "GND"
+		(at 195.58 144.78 180)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify right bottom)
+		)
+		(uuid "b9bbd8c6-0177-5b54-a9df-810cca32b9e2")
+	)
+	(label "P1B"
+		(at 64.77 144.78 180)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify right bottom)
+		)
+		(uuid "bb26158d-f8c8-5a98-aceb-afe827c64e4e")
+	)
+	(label "P2B"
+		(at 128.27 144.78 180)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify right bottom)
+		)
+		(uuid "bc013872-4f7b-53b9-b08e-63c8a3ac8734")
+	)
+	(label "AS_RX"
+		(at 140.97 73.66 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "d1785cf2-2139-5197-909e-5fd2f4ac3415")
+	)
+	(label "PUMP_N"
+		(at 125.73 115.57 180)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify right bottom)
+		)
+		(uuid "d453b0f1-dd6b-5d94-a399-8a06b58eb6df")
+	)
+	(label "GND"
+		(at 83.82 115.57 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "ea47fe2c-ba04-5d58-b288-5e48d99ad21e")
+	)
+	(label "PUMP_N"
+		(at 85.09 162.56 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "ef17f32f-b404-565b-846f-157f54bd832f")
+	)
+	(label "GND"
+		(at 60.96 81.28 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "f90afd4e-5665-5357-bce5-e3518c645c64")
+	)
+	(hierarchical_label "V33"
+		(shape bidirectional)
+		(at 38.1 57.15 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "293f0930-b353-5227-ba02-861a08e6a3ba")
+	)
+	(hierarchical_label "GND"
+		(shape bidirectional)
+		(at 38.1 81.28 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "2c92b7f4-93b4-5da3-a64e-a0f7cc8cec51")
+	)
+	(hierarchical_label "UART_RX"
+		(shape bidirectional)
+		(at 38.1 73.66 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "38362f7e-9afe-5e68-bed8-d66ef8648d84")
+	)
+	(hierarchical_label "UART_TX"
+		(shape bidirectional)
+		(at 38.1 67.31 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "4bef900f-a8e9-5a6d-8a31-4a1f414ba383")
+	)
+	(symbol
+		(lib_id "Retrofit:MAX3232ID")
+		(at 104.14 80.01 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "1aede510-a331-5fae-a323-b25b886e0bd0")
+		(property "Reference" "U31"
+			(at 104.14 47.625 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "MAX3232ID"
+			(at 104.14 50.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
+			(at 104.14 80.01 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/max3232.pdf"
+			(at 104.14 80.01 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 104.14 80.01 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "be3b6c6c-aab7-59b6-b09a-e27d677a5c21")
+		)
+		(pin "2"
+			(uuid "b7769751-4a5f-56f6-9b43-7b49bcfadf2e")
+		)
+		(pin "3"
+			(uuid "17b21569-753b-5c22-a8ed-a65b8ee3309b")
+		)
+		(pin "4"
+			(uuid "66937472-4c66-5535-92a2-efb65de0c170")
+		)
+		(pin "5"
+			(uuid "fa39a43a-d43e-5b75-ad2c-2d902caa2137")
+		)
+		(pin "6"
+			(uuid "895474f2-b9ed-5fe4-a84c-224f6c9077e3")
+		)
+		(pin "7"
+			(uuid "f77af84e-95e7-53ba-831a-ba04c3157c33")
+		)
+		(pin "8"
+			(uuid "9a8e6d71-5203-5754-9a93-6990115a7c5e")
+		)
+		(pin "9"
+			(uuid "6e3d5e92-84aa-5dd7-a289-4e421b1aca08")
+		)
+		(pin "10"
+			(uuid "26ca5376-4f60-5b56-a4e4-ba4f5ea1edb8")
+		)
+		(pin "11"
+			(uuid "0fb65831-68a8-5f84-9017-785d41f22b78")
+		)
+		(pin "12"
+			(uuid "3f1fa7ac-7ab2-514c-a645-9b49a5318143")
+		)
+		(pin "13"
+			(uuid "e7f67c49-4379-55c8-ada7-8d2e12403d77")
+		)
+		(pin "14"
+			(uuid "fe5f063e-89c8-5538-afae-2c81f3018c38")
+		)
+		(pin "15"
+			(uuid "feedbe98-f7e5-5207-a664-799d58385835")
+		)
+		(pin "16"
+			(uuid "8ace23fd-0830-5f3c-bb96-fbfffd8477a7")
+		)
+		(instances
+			(project "retrofit"
+				(path "/8616e894-43a8-5366-b2da-0d2ccbd7ea7a/1e6bd64f-b4d1-5f7b-9c89-26b7ecfaf460"
+					(reference "U31")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Retrofit:C")
+		(at 43.18 144.78 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "3d3b5b45-bb75-5bda-9df6-272823e877ce")
+		(property "Reference" "C31"
+			(at 43.18 137.795 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "100n / 16V"
+			(at 43.18 140.97 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+			(at 43.18 144.78 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 43.18 144.78 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 43.18 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "51996e47-c979-5c11-8f50-460832fc0b62")
+		)
+		(pin "2"
+			(uuid "98a2af38-0818-5a6c-8a00-838d2e83b0de")
+		)
+		(instances
+			(project "retrofit"
+				(path "/8616e894-43a8-5366-b2da-0d2ccbd7ea7a/1e6bd64f-b4d1-5f7b-9c89-26b7ecfaf460"
+					(reference "C31")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Retrofit:C")
+		(at 106.68 144.78 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "62266dd5-8ba1-53a6-9316-f874f6d62311")
+		(property "Reference" "C32"
+			(at 106.68 137.795 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "100n / 16V"
+			(at 106.68 140.97 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+			(at 106.68 144.78 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 106.68 144.78 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 106.68 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "10fc9ecf-8c39-5dce-ab36-c8618028ffcb")
+		)
+		(pin "2"
+			(uuid "d15c6977-1dab-51b6-84cf-b57225309250")
+		)
+		(instances
+			(project "retrofit"
+				(path "/8616e894-43a8-5366-b2da-0d2ccbd7ea7a/1e6bd64f-b4d1-5f7b-9c89-26b7ecfaf460"
+					(reference "C32")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Retrofit:AudioStar_4P4C")
+		(at 191.77 64.135 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "88b814fd-afd2-5753-bba5-c0d837393464")
+		(property "Reference" "J6"
+			(at 191.77 45.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "5301-4P4C"
+			(at 191.77 48.895 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_RJ:RJ9_Evercom_5301-440xxx_Horizontal"
+			(at 191.77 64.135 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://atta.szlcsc.com/upload/public/pdf/source/20251016/91CB36B5FB5C29D36CE0F59FD6B0A171.pdf"
+			(at 191.77 64.135 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 191.77 64.135 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "83908bfa-a466-5f93-a943-52b4988940e6")
+		)
+		(pin "2"
+			(uuid "25f2011b-20be-5fae-b53b-ba4078d5c010")
+		)
+		(pin "3"
+			(uuid "051cea77-7741-5938-ba98-d0552d92269c")
+		)
+		(pin "4"
+			(uuid "837f656c-d870-57d5-85c8-b4c43fbf44dc")
+		)
+		(instances
+			(project "retrofit"
+				(path "/8616e894-43a8-5366-b2da-0d2ccbd7ea7a/1e6bd64f-b4d1-5f7b-9c89-26b7ecfaf460"
+					(reference "J6")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Retrofit:C")
+		(at 43.18 162.56 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "94fcdb20-22ab-5b63-b6ef-b6f9630a7ac1")
+		(property "Reference" "C33"
+			(at 43.18 155.575 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "100n / 16V"
+			(at 43.18 158.75 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+			(at 43.18 162.56 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 43.18 162.56 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 43.18 162.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "943adf4f-9802-5c9a-b209-a624f87e0b09")
+		)
+		(pin "2"
+			(uuid "43e19db4-93bc-5cf9-b7c4-9c3880d948df")
+		)
+		(instances
+			(project "retrofit"
+				(path "/8616e894-43a8-5366-b2da-0d2ccbd7ea7a/1e6bd64f-b4d1-5f7b-9c89-26b7ecfaf460"
+					(reference "C33")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Retrofit:C")
+		(at 173.99 144.78 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "ab550f79-3bff-5d34-aea1-4fffa92ef985")
+		(property "Reference" "C35"
+			(at 173.99 137.795 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "100n / 16V"
+			(at 173.99 140.97 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+			(at 173.99 144.78 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 173.99 144.78 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 173.99 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "97335c48-8f7b-5ed7-9a52-584eac9add85")
+		)
+		(pin "2"
+			(uuid "e0ba0ee2-6bd3-50ea-89e3-45e14c370537")
+		)
+		(instances
+			(project "retrofit"
+				(path "/8616e894-43a8-5366-b2da-0d2ccbd7ea7a/1e6bd64f-b4d1-5f7b-9c89-26b7ecfaf460"
+					(reference "C35")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Retrofit:C")
+		(at 106.68 162.56 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "b0cdc18c-1bab-5498-998f-1cdc338dc5ed")
+		(property "Reference" "C34"
+			(at 106.68 155.575 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "100n / 16V"
+			(at 106.68 158.75 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+			(at 106.68 162.56 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 106.68 162.56 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 106.68 162.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "2e1f6723-f6a6-5821-8142-a9142a8e8da3")
+		)
+		(pin "2"
+			(uuid "ec332857-ffcf-54b0-8ccb-f311ed14bd0f")
+		)
+		(instances
+			(project "retrofit"
+				(path "/8616e894-43a8-5366-b2da-0d2ccbd7ea7a/1e6bd64f-b4d1-5f7b-9c89-26b7ecfaf460"
+					(reference "C34")
+					(unit 1)
+				)
+			)
+		)
+	)
+)

@@ -995,7 +995,7 @@
 			(pin passive line
 				(at 24.13 -15.24 180)
 				(length 3.81)
-				(name "UART"
+				(name "TXD1"
 					(effects
 						(font
 							(size 1.11 1.11)
@@ -1003,6 +1003,24 @@
 					)
 				)
 				(number "23"
+					(effects
+						(font
+							(size 0.98 0.98)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 24.13 -20.32 180)
+				(length 3.81)
+				(name "RXD1"
+					(effects
+						(font
+							(size 1.11 1.11)
+						)
+					)
+				)
+				(number "24"
 					(effects
 						(font
 							(size 0.98 0.98)
@@ -1211,6 +1229,157 @@
 					(effects
 						(font
 							(size 0.98 0.98)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(symbol "AudioStar_4P4C"
+		(pin_names
+			(offset 1.016)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "J"
+			(at 0 19.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "AudioStar_4P4C"
+			(at 0 15.24 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_RJ:RJ9_Evercom_5301-440xxx_Horizontal"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://atta.szlcsc.com/upload/public/pdf/source/20251016/91CB36B5FB5C29D36CE0F59FD6B0A171.pdf"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Evercom 5301-4P4C, tab down, #505 clone lead only"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "AudioStar_4P4C_0_1"
+			(rectangle
+				(start -15.24 12.7)
+				(end 15.24 -12.7)
+				(stroke
+					(width 0.25)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+		(symbol "AudioStar_4P4C_1_1"
+			(pin passive line
+				(at -19.05 9.525 0)
+				(length 3.81)
+				(name "GND"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -19.05 3.175 0)
+				(length 3.81)
+				(name "NC"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -19.05 -3.175 0)
+				(length 3.81)
+				(name "TX"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -19.05 -9.525 0)
+				(length 3.81)
+				(name "RX"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.05 1.05)
 						)
 					)
 				)
@@ -2385,103 +2554,6 @@
 		)
 		(embedded_fonts no)
 	)
-	(symbol "J6_block"
-		(pin_names
-			(offset 1.016)
-		)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board no)
-		(in_pos_files yes)
-		(duplicate_pin_numbers_are_jumpers no)
-		(property "Reference" "J"
-			(at 0 9.398 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.25 1.25)
-				)
-			)
-		)
-		(property "Value" "J6_block"
-			(at 0 6.287 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.25 1.25)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 0 0 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(symbol "J6_block_0_1"
-			(rectangle
-				(start -10.16 3.175)
-				(end 10.16 -3.175)
-				(stroke
-					(width 0.25)
-					(type default)
-				)
-				(fill
-					(type background)
-				)
-			)
-		)
-		(symbol "J6_block_1_1"
-			(pin passive line
-				(at -13.97 0 0)
-				(length 3.81)
-				(name "RS"
-					(effects
-						(font
-							(size 1.11 1.11)
-						)
-					)
-				)
-				(number "1"
-					(effects
-						(font
-							(size 0.98 0.98)
-						)
-					)
-				)
-			)
-		)
-		(embedded_fonts no)
-	)
 	(symbol "J7_block"
 		(pin_names
 			(offset 1.016)
@@ -3151,6 +3223,373 @@
 					(effects
 						(font
 							(size 0.98 0.98)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(symbol "MAX3232ID"
+		(pin_names
+			(offset 1.016)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "U"
+			(at 0 33.02 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "MAX3232ID"
+			(at 0 29.21 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/max3232.pdf"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "3.3 V UART to RS-232, TI D package"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "MAX3232ID_0_1"
+			(rectangle
+				(start -20.32 26.67)
+				(end 20.32 -26.67)
+				(stroke
+					(width 0.25)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+		(symbol "MAX3232ID_1_1"
+			(pin passive line
+				(at -24.13 -16.51 0)
+				(length 3.81)
+				(name "C1+"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin output line
+				(at 24.13 22.86 180)
+				(length 3.81)
+				(name "V+"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -24.13 -22.86 0)
+				(length 3.81)
+				(name "C1-"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 24.13 -16.51 180)
+				(length 3.81)
+				(name "C2+"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 24.13 -22.86 180)
+				(length 3.81)
+				(name "C2-"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "5"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin output line
+				(at 7.62 -30.48 90)
+				(length 3.81)
+				(name "V-"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "6"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin output line
+				(at 24.13 -1.27 180)
+				(length 3.81)
+				(name "DOUT2"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "7"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at 24.13 -7.62 180)
+				(length 3.81)
+				(name "RIN2"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "8"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin output line
+				(at -24.13 -7.62 0)
+				(length 3.81)
+				(name "ROUT2"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "9"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -24.13 -1.27 0)
+				(length 3.81)
+				(name "DIN2"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "10"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -24.13 12.7 0)
+				(length 3.81)
+				(name "DIN1"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "11"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin output line
+				(at -24.13 6.35 0)
+				(length 3.81)
+				(name "ROUT1"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "12"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at 24.13 6.35 180)
+				(length 3.81)
+				(name "RIN1"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "13"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin output line
+				(at 24.13 12.7 180)
+				(length 3.81)
+				(name "DOUT1"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "14"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -7.62 -30.48 90)
+				(length 3.81)
+				(name "GND"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "15"
+					(effects
+						(font
+							(size 1.05 1.05)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -24.13 22.86 0)
+				(length 3.81)
+				(name "VCC"
+					(effects
+						(font
+							(size 1.18 1.18)
+						)
+					)
+				)
+				(number "16"
+					(effects
+						(font
+							(size 1.05 1.05)
 						)
 					)
 				)

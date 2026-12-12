@@ -38,11 +38,31 @@ def check(path):
     expect(
         "A3",
         "V33 GND ENC_A ENC_B INDEX KEY SAFE PROOF DRY MAINS AZ_I SH_I PROBE AZ_OK SH_OK "
-        "PWM DIR SELECT ARM WDI LAN_IF USB_IF RS_IF",
+        "PWM DIR SELECT ARM WDI LAN_IF USB_IF UART_TX UART_RX",
     )
     expect("J4", "LAN_IF")
     expect("J5", "USB_IF")
-    expect("J6", "RS_IF")
+    # Evercom drawing, looking into J6, latch below. Pins 3 and 4 are crossed
+    # by the short Meade #505 clone lead. There is no supply on this connector.
+    expect("J6", "GND - AS_TX AS_RX", "5301-4P4C")
+    expect(
+        "U31",
+        "P1A PUMP_P P1B P2A P2B PUMP_N - GND - GND UART_TX UART_RX AS_RX AS_TX GND V33",
+        "MAX3232ID",
+    )
+    for n, pair in enumerate(["P1A P1B", "P2A P2B", "PUMP_P GND", "PUMP_N GND", "V33 GND"], 31):
+        expect(f"C{n}", pair, "100n / 16V")
+    jack = root.find("./components/comp[@ref='J6']")
+    if jack.findtext("footprint") != "Connector_RJ:RJ9_Evercom_5301-440xxx_Horizontal":
+        raise ValueError("J6: verify 4P4C numbering before changing the footprint")
+    for net, endpoints in [
+        ("AS_TX", {("U31", 14), ("J6", 3)}),
+        ("AS_RX", {("U31", 13), ("J6", 4)}),
+        ("UART_TX", {("A3", 23), ("U31", 11)}),
+        ("UART_RX", {("A3", 24), ("U31", 12)}),
+    ]:
+        if {pin for pin, name in nodes.items() if name == net} != endpoints:
+            raise ValueError(f"{net}: unexpected AudioStar path")
     expect("A4", "PLATE_A PLATE_B COIL_EN MIRROR V33 GND PROBE")
     expect("J7", "ROT_A AZ_B")
     expect("J8", "PLATE_A PLATE_B")

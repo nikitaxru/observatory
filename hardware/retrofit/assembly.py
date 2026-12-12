@@ -12,7 +12,7 @@ import cadquery as cq
 
 from hardware.cabinet.layout import G2_SHA
 
-OUT = Path("build/retrofit/shield")
+OUT = Path("build/retrofit/4p4c")
 MODELS = Path(
     os.environ.get(
         "KICAD10_3DMODEL_DIR", "/Applications/KiCad/KiCad.app/Contents/SharedSupport/3dmodels"
@@ -29,6 +29,8 @@ LOGIC_Z, DRIVE_Z = 12, 7
 GAP = 8  # trial height under the carrier
 LIFT = 40
 METAL = (0.73, 0.76, 0.8)
+JACK_DEPTH = 18.05
+JACK_LIP = 1.5  # projection beyond the control module edge for plug access
 
 
 def solid(name, w, h, z, color):
@@ -135,6 +137,39 @@ def bridge_model():
     bridge.export(str(OUT / "LINKS.step"))
 
 
+def audiostar_jack():
+    """Evercom 5301-440XXX Rev A. The mating face is at Y=0, tab down.
+
+    Housing, drill centres and lead pitch follow the drawing. The cavity,
+    contact springs and retention barbs are simplified for the fit study.
+    """
+    jack = cq.Assembly()
+    dark = cq.Color(0.10, 0.12, 0.16)
+    width, height = 11.10, 11.45
+    shell = cq.Workplane("XY").box(width, JACK_DEPTH, height, centered=(True, False, False))
+    shell = shell.edges("|Y").fillet(0.28)
+    for w, z, h in [(8.7, 2.55, 7.45), (5.25, 1.0, 2), (3.2, -0.1, 1.2)]:
+        mouth = cq.Workplane("XY", origin=(0, -0.1, z)).box(w, 12, h, centered=(True, False, False))
+        shell = shell.cut(mouth)
+    jack.add(shell, color=dark)
+    for x in (-3.75, 3.75):
+        post = cq.Workplane("XY", origin=(x, 7.90, 0)).circle(1.55).extrude(-3.85)
+        slot = cq.Workplane("XY", origin=(x, 7.90, -3.85)).box(
+            0.5, 4, 3.5, centered=(True, True, False)
+        )
+        jack.add(post.edges("<Z").chamfer(0.45).cut(slot), color=dark)
+    for index in range(4):
+        # Pin 1 is 1.91 mm to the right of the left locating post.
+        x = -3.75 + 1.91 + index * 1.27
+        y = 7.90 + 8.89 - (0 if index % 2 else 2.54)
+        jack.add(
+            cq.Workplane("XY", origin=(x, y, 0)).circle(0.23).extrude(-3), color=cq.Color(*METAL)
+        )
+        wire = cq.Solid.makeCylinder(0.23, 9.6, (1.02 * (index - 1.5), 1, 10.05), (0, 1, -0.36))
+        jack.add(wire, color=cq.Color(0.97, 0.73, 0.21))
+    jack.export(str(OUT / "5301-4P4C.step"))
+
+
 def shield(name, x, y, w, h, z, fasteners, header, title):
     logic = name == "CPU"
     style = "CPU" if logic else "DRV"
@@ -151,7 +186,7 @@ def shield(name, x, y, w, h, z, fasteners, header, title):
         board.add(pad, color=cq.Color(0.87, 0.67, 0.25))
     board.add(body, color=cq.Color(*((0.09, 0.24, 0.5) if logic else (0.11, 0.22, 0.25))))
     marks = (
-        [(14, 30, "USB"), (33, 10, "LAN"), (18, 50, "RS-232"), (49, 52, "ESP32-S3")]
+        [(14, 30, "USB"), (33, 10, "LAN"), (11, 56, "J6   AUDIOSTAR"), (49, 52, "ESP32-S3")]
         if logic
         else [(31, 6, "18V25   /   G2")]
     )
@@ -162,7 +197,7 @@ def shield(name, x, y, w, h, z, fasteners, header, title):
             ),
             color=cq.Color(0.96, 0.96, 1),
         )
-    tx, ty = (0, -h / 2 + 5) if logic else (0, -h / 2 + 6)
+    tx, ty = (4, -h / 2 + 5) if logic else (0, -h / 2 + 6)
     board.add(
         cq.Workplane("XY", origin=(tx, ty, THICK)).text(title, 2.3, 0.005, font="Arial"),
         color=cq.Color(0.96, 0.96, 1),
@@ -201,15 +236,13 @@ def controller():
         45.8,
         "Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
     )
-    port(
-        "COM",
-        3,
-        66.5,
-        "Connector_Dsub.3dshapes/DSUB-9_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset4.94mm",
-    )
+    audiostar_jack()
+    port("J6", JACK_DEPTH / 2 - JACK_LIP, 62, "5301-4P4C")
     place("UETH", 33, 33, "Package_QFP.3dshapes/LQFP-48_7x7mm_P0.5mm", top, group="CPU")
     place("MCU", 49, 51, "RF_Module.3dshapes/ESP32-S3-WROOM-1", top, group="CPU")
-    ic("RS", 29, 66, 16, top, "CPU")
+    ic("U31", 28, 62, 16, top, "CPU")
+    for n, (x, y) in enumerate([(22, 59), (22, 64), (22, 55), (22, 68), (34, 57)], 31):
+        place(f"C{n}", x, y, "Capacitor_SMD.3dshapes/C_0805_2012Metric", top, group="CPU")
 
 
 def driver(i, x, y):
@@ -307,7 +340,7 @@ def validate():
     zones = [(x - 5, y - 5, -8, x + 5, y + 5, 65) for x, y in supports]
     for ref, box in parts.items():
         x0, y0, z0, x1, y1, _ = box
-        if not ((x0 >= 0 or ref in {"USB", "COM"}) and x1 <= W and 0 <= y0 < y1 <= H):
+        if not ((x0 >= 0 or ref in {"USB", "J6"}) and x1 <= W and 0 <= y0 < y1 <= H):
             raise ValueError("Outside trial outline: " + ref)
         if any(overlap(box, zone) for zone in zones) or z0 + THICK + GAP < 2:
             raise ValueError("Insufficient mounting clearance: " + ref)

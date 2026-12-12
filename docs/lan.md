@@ -21,7 +21,7 @@ flowchart LR
     end
     LAN <-->|"Один кабель"| Eth
     Laptop["Сервисный ПК"] <-->|"Альтернативный USB"| CPU
-    RS <-->|"RS-232 · #505"| Handset["AudioStar"]
+    RS <-->|"J6 4P4C · RS-232 · #505 Clone"| Handset["AudioStar"]
     Handset <-->|HBX| LX90["Монтировка LX90"]
     Drivers --> Motors["Вращение и заслонка"]
 ```
@@ -44,7 +44,7 @@ flowchart LR
 | 7, 8, 9 | INDEX, открыто, закрыто |
 | 10, 11, 12, 13 | W5500. CS, MOSI, SCLK, MISO |
 | 14, 15, 16 | DRY, MAINS, SAFE |
-| 17, 18 | UART1 TX и RX через MAX3232 к #505 |
+| 17, 18 | UART1 TX и RX через MAX3232 к [J6 4P4C](retrofit.md#audiostar-и-j6) |
 | 19, 20, 21 | USB D−, D+, контроль VBUS через согласование уровней |
 | 35, 36, 37, 38 | PWM, DIR, SELECT, ARM |
 | 39, 40, 41, 42 | AZ_OK, SH_OK, PROOF, KEY |
