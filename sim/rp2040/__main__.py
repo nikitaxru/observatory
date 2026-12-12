@@ -17,6 +17,7 @@ from firmware.sensors import delta
 from firmware.wire import ABORT, decode, frame
 from host.encoder import capture, diagnose
 from host.links import Board, secured
+from sim.recovery import SEARCH
 
 from .images import OUT, flash, prepare
 
@@ -108,6 +109,29 @@ def wait(board, ready, permit=True):
         if ready(status):
             return status
     raise TimeoutError(status)
+
+
+def dry_soak():
+    """Withdraw a previously earned permit and observe requalification over USB."""
+    with pico() as port:
+        board = Board(port)
+        wait(board, lambda s: s["permit"])
+        assert not board.exchange(False)["permit"]
+        assert not board.exchange(True)["permit"]
+        first = port.samples[-1]
+        sent = first["ms"] - first["latency"]
+        required = SEARCH["dry_ms"]
+        port.delay = int(0.85 * required - first["latency"])
+        assert not board.exchange(True)["permit"]
+        inhibited = port.samples[-1]["ms"] - sent
+        assert 0 < inhibited < required
+        status = wait(board, lambda s: s["permit"])
+        granted = port.samples[-1]["ms"] - sent
+        assert granted >= required and secured(status)
+        assert not any(s["armed"] or s["selected"] for s in port.samples)
+        return dict(
+            required_ms=required, denied_ms=round(inhibited, 2), allowed_ms=round(granted, 2)
+        )
 
 
 def watchdog():
@@ -494,6 +518,7 @@ def run():
     prepare()
     for test in (
         startup,
+        dry_soak,
         selector,
         j1_power,
         service,

@@ -43,6 +43,26 @@ class Motion(unittest.TestCase):
         self.p.advance(500)
         self.assertEqual(self.p.tick("OPEN")["reply"], "ok")
 
+    def test_dry_soak_starts_at_the_first_restored_sample(self):
+        for cause in ("dry", "mains", "weather_edge", "host"):
+            with self.subTest(cause=cause):
+                p = Plant()
+                p.advance(2000)
+                bad = p.inputs()
+                if cause != "host":
+                    bad[cause] = cause == "weather_edge"
+                p.c.step(20, bad, weather=cause != "host")
+                self.assertFalse(p.c.permit)
+                # The input may have recovered just before the first good poll.
+                p.c.step(200, p.inputs(), weather=True)
+                p.advance(SIM["dry_ms"] - 20)
+                p.c.step(19, p.inputs(), "OPEN", weather=True)
+                self.assertEqual(p.c.answer, "unsafe")
+                self.assertFalse(p.c.relay or p.c.duty or p.c.permit)
+                p.c.step(1, p.inputs(), "OPEN", weather=True)
+                self.assertEqual(p.c.answer, "ok")
+                self.assertTrue(p.c.relay and p.c.permit)
+
     def test_off_home_boot(self):
         p = Plant()
         p.az = 120

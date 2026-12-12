@@ -76,6 +76,7 @@ class Core:
         self.dock_hold = Dwell(150)
         self.closed_hold = Dwell(350)
         self.outside_hold = Dwell(150)
+        self.dry_hold = Dwell(cfg["dry_ms"])
         self.probe_acquired = False
         self.startup_deadline = None
         self.attempts = 0
@@ -87,7 +88,7 @@ class Core:
         self.isolated_samples = 0
         self.now = self.since = self.last_tick = self.still = self.relay_since = 0
         self.zero = self.prev = self.prev_edges = None
-        self.count = self.lease = self.good = 0
+        self.count = self.lease = 0
         self.goal = self.target = None
         self.closing = self.home = self.relay = False
         self.duty = self.direction = self.motion = self.low = 0
@@ -185,8 +186,9 @@ class Core:
         self.source = reason
         self.recovering = self.closing = True
         self.needs_review = True
-        self.permit = self.home = self.qualified = False
-        self.lease = self.good = self.boot_samples = 0
+        self._reset_weather()
+        self.home = self.qualified = False
+        self.boot_samples = 0
         self.dock_hold.update(self.now, False)
         self.outside_hold.update(self.now, False)
         self.confirmed = self.closed_hold.update(self.now, False)
@@ -279,7 +281,7 @@ class Core:
             ):
                 return "local_check_required"
             self.needs_review = False
-            self.good = self.lease = 0
+            self._reset_weather()
             return "ok"
         if cmd == "CAL":
             if self.needs_review:
@@ -403,7 +405,7 @@ class Core:
             if self.mode == "boot":
                 return
             cmd = ""
-        self._update_weather(ms, s, weather)
+        self._update_weather(s, weather)
         if cmd:
             self.answer = self.command(cmd)
             if self.mode == "boot":
@@ -620,7 +622,7 @@ class Core:
             self.recovering = False
             if self.source == "manual":
                 self.needs_review = False
-            self.lease = self.good = 0
+            self._reset_weather()
         elif self.mode == "idle" and now - self.since > 2000:
             return self.fail("endpoint_unconfirmed")
         else:
@@ -633,7 +635,11 @@ class Core:
             return
         return True
 
-    def _update_weather(self, ms, s, weather):
+    def _reset_weather(self):
+        self.lease = 0
+        self.permit = self.dry_hold.update(self.now, False)
+
+    def _update_weather(self, s, weather):
         now = self.now
         # A late heartbeat cannot erase a lapse between two controller samples.
         expired = self.lease != 0 and now >= self.lease
@@ -649,8 +655,7 @@ class Core:
             and not self.needs_review
             and (not self.enabled or self.qualified)
         )
-        self.good = self.good + ms if good else 0
-        self.permit = good and self.good >= self.c["dry_ms"] and not self.closing
+        self.permit = self.dry_hold.update(now, good) and not self.closing
         if (
             not good
             and not self.closing
