@@ -1,7 +1,8 @@
 import math
 
+import numpy as np
 from astropy import units as u
-from astropy.coordinates import TETE, AltAz, EarthLocation, SkyCoord, get_sun
+from astropy.coordinates import TETE, AltAz, EarthLocation, SkyCoord, angular_separation, get_sun
 from astropy.time import Time
 from astropy.utils import iers
 
@@ -10,8 +11,20 @@ from .links import number
 iers.conf.auto_download = False
 
 
-def slit(az, alt, geometry):
-    """Ray from fork axis intersection to inner spherical surface. ENU, metres."""
+def pointing_error(az, alt, target_az, target_alt):
+    """Great-circle separation of two horizontal directions, in degrees."""
+    return math.degrees(angular_separation(*map(math.radians, (az, alt, target_az, target_alt))))
+
+
+def catalog(target):
+    ra, dec = number(target["ra"]), number(target["dec"])
+    if not 0 <= ra < 24 or not -90 <= dec <= 90:
+        raise ValueError("invalid J2000")
+    return SkyCoord(ra * u.hourangle, dec * u.deg, frame="fk5", equinox="J2000")
+
+
+def beam(az, alt, geometry):
+    """Return azimuth and horizontal radius of the beam hit in ENU metres."""
     east, north, up = map(number, geometry["offset"])
     radius = number(geometry["radius"])
     if radius <= math.hypot(east, north, up) or not (
@@ -23,9 +36,14 @@ def slit(az, alt, geometry):
     b = east * x + north * y + up * z
     t = math.sqrt(b * b + radius**2 - east**2 - north**2 - up**2) - b
     dx, dy = east + t * x, north + t * y
-    if math.hypot(dx, dy) < 1e-5:
+    distance = math.hypot(dx, dy)
+    if distance < 1e-5:
         raise ValueError("zenith singularity")
-    return math.degrees(math.atan2(dx, dy)) % 360
+    return math.degrees(math.atan2(dx, dy)) % 360, distance
+
+
+def slit(az, alt, geometry):
+    return beam(az, alt, geometry)[0]
 
 
 class Sky:
@@ -49,11 +67,29 @@ class Sky:
     def dark(self, now, threshold):
         return get_sun(Time(now)).transform_to(self.horizontal(now)).alt.deg < threshold
 
+    def obstruction(self, target, now, seconds, cfg):
+        """Check the full planned interval, including upper and lower culmination."""
+        if not 0 < seconds <= 86400:
+            raise ValueError("invalid visibility interval")
+        steps = math.ceil(seconds / 60)
+        times = Time(now) + np.linspace(0, seconds, steps + 1) * u.s
+        frame = self.horizontal(times)
+        # z = sin(alt) is smooth even at zenith. For a fixed star |z''| <=
+        # sidereal_rate**2 (~5.32e-9 /s²). Allow 1e-8 for the planning model
+        # including the Sun. Linear interpolation error is bounded by M*h²/8.
+        margin = 1e-8 * (seconds / steps) ** 2 / 8
+        z = np.sin(catalog(target).transform_to(frame).alt.rad)
+        if not z.min() - margin >= math.sin(math.radians(cfg["alt_min"])):
+            return "below altitude limit"
+        if not z.max() + margin <= math.sin(math.radians(cfg["alt_max"])):
+            return "above altitude limit"
+        sun = np.sin(get_sun(times).transform_to(frame).alt.rad)
+        if not sun.max() + margin < math.sin(math.radians(cfg["sun_max"])):
+            return "outside darkness window"
+        return None
+
     def coordinates(self, target, now, system):
-        ra, dec = number(target["ra"]), number(target["dec"])
-        if not 0 <= ra < 24 or not -90 <= dec <= 90:
-            raise ValueError("invalid J2000")
-        source = SkyCoord(ra * u.hourangle, dec * u.deg, frame="fk5", equinox="J2000")
+        source = catalog(target)
         local = source.transform_to(self.horizontal(now))
         if system == 1:
             source = source.transform_to(TETE(obstime=Time(now), location=self.location))

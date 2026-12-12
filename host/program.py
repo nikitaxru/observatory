@@ -68,7 +68,8 @@ def pending(program, root):
         saved = json.loads(record.read_text(), object_pairs_hook=unique_fields)
         # An already expired window can be recorded without touching any device.
         if saved["state"] != "expired" and (
-            saved["state"] not in {"complete", "unavailable", "skipped", "conditions_lost"}
+            saved["state"]
+            not in {"complete", "partial", "unavailable", "skipped", "conditions_lost"}
             or saved.get("shutdown_ok") is not True
         ):
             raise RuntimeError("inspect interrupted or failed observation: " + str(record))
@@ -139,7 +140,12 @@ def run(program, root, factory, sleep):
                 write_record(path, record)
                 try:
                     s.observe(targets, end=end)
-                    record["state"] = "complete" if s.written else "skipped"
+                    if not s.written:
+                        record["state"] = "skipped"
+                    elif len(s.written) == sum(t["frames"] for t in targets):
+                        record["state"] = "complete"
+                    else:
+                        record["state"] = "partial"
                 except NoConditions:
                     if not s.shutdown_ok:
                         raise

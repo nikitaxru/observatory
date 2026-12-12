@@ -4,7 +4,7 @@ import json
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, wait
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from threading import Event
 
@@ -14,7 +14,7 @@ from .config import validate_plan
 from .imaging import readout
 from .links import number, safe_weather, secured
 from .ring import Check
-from .sky import Sky, slit
+from .sky import Sky, pointing_error, slit
 from .standby import MountStop
 from .tracking import Tracker
 
@@ -314,7 +314,7 @@ class Session:
         az, alt = position
         if target:
             _, _, h, a = self.sky.coordinates(target, self.clock.utc(), 2)
-            if abs(h - alt) > self.cfg["point_tol"] or abs(delta(a - az)) > self.cfg["point_tol"]:
+            if not pointing_error(az, alt, a, h) <= self.cfg["point_tol"]:
                 if self.exposing:
                     raise RuntimeError("lost target")
                 return False
@@ -329,11 +329,31 @@ class Session:
             return False
         return self.exposing or (not command and not self.status["busy"])
 
-    def acquire(self, target):
+    def observable(self, target, frames, *, before_slew=False):
+        duration = target["seconds"] * (frames if before_slew else 1)
+        remaining = self.remaining()
+        if duration >= remaining:
+            reason = "outside window"
+        else:
+            if before_slew:
+                duration = min(remaining, duration + self.cfg["slew_timeout"])
+            reason = self.sky.obstruction(target, self.clock.utc(), duration, self.cfg)
+        if reason:
+            self.log("skipped", target=target["name"], reason=reason, frames=frames)
+            return False
+        return True
+
+    def acquire(self, target, frames_left):
         self.until(lambda: self.follow(target), self.cfg["slew_timeout"])
         self.beat()
         if self.ring and not self.ready():
             self.until(lambda: self.follow(target), self.cfg["slew_timeout"])
+        # Slew, dome motion and previous readouts can shift the next exposure.
+        if not self.observable(target, frames_left):
+            return False
+        self.beat()
+        if not self.ready():
+            raise RuntimeError("lost independent azimuth before exposure")
         if self.remaining() <= target["seconds"]:
             raise TimeoutError("exposure outside window")
         start = self.clock.utc()
@@ -354,6 +374,7 @@ class Session:
             self.last_image = actual
             start = actual
         self.save_frame(target, start)
+        return True
 
     def save_frame(self, target, start):
         """Publish a completed FITS file only after the final control check."""
@@ -486,19 +507,8 @@ class Session:
             if type(system) is not int or system not in (1, 2):
                 raise ValueError("unknown mount equinox")
             for target in plan:
-                now = self.clock.utc()
-                end = now + timedelta(
-                    seconds=target["seconds"] * target["frames"] + self.cfg["slew_timeout"]
-                )
-                ra, dec, alt, _ = self.sky.coordinates(target, now, system)
-                end_alt = self.sky.coordinates(target, end, system)[2]
-                if not all(
-                    self.cfg["alt_min"] <= a <= self.cfg["alt_max"] for a in [alt, end_alt]
-                ) or not self.sky.dark(end, self.cfg["sun_max"]):
-                    self.log("skipped", target=target["name"])
-                    continue
-                if target["seconds"] * target["frames"] >= self.remaining():
-                    self.log("skipped", target=target["name"], reason="outside window")
+                self.beat()
+                if not self.observable(target, target["frames"], before_slew=True):
                     continue
                 if not self.prepared:
                     self.check_mount()
@@ -507,16 +517,17 @@ class Session:
                 self.open_shutter()
                 self.beat()
                 # Opening and unparking take real time. Re-evaluate just before motion.
-                ra, dec, alt, _ = self.sky.coordinates(target, self.clock.utc(), system)
-                if not self.cfg["alt_min"] <= alt <= self.cfg["alt_max"]:
-                    self.log("skipped", target=target["name"], reason="outside elevation")
+                if not self.observable(target, target["frames"], before_slew=True):
                     continue
+                ra, dec, _, _ = self.sky.coordinates(target, self.clock.utc(), system)
+                self.beat()
                 if self.audiostar:
                     self.audiostar.verify(True)
                 self.telescope.put("slewtocoordinatesasync", RightAscension=ra, Declination=dec)
                 self.log("slew", ra=ra, dec=dec)
-                for _ in range(target["frames"]):
-                    self.acquire(target)
+                for left in range(target["frames"], 0, -1):
+                    if not self.acquire(target, left):
+                        break
         finally:
             self.shutdown()
         return self.written

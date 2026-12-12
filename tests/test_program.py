@@ -78,7 +78,7 @@ class Windows(unittest.TestCase):
         ledger = self.root / "windows"
         ledger.mkdir()
         path = ledger / "previous.json"
-        for state in ("complete", "skipped", "unavailable", "conditions_lost"):
+        for state in ("complete", "partial", "skipped", "unavailable", "conditions_lost"):
             for proof in (None, False, 1, "true"):
                 with self.subTest(state=state, proof=proof):
                     record = dict(id="previous", state=state, shutdown_ok=proof, sha256="old")
