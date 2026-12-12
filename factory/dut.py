@@ -44,6 +44,30 @@ class Device:
         self.direction(0)
         self.strobe(0)
 
+    def probe_step(self):
+        # Measure the interval between crossings. This cancels the fixture's
+        # IRQ latency. Keep the sampling loop free of allocations on RP2040.
+        adc = self.adcs[2]
+        read = adc.read_u16
+        ticks, diff = self.clock.ticks_us, self.clock.ticks_diff
+        before = millivolts((adc,))[0]
+        low = high = gap = last = 0
+        start = ticks()
+        self.strobe(1)
+        while last < 4000:
+            raw = read()
+            elapsed = diff(ticks(), start)
+            if elapsed - last > gap:
+                gap = elapsed - last
+            last = elapsed
+            if not low and raw >= 5958:  # 300 mV on the nominal 3.3 V scale
+                low = elapsed
+            if raw >= 12909:  # 650 mV
+                high = elapsed
+                break
+        self.clock.sleep_ms(12)
+        return [before, low, high, gap, millivolts((adc,))[0]]
+
     def execute(self, command, args):
         if self.tripped or self.strap():
             raise ValueError("fixture absent")
@@ -53,7 +77,10 @@ class Device:
                 # A new sequence can only start from a verified off state.
                 self.power_fault = False
             return [lost]
-        if command != "pulse" or type(args) is not int or not 0 <= args < 16:
+        step = command == "probe_step" and args is None
+        if step:
+            args = 0
+        elif command != "pulse" or type(args) is not int or not 0 <= args < 16:
             raise ValueError("pulse")
         try:
             irq = self.machine.disable_irq()
@@ -69,9 +96,12 @@ class Device:
             finally:
                 self.machine.enable_irq(irq)
             self.clock.sleep_ms(3)
-            self.strobe(1)
-            sample = [mask(self.inputs)] + millivolts(self.adcs)
-            self.clock.sleep_ms(12)
+            if step:
+                sample = self.probe_step()
+            else:
+                self.strobe(1)
+                sample = [mask(self.inputs)] + millivolts(self.adcs)
+                self.clock.sleep_ms(12)
             self.strobe(0)
         finally:
             self.release()

@@ -2,6 +2,7 @@
 
 import csv
 import io
+import math
 from functools import lru_cache
 from itertools import combinations, product
 from pathlib import Path
@@ -44,6 +45,7 @@ class Bench:
         self.level = {}
         self.irq = {}
         self.usb = True
+        self.released_at = None
         self.dut = Device(self.machine("dut"), self)
         self.jig = Fixture(self.machine("jig"), self)
 
@@ -137,7 +139,13 @@ class Bench:
             load = (
                 220 if ("jig", 21) in self.level else 20000 if ("jig", 22) in self.level else None
             )
-            return 3300 / (1 + 10000 / 3900 + (10000 / load if load else 0))
+            final = 3300 / (1 + 10000 / 3900 + (10000 / load if load else 0))
+            if self.released_at is None or load:
+                return final
+            resistance = self.fault.get("r31", 4700) + 1 / (1 / 10000 + 1 / 3900)
+            tau_us = resistance * self.fault.get("c10_nf", 100) / 1000
+            initial = 3300 / (1 + 10000 / 3900 + 10000 / 220)
+            return final - (final - initial) * math.exp(-(self.us - self.released_at) / tau_us)
         channel = (53 - pin if self.fault.get("cross_cs") else pin) - 26
         # The jig divider drives a series resistor and a pulldown on the DUT.
         source = self.level["jig", 19 + channel] * 3300 * 2200 / 6900
@@ -151,12 +159,14 @@ class Bench:
 
         class Pin:
             IN, OUT, PULL_UP, PULL_DOWN, IRQ_RISING, IRQ_FALLING = 0, 1, 2, 3, 4, 8
+            OPEN_DRAIN = 9
 
             def __init__(self, n, mode=0, pull=None, value=None):
                 self.n = n
                 self.init(mode, pull, value)
 
             def init(self, mode, pull=None, value=None):
+                self.mode = mode
                 if mode == self.IN:
                     bench.level.pop((side, self.n), None)
                 else:
@@ -165,6 +175,11 @@ class Bench:
             def __call__(self, value=None):
                 if value is None:
                     return bench.read(side, self.n)
+                if self.mode == self.OPEN_DRAIN and value:
+                    bench.level.pop((side, self.n), None)
+                    if side == "jig" and self.n == 21:
+                        bench.released_at = bench.us
+                    return
                 old = bench.level.get((side, self.n), 0)
                 bench.level[side, self.n] = value
                 if side == "jig" and self.n == 13 and old and not value and not bench.powered():
@@ -185,12 +200,17 @@ class Bench:
                 self.n = pin.n
 
             def read_u16(self):
+                bench.us += 10
                 return round(65535 * bench.mv(side, self.n) / 3300)
 
         return SimpleNamespace(Pin=Pin, ADC=ADC, disable_irq=lambda: 0, enable_irq=lambda _: None)
 
 
 def faults():
+    for nf in (0.01, 1, 10, 47, 220, 1000):
+        yield f"C10 {nf} nF", {"c10_nf": nf}
+    for ohms in (0, 1000, 10000):
+        yield f"R31 {ohms} ohm", {"r31": ohms}
     for drop, failure in ((5000, "open"), (0, "short"), (1400, "excessive drop")):
         yield "D1 " + failure, {"d1_drop": drop}
     for state in (0, 1):

@@ -5,10 +5,13 @@ from itertools import product
 
 from firmware.sensors import probe
 
+from .service import RELEASE_PROBE
+
 INPUTS = "A B INDEX OPEN CLOSED DRY MAINS SAFE AZ_OK SH_OK PROOF KEY".split()
 OUTPUTS = "J5.2/AZ_PWM J6.2/SH_PWM J5.3/DIR J6.3/DIR J7.2/COIL_EN".split()
 CS_TEST_MV = (780, 905)
 CONTACTS = ("away", "locked", "unlocked")
+RISE_US = (410, 845)
 RAILS = (("J2.1/IR", 4600, 5250), ("J4.1/V33", 3100, 3500), ("U1.39/VSYS", 4200, 5250))
 
 
@@ -29,6 +32,7 @@ def vectors():
         yield Vector("zero-" + label, 4095 ^ (1 << i))
     for currents, contact in product(range(4), range(3)):
         yield Vector(f"analog-{currents}-{CONTACTS[contact]}", currents=currents, contact=contact)
+    yield Vector("probe-release", contact=RELEASE_PROBE)
     for i, row in enumerate(product(range(2), repeat=8)):
         arm, safe, pwm, select, index, proof, az, sh = row
         bits = index << 2 | safe << 7 | az << 8 | sh << 9 | proof << 10
@@ -77,17 +81,27 @@ def supply_errors(rails, powered=True, *, usb=True):
 
 
 def diagnose(v, sample, capture):
-    inputs, az, sh, sense = sample
     active, off, duration = capture
-    errors = differences(INPUTS, inputs, v.inputs)
-    errors += differences(OUTPUTS, active, expected_mask(v))
+    errors = differences(OUTPUTS, active, expected_mask(v))
     errors += ["off " + err for err in differences(OUTPUTS, off, 0)]
+    if not 8000 <= duration <= 50000:
+        errors.append("strobe duration")
+    if v.contact == RELEASE_PROBE:
+        before, low, high, gap, after = sample
+        if not 0 < gap <= 75:
+            raise ValueError("J8.1 sampling interval")
+        if probe(before) != "locked" or probe(after) != "away":
+            errors.append("J8.1 expected locked to away")
+        lo, hi = RISE_US
+        if not (0 < low < high <= 4000 and lo <= high - low <= hi):
+            errors.append(f"J8.1 R31/C10 rise outside {lo}..{hi} us")
+        return errors
+    inputs, az, sh, sense = sample
+    errors += differences(INPUTS, inputs, v.inputs)
     for bit, (name, mv) in enumerate((("J5.5/AZ_I", az), ("J6.5/SH_I", sh))):
         lo, hi = CS_TEST_MV if v.currents & (1 << bit) else (0, 40)
         if not lo <= mv <= hi:
             errors.append(f"{name} outside {lo}..{hi} mV")
     if probe(sense) != CONTACTS[v.contact]:
         errors.append("J8.1 expected " + CONTACTS[v.contact])
-    if not 8000 <= duration <= 50000:
-        errors.append("strobe duration")
     return errors

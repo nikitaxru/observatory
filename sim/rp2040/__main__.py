@@ -10,7 +10,8 @@ from pathlib import Path
 
 from factory import service as factory_service
 from factory.runner import Link
-from factory.spec import supply_errors
+from factory.spec import Vector, supply_errors
+from factory.spec import diagnose as check_vector
 from firmware.restart import MAGIC
 from firmware.sensors import delta
 from firmware.wire import ABORT, decode, frame
@@ -398,6 +399,9 @@ def service():
         sample = port.samples[-1]
         assert 8 <= sample["pulseMs"] <= 50 and not any(sample["outputs"])
         assert sample["armed"] and sample["selected"]
+        port.event = "probe_step"
+        transient = dut.call("probe_step")
+        assert not any(port.samples[-1]["outputs"])
         port.event = "remove"
         expect_fault(lambda: dut.call("pulse", 15), "fixture absent")
         assert dut.call("release") == []
@@ -414,6 +418,12 @@ def service():
         port.event = "strobe"
         mask, idle, duration = jig.call("read")
         assert mask == 2 and not idle and 11500 <= duration <= 12500
+        step = Vector("probe-release", contact=factory_service.RELEASE_PROBE)
+        jig.call("set", [0, 0, step.contact])
+        port.event = "probe_release"
+        capture = jig.call("read")
+        assert not check_vector(step, transient, capture), (transient, capture)
+        result.update(probe_step=transient)
         assert jig.call("release") == []
         result.update(jig=port.metrics(), captured_us=duration)
     return result

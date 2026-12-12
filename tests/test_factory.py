@@ -2,6 +2,7 @@
 
 import io
 import json
+import math
 import sys
 import unittest
 from itertools import product
@@ -55,15 +56,16 @@ class FixtureTest(unittest.TestCase):
     def test_rail_decay_allowed_only_with_j1_off(self):
         lab = bench()
         lab.usb = False
-        lab.rails = Mock(
-            side_effect=lambda: (
-                (0, 1300, 1800)
-                if lab.us <= 300000
-                else (4940, 3300, 4300)
-                if lab.powered()
-                else (0, 0, 0)
-            )
-        )
+        rails = lab.rails
+
+        def with_residual_charge():
+            if lab.powered():
+                return rails()
+            # VSYS crosses 250 mV at 355 ms, between two readings.
+            residual = math.exp(-lab.us / 180000)
+            return 0, 1300 * residual, 1800 * residual
+
+        lab.rails = with_residual_charge
         result = {}
         self.assertTrue(check_cold(lab.links()[1], result))
         self.assertEqual(result["result"], "INCOMPLETE")
@@ -88,7 +90,7 @@ class FixtureTest(unittest.TestCase):
             with self.subTest(side=side):
                 lab = bench()
                 dut, jig = lab.links()
-                getattr(lab, side).role = side + "-d1"
+                getattr(lab, side).role = side + "-e1"
                 lab.dut.execute = Mock(side_effect=AssertionError("no pulse allowed"))
                 report = check(dut, jig, {})
                 self.assertEqual(report["result"], "INCOMPLETE")
@@ -120,6 +122,41 @@ class FixtureTest(unittest.TestCase):
             self.assertEqual(result["result"], "FAIL")
             self.assertEqual(result["rows"][-1]["vector"]["name"], "all-low")
             self.assertIn(channel + " expected 0", result["errors"])
+
+    def test_probe_filter_faults_pass_dc_but_fail_step(self):
+        for fault in ({"c10_nf": 0.01}, {"c10_nf": 1000}, {"r31": 0}, {"r31": 10000}):
+            with self.subTest(fault=fault):
+                lab = bench(**fault)
+                report = check(*lab.links(), {})
+                self.assertEqual(report["result"], "FAIL")
+                self.assertEqual(report["rows"][-1]["vector"]["name"], "probe-release")
+                self.assertIn("R31/C10", " ".join(report["errors"]))
+                self.assertFalse(lab.powered())
+
+    def test_wrong_capacitance_can_pass_function_but_fail_inspection(self):
+        # Realistic counterexample to treating 100% of an injection list
+        # as 100% coverage. The functional window allows an 82 nF C10.
+        lab = bench(c10_nf=82)
+        lab.logic.outputs = lambda inputs, drive, _: expected_mask(Vector("", inputs, drive))
+        result = lab.accept({})
+        self.assertEqual(result["result"], "PASS")
+        expected = list(checklist([dict(Reference="C10", DNP="", Value="100n")]))
+        row = dict(expected[0], Serial="A", Observed="100n", Measured="82", Visual="OK")
+        self.assertEqual(validate(expected, [row], "A"), ["C10: require 90..110 nF"])
+
+    def test_probe_timing_requires_both_crossings_and_regular_sampling(self):
+        step = Vector("probe-release", contact=service.RELEASE_PROBE)
+        capture = [0, 0, 13000]
+        with self.assertRaisesRegex(ValueError, "sampling"):
+            diagnose(step, [65, 250, 875, 120, 926], capture)
+        for sample in (
+            [65, 0, 650, 25, 926],
+            [65, 250, 0, 25, 926],
+            [926, 250, 875, 25, 926],
+            [65, 250, 875, 25, 65],
+        ):
+            self.assertTrue(diagnose(step, sample, capture))
+        self.assertEqual(diagnose(step, [65, 250, 875, 25, 926], capture), [])
 
     def test_truth_table_unique_and_both_directions(self):
         rows = [v for v in vectors() if v.name.startswith("gate-")]

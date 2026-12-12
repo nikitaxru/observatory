@@ -1,9 +1,12 @@
 """Exercise the actual passive network via ngspice. Values in ohms, volts, seconds."""
 
 import itertools
+import re
 import subprocess
 import tempfile
 from pathlib import Path
+
+from factory.spec import RISE_US
 
 # Model at NC throws of the isolated selector, B returns to analog ground.
 # A stuck NO/NC or 12 V here is a wiring fault outside this model.
@@ -57,5 +60,42 @@ def simulate():
         assert lo < min(obs) <= max(obs) < hi
 
 
+def fixture_step():
+    """Open the jig's 220 ohm contact. Independently measure the ADC crossings."""
+    circuit = [
+        "J8 fixture release",
+        "Vdd v 0 3.3",
+        "Vsync sync 0 pulse(3.3 0 100u 50n 50n 3m 6m)",
+        ".model leg sw(ron=0.1 roff=1e12 vt=1.5 vh=0.1)",
+    ]
+    corners = list(itertools.product((0.99, 1.01), repeat=3))
+    jobs = list(itertools.product(corners, (90, 110), (-1, 1)))
+    for i, ((up, down, series), nf, leak) in enumerate(jobs):
+        circuit += [
+            f"Ru{i} v a{i} {10000 * up}",
+            f"Rd{i} a{i} 0 {3900 * down}",
+            f"Rs{i} a{i} b{i} {4700 * series}",
+            f"I{i} b{i} 0 {leak}u",
+            f"C{i} b{i} 0 {nf}n",
+            f"Cwire{i} a{i} 0 2n",
+            f"Rjig{i} a{i} leg{i} 220",
+            f"S{i} leg{i} 0 sync 0 leg",
+            f".meas tran rise{i} trig v(b{i}) val=0.3 rise=1 targ v(b{i}) val=0.65 rise=1",
+        ]
+    circuit += [".tran 1u 2m", ".end", ""]
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d, "release.cir")
+        path.write_text("\n".join(circuit))
+        run = subprocess.run(
+            ["ngspice", "-b", path], cwd=d, check=True, capture_output=True, text=True
+        )
+    times = [float(t) * 1e6 for t in re.findall(r"^rise\d+\s+=\s+([0-9e.+-]+)", run.stdout, re.M)]
+    assert len(times) == len(jobs), run.stderr
+    lo, hi = RISE_US
+    print(f"J8 release {len(times)} runs   {min(times):.1f} .. {max(times):.1f} us")
+    assert lo + 75 < min(times) <= max(times) < hi - 75
+
+
 if __name__ == "__main__":
     simulate()
+    fixture_step()

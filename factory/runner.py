@@ -6,6 +6,7 @@ from dataclasses import asdict
 
 from firmware.wire import decode, frame
 
+from .service import RELEASE_PROBE
 from .spec import OUTPUTS, diagnose, differences, expected_mask, supply_errors, vectors
 
 
@@ -132,7 +133,10 @@ def check(dut, jig, report):
             report["rows"].append(row)
             errors = check_idle(jig, row, "set", [v.inputs, v.currents, v.contact])
             if not errors:
-                row["dut"] = readings(dut.call("pulse", v.drive), (4095, 3300, 3300, 3300))
+                if v.contact == RELEASE_PROBE:
+                    row["dut"] = readings(dut.call("probe_step"), (3300, 50000, 50000, 50000, 3300))
+                else:
+                    row["dut"] = readings(dut.call("pulse", v.drive), (4095, 3300, 3300, 3300))
                 row["fixture"] = readings(jig.call("read"), (31, 31, 100000))
                 errors = diagnose(v, row["dut"], row["fixture"])
             if errors:

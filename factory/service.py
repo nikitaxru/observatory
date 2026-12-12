@@ -11,9 +11,10 @@ else:
 
 
 REVISION = "E"
-PROCEDURE = "e1"
+PROCEDURE = "e2"
 DUT = "dut-" + PROCEDURE
 JIG = "jig-" + PROCEDURE
+RELEASE_PROBE = 3
 
 
 def mask(pins):

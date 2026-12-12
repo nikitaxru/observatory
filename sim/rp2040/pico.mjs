@@ -39,7 +39,12 @@ chip.gpio[16].addListener(() => {
   if (high(16)) onAt = clock.micros;
 });
 const convert = chip.adc.onADCRead;
+let probeStep = false;
 chip.adc.onADCRead = (channel) => {
+  if (channel === 2 && probeStep && high(14)) {
+    const age = Math.max(0, now() - rise - 0.025);
+    adc(2, 926 - 859 * Math.exp(-age / 0.751));
+  }
   if (channel === 0 && lastChannel !== 0) {
     if (lastSample) maxGap = Math.max(maxGap, now() - lastSample);
     lastSample = now();
@@ -92,6 +97,7 @@ if (role === "dut") {
     else if (rise !== null) pulseMs = now() - rise;
   });
 } else if (role === "jig") {
+  chip.gpio[21].addListener(() => assert(!high(21), "jig drove J8 high"));
   adc(0, 0);
   chip.gpio[13].addListener(() => {
     // rp2040js keeps the input buffer independent of the driven pad.
@@ -225,6 +231,13 @@ function next() {
   }
   if (!request) return sim.stop();
   const { data, delay, event } = JSON.parse(request);
+  if (event === "probe_step") probeStep = true;
+  if (event === "probe_release") {
+    assert.equal(chip.gpio[21].value, GPIOPinState.Low);
+    input(14, true);
+    after(0.2, () => assert.equal(chip.gpio[21].value, GPIOPinState.Input));
+    after(12, () => input(14, false));
+  }
   if (event === "wheel_slip") {
     assert(!high(19) && !high(18) && Math.abs(angle) > 10);
     // The shell moves relative to the wheel. Only the physical sensors move.
