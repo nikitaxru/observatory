@@ -35,6 +35,47 @@ class Forecast(unittest.TestCase):
         self.publish()
         self.assertFalse(self.w.ok())
 
+    def test_clock_step_cannot_restore_time_already_spent_in_transit(self):
+        self.publish(utc=(self.start - timedelta(seconds=44)).isoformat())
+        # Correct UTC backwards, leaving a plausible positive wall-clock age.
+        self.now -= timedelta(seconds=20)
+        self.ts = 1
+        self.assertTrue(self.w.ok())
+        self.ts = 1.01
+        self.assertFalse(self.w.ok())
+        self.assertEqual(self.w.snapshot().fault, "expired")
+
+    def test_delayed_packet_expiry_survives_the_next_update(self):
+        self.publish(utc=(self.start - timedelta(seconds=44)).isoformat())
+        previous = self.w.snapshot().trip
+        self.now -= timedelta(seconds=20)
+        self.ts = 5
+        self.publish(utc=self.now.isoformat())
+        self.assertTrue(self.w.ok())
+        self.assertEqual(self.w.snapshot(previous).fault, "expired")
+
+    def test_rain_cannot_mask_missing_or_impossible_sensor_values(self):
+        for bad in ({"humidity_pct": 101}, {"cloud_pct": -1}, {"gust_m_s": None}):
+            with self.subTest(bad=bad):
+                self.publish(rain_mm_h=4, **bad)
+                self.assertEqual(self.w.snapshot().fault, "invalid sample")
+        self.w.receive(json.dumps(dict(utc=self.start.isoformat(), rain_mm_h=1)))
+        self.assertEqual(self.w.snapshot().fault, "invalid sample")
+
+    def test_telemetry_fault_wins_over_weather_limit_and_subsequent_clear(self):
+        self.publish()
+        previous = self.w.snapshot().trip
+        self.w.reset("disconnected")
+        self.now += timedelta(seconds=1)
+        self.publish(utc=self.now.isoformat(), rain_mm_h=1)
+        self.now += timedelta(seconds=1)
+        self.publish(utc=self.now.isoformat())
+        self.assertTrue(self.w.ok())
+        fault = self.w.snapshot(previous)
+        self.assertEqual(fault.fault, "disconnected")
+        self.assertFalse(fault.exceeded)
+        self.assertFalse(self.w.snapshot(fault.trip).fault)
+
     def test_bad_readings(self):
         for vals in [
             dict(retained=True),

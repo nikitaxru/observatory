@@ -1,5 +1,6 @@
 import json
 import tempfile
+import threading
 import unittest
 from datetime import timedelta
 from pathlib import Path
@@ -67,11 +68,51 @@ class Windows(unittest.TestCase):
             program.run([self.job], self.root, self.factory, self.lab.sleep_closed)
         rec = next((self.root / "windows").glob("*.json"))
         self.assertEqual(json.loads(rec.read_text())["state"], "failed")
-        for status in ("failed", "claimed", "running"):
+        for status in ("failed", "claimed", "running", "conditions_lost"):
             rec.write_text(json.dumps(dict(state=status)))
             with self.assertRaisesRegex(RuntimeError, "inspect interrupted"):
                 program.run([self.job], self.root, self.factory, self.lab.sleep_closed)
         self.assertNotIn("startexposure", self.lab.commands)
+
+    def test_incomplete_or_misfiled_shutdown_proof_blocks_restart(self):
+        ledger = self.root / "windows"
+        ledger.mkdir()
+        path = ledger / "previous.json"
+        for state in ("complete", "skipped", "unavailable", "conditions_lost"):
+            for proof in (None, False, 1, "true"):
+                with self.subTest(state=state, proof=proof):
+                    record = dict(id="previous", state=state, shutdown_ok=proof, sha256="old")
+                    path.write_text(json.dumps(record))
+                    with self.assertRaisesRegex(RuntimeError, "inspect interrupted"):
+                        program.pending([self.job], self.root)
+        path.write_text(json.dumps(dict(record, id="other", shutdown_ok=True)))
+        with self.assertRaisesRegex(ValueError, "mismatched window"):
+            program.pending([self.job], self.root)
+        path.write_text('{"state":"failed","state":"expired","id":"previous","sha256":"old"}')
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            program.pending([self.job], self.root)
+
+    def test_dawn_after_opening_closes_before_a_later_dark_window(self):
+        jobs = json.loads(Path("examples/program.example.json").read_text())
+
+        def factory():
+            instance = self.factory()
+            dark = instance.sky.dark
+            instance.sky.dark = lambda now, limit: (
+                (
+                    self.lab.commands.count("startexposure") != 1
+                    or self.lab.commands.count("abortexposure") == 1
+                )
+                and dark(now, limit)
+            )
+            return instance
+
+        records = program.run(jobs, self.root, factory, self.lab.sleep_closed)
+        self.assertEqual([r["state"] for r in records], ["conditions_lost", "complete"])
+        self.assertIn("sun", records[0]["reason"])
+        self.assertFalse(records[0]["files"])
+        self.assertTrue(all(r["shutdown_ok"] for r in records))
+        self.assertEqual(self.lab.commands.count("abortexposure"), 1)
 
     def test_rain_entire_window_then_clear(self):
         self.lab.values["rainrate"] = 1
@@ -104,7 +145,62 @@ class Network(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.lab = Observatory()
-        self.session = self.enterContext(loopback(self.lab, self.root))()
+        self.factory = self.enterContext(loopback(self.lab, self.root))
+        self.session = self.factory()
+
+    def assert_failed_window(self, message):
+        jobs = json.loads(Path("examples/program.example.json").read_text())
+        with self.assertRaisesRegex(RuntimeError, message):
+            program.run(jobs, self.root, self.factory, self.lab.sleep_closed)
+        logs = list((self.root / "windows").glob("*.json"))
+        self.assertEqual(len(logs), 1)
+        self.assertEqual(json.loads(logs[0].read_text())["state"], "failed")
+        with self.assertRaisesRegex(RuntimeError, "inspect interrupted"):
+            program.pending(jobs, self.root)
+        self.assertEqual(self.lab.commands.count("startexposure"), 1)
+        self.assertTrue(self.lab.get("atpark"))
+        self.assertTrue(self.lab.plant.c.home)
+        self.assertEqual(self.lab.plant.c.shutter, "closed")
+
+    def test_lost_camera_abort_ack_blocks_the_next_window_even_in_rain(self):
+        wait = self.lab.wait
+        self.lab.lose_ack.add("abortexposure")
+
+        def rain():
+            if self.lab.requests["startexposure"]:
+                self.lab.values["rainrate"] = 1
+            wait()
+
+        self.lab.wait = rain
+        self.assert_failed_window("abort camera")
+        self.assertEqual(self.lab.requests["abortexposure"], 1)
+
+    def test_bad_telemetry_then_rain_is_not_an_ordinary_weather_stop(self):
+        wait = self.lab.wait
+
+        def broken_station():
+            if self.lab.requests["startexposure"]:
+                self.lab.weather.receive(b"{}")
+                self.lab.values["rainrate"] = 1
+            wait()
+
+        self.lab.wait = broken_station
+        self.assert_failed_window("weather telemetry: invalid sample")
+
+    def test_rain_cannot_hide_unresolved_image_transfer(self):
+        wait = self.lab.wait
+        loading, abandoned = threading.Event(), threading.Event()
+        self.lab.stall["imagearray"] = (loading, abandoned)
+
+        def rain_during_readout():
+            if loading.is_set():
+                self.lab.values["rainrate"] = 1
+            wait()
+
+        self.lab.wait = rain_during_readout
+        self.assert_failed_window("unresolved camera readout")
+        self.assertTrue(abandoned.wait(3))
+        self.assertFalse(list(self.root.glob("*.fits")))
 
     def test_async_park_false_positive_and_lost_ack(self):
         self.lab.values["atpark"] = False

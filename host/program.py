@@ -9,8 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .config import validate_plan
-from .links import secured
-from .session import NoConditions
+from .links import secured, unique_fields
+from .session import ConditionsChanged, NoConditions
 
 
 def utc(value):
@@ -63,19 +63,23 @@ def write_record(path, record, creating=False):
 def pending(program, root):
     ledger = Path(root) / "windows"
     rows = windows(program)
+    finished = {}
     for record in ledger.glob("*.json"):
-        if json.loads(record.read_text())["state"] not in {
-            "complete",
-            "expired",
-            "unavailable",
-            "skipped",
-        }:
+        saved = json.loads(record.read_text(), object_pairs_hook=unique_fields)
+        # An already expired window can be recorded without touching any device.
+        if saved["state"] != "expired" and (
+            saved["state"] not in {"complete", "unavailable", "skipped", "conditions_lost"}
+            or saved.get("shutdown_ok") is not True
+        ):
             raise RuntimeError("inspect interrupted or failed observation: " + str(record))
+        if saved.get("id") != record.stem:
+            raise ValueError("mismatched window record: " + str(record))
+        finished[record] = saved["sha256"]
     todo = []
     for name, start, end, digest, targets in rows:
         path = ledger / (name + ".json")
-        if path.exists():
-            if json.loads(path.read_text())["sha256"] != digest:
+        if path in finished:
+            if finished[path] != digest:
                 raise ValueError("changed contents of recorded window " + name)
             continue
         todo.append((path, start, end, digest, targets))
@@ -140,6 +144,15 @@ def run(program, root, factory, sleep):
                     if not s.shutdown_ok:
                         raise
                     record["state"] = "unavailable"
+                except ConditionsChanged as exc:
+                    # A normal weather stop can skip to the next *distinct* window.
+                    # Never turn a camera or standby failure into a weather skip.
+                    if not s.shutdown_ok or not s.at_rest():
+                        raise RuntimeError(
+                            "standby not verified after change of conditions"
+                        ) from exc
+                    s.camera_state(require_idle=True)
+                    record.update(state="conditions_lost", reason=str(exc))
                 if not s.shutdown_ok:
                     raise RuntimeError("closure or mount standby not verified")
                 final = s.board.exchange(False)

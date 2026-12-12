@@ -11,9 +11,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import paho.mqtt.publish as publish
+from astropy.io import fits
 
+from host import program
 from host.links import secured
 from host.weather import Weather
+from sim.audiostar import PROFILE, AudioStarLab
 from sim.demo import SITE, Lab
 from sim.network_demo import Observatory, loopback
 
@@ -83,6 +86,49 @@ class Broker(unittest.TestCase):
         until(w.ok)
         self.proc.terminate()
         until(lambda: not w.ok())
+
+    def test_rain_between_polls_ends_only_the_active_audiostar_window(self):
+        lab = AudioStarLab()
+        lab.weather = self.connect(lab.seconds, lab.utc)
+        plan = json.loads(Path("examples/program.example.json").read_text())
+        wet = []
+
+        def advance():
+            # Only this Mosquitto broker supplies telemetry, including after
+            # fast-forwarding through daytime with the mount at rest.
+            Lab.wait(lab)
+            if lab.requests["startexposure"] == 2 and not wet:
+                self.assertEqual(lab.plant.c.shutter, "open")
+                self.assertFalse(lab.plant.c.home)
+                wet.append(lab.utc())
+                self.send(0.3)
+                until(lambda: lab.weather.reason == "weather outside limits")
+                lab.plant.advance(20, None)
+                self.send(0)
+                until(lab.weather.ok)
+            elif (lab.utc() - lab.weather.last).total_seconds() > 12:
+                stamp = lab.utc()
+                self.send(0)
+                until(lambda: lab.weather.last == stamp)
+
+        lab.wait = advance
+        with loopback(lab, self.root, {"audiostar": PROFILE}) as factory:
+            records = program.run(plan, self.root, factory, lab.sleep_closed)
+            self.assertEqual([r["state"] for r in records], ["conditions_lost", "complete"])
+            self.assertIn("rain_mm_h", records[0]["reason"])
+            self.assertTrue(all(r["shutdown_ok"] for r in records))
+            self.assertEqual(program.run(plan, self.root, factory, lab.sleep_closed), [])
+        self.assertEqual(lab.requests["abortexposure"], 1)
+        self.assertEqual(lab.requests["startexposure"], 3)
+        self.assertEqual(lab.track_commands, [False, True, False, True, False])
+        self.assertTrue(secured(lab.plant.c.snapshot()))
+        self.assertFalse(list(self.root.glob("*.part")))
+        self.assertEqual(len(list(self.root.glob("*.fits"))), 2)
+        for record, target in zip(records, ("M1", "M45"), strict=True):
+            self.assertEqual(len(record["files"]), 1)
+            with fits.open(self.root / record["files"][0], checksum=True) as hdus:
+                self.assertEqual(hdus[0].header["OBJECT"], target)
+                self.assertEqual(hdus[0].verify_checksum(), 1)
 
     def test_disconnect_during_stalled_image_transfer(self):
         lab = Observatory()

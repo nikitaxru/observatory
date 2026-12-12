@@ -33,6 +33,10 @@ class NoConditions(TimeoutError):
     """The weather or darkness window never permitted opening."""
 
 
+class ConditionsChanged(RuntimeError):
+    """Valid measurements ended this window. Hardware and telemetry faults are separate."""
+
+
 class Clock:
     def utc(self):
         return datetime.now(timezone.utc)
@@ -80,15 +84,19 @@ class Session:
         with self.logfile.open("a") as f:
             f.write(json.dumps(entry, allow_nan=False) + "\n")
 
-    def favorable(self):
+    def conditions(self):
         if self.safety is None:
-            trip, weather_ok = self.weather.snapshot()
-            if trip != self.last_trip:
-                self.last_trip = trip
-                return False
-        else:
-            weather_ok = safe_weather(self.safety, self.weather, self.cfg)
-        return weather_ok and self.sky.dark(self.clock.utc(), self.cfg["sun_max"])
+            sample = self.weather.snapshot(self.last_trip)
+            self.last_trip = sample.trip
+            if sample.fault:
+                return RuntimeError("weather telemetry: " + sample.fault)
+            if sample.exceeded:
+                return ConditionsChanged("weather limit: " + ", ".join(sample.exceeded))
+        elif not safe_weather(self.safety, self.weather, self.cfg):
+            return RuntimeError("weather or safety monitor")
+        if not self.sky.dark(self.clock.utc(), self.cfg["sun_max"]):
+            return ConditionsChanged("sun above observing limit")
+        return None
 
     def position_check(self):
         st = self.status
@@ -143,17 +151,17 @@ class Session:
         if self.remaining() <= 0:
             self.board.exchange(False)
             raise TimeoutError("observation window ended")
-        good = self.favorable()
-        if not good and self.active:
+        problem = self.conditions()
+        if problem is not None and self.active:
             self.board.exchange(False)
-            raise RuntimeError("weather or dawn")
+            raise problem
         if self.ring and (command == "OPEN" or command.startswith("AZ ")):
             if (
                 not self.ready()
                 or self.clock.seconds() - self.ring.valid > self.ring.cfg["timeout_s"]
             ):
                 raise RuntimeError("waiting for an independent azimuth")
-        self.status = self.board.exchange(good, command)
+        self.status = self.board.exchange(problem is None, command)
         self.position_check()
         if self.active and (not self.status["permit"] or self.status["protect"]):
             raise RuntimeError("local interlock or expired lease")
@@ -381,11 +389,19 @@ class Session:
             if self.ring and not self.ready():
                 self.until(self.ready, self.cfg["slew_timeout"])
             partial.replace(path)
-        except BaseException:
+        except BaseException as exc:
             # Do not wait for I/O before closing. The writer may still hold the file.
-            cancel.set()
             if work is not None:
-                work.add_done_callback(lambda _: partial.unlink(missing_ok=True))
+                done = work.done()
+                cancel.set()
+                if done:
+                    partial.unlink(missing_ok=True)
+                else:
+                    work.add_done_callback(lambda _: partial.unlink(missing_ok=True))
+                if isinstance(exc, ConditionsChanged) and (
+                    not done or work.exception() is not None
+                ):
+                    raise RuntimeError(f"{exc}, unresolved camera readout") from exc
             raise
         finally:
             worker.shutdown(wait=False, cancel_futures=True)
