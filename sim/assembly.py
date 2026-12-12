@@ -12,7 +12,7 @@ from factory import copper
 from factory.bridges import short_plan
 from factory.dut import Device
 from factory.jig import Fixture
-from factory.runner import Link, check
+from factory.runner import Link, check, check_cold
 from factory.service import Protocol
 from factory.spec import INPUTS, OUTPUTS
 from hardware.logic import GateNetwork, node_map, unpopulated
@@ -43,6 +43,7 @@ class Bench:
         self.us = 0
         self.level = {}
         self.irq = {}
+        self.usb = True
         self.dut = Device(self.machine("dut"), self)
         self.jig = Fixture(self.machine("jig"), self)
 
@@ -51,6 +52,13 @@ class Bench:
             Link(ServicePort(self.dut, "0" * 16), self.dut.role),
             Link(ServicePort(self.jig, "1" * 16), self.jig.role),
         )
+
+    def accept(self, report):
+        self.usb = False
+        if check_cold(self.links()[1], report):
+            self.usb = True
+            check(*self.links(), report)
+        return report
 
     def sleep_ms(self, delay):
         self.us += delay * 1000
@@ -88,6 +96,16 @@ class Bench:
     def powered(self):
         return self.fault.get("switch", self.level.get(("jig", 13), 0))
 
+    def rails(self):
+        # Approximate steady voltages in mV. IR sees R1 and the jig's 20k divider.
+        # USB can support VSYS independently of the diode on the station.
+        v5 = 5000 * self.powered()
+        drop = self.fault.get("d1_drop", 700)
+        vsys = max(4700 if self.usb else 0, v5 - drop)
+        if drop == 0:
+            v5 = vsys
+        return (v5 * 20000 / 20220, 3300 if vsys else 0, vsys)
+
     def read(self, side, pin):
         if side == "dut":
             if pin < 12:
@@ -99,6 +117,8 @@ class Bench:
         elif pin == 14:
             return self.level.get(("dut", 14), 0)
         elif pin in (12, 15, 16, 17, 18):
+            if not self.usb and not self.rails()[1]:
+                return 0
             inputs = sum(self.input(i) << i for i in range(12))
             drive = sum(self.level["dut", 16 + i] << i for i in range(4))
             outputs = self.logic.outputs(inputs, drive, self.fault.get("stuck"))
@@ -108,7 +128,7 @@ class Bench:
 
     def mv(self, side, pin):
         if side == "jig":
-            nominal = (2470 * self.powered(), 1650, 2350)[pin - 26]
+            nominal = self.rails()[pin - 26] / 2
             return self.fault.get("rails", {}).get(pin, nominal)
         if pin in self.fault.get("adc", {}):
             return self.fault["adc"][pin]
@@ -171,6 +191,8 @@ class Bench:
 
 
 def faults():
+    for drop, failure in ((5000, "open"), (0, "short"), (1400, "excessive drop")):
+        yield "D1 " + failure, {"d1_drop": drop}
     for state in (0, 1):
         yield f"U1.20 J1_LOST stuck {state}", {"j1_lost": state}
         yield f"J1 supply switch stuck {state}", {"switch": state}
@@ -200,8 +222,10 @@ def faults():
 def sweep():
     rows = []
     for name, fault in faults():
-        result = check(*Bench(fault).links(), {})
-        phase = result["rows"][-1]["vector"]["name"] if result["rows"] else "supply"
+        result = Bench(fault).accept({"rows": []})
+        phase = "supply" if "power" in result else "J1 standalone"
+        if result["rows"]:
+            phase = result["rows"][-1]["vector"]["name"]
         rows.append([name, result["result"], phase, ", ".join(result["errors"])])
     path = Path("build/factory/faults.csv")
     with path.open("w", newline="") as file:

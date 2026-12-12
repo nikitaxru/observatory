@@ -16,6 +16,16 @@ class Link:
         self.token = secrets.token_hex(8)
         self.seq = 0
 
+    def identify(self):
+        uid = self.call("hello")
+        if (
+            not isinstance(uid, str)
+            or len(uid) != 16
+            or not all(c in "0123456789abcdef" for c in uid)
+        ):
+            raise ValueError("invalid " + self.role + " identity")
+        return uid
+
     def call(self, command, args=None):
         header = [self.token, self.seq, self.role, command]
         self.port.write(frame(json.dumps(header + [args])))
@@ -45,12 +55,48 @@ def readings(data, limits):
     return data
 
 
-def check_idle(jig, row, command, args, powered=True):
+def check_idle(jig, row, command, args, powered=True, *, usb=True):
     rails = readings(jig.call(command, args), (6600, 6600, 6600, 31))
     row["rails_mv"], row["idle"] = rails[:3], rails[3]
-    errors = supply_errors(row["rails_mv"], powered)
+    errors = supply_errors(row["rails_mv"], powered, usb=usb)
     errors.extend("idle " + e for e in differences(OUTPUTS, row["idle"], 0))
     return errors
+
+
+def release(link, report):
+    try:
+        if link.call("release") != []:
+            raise ValueError("release not acknowledged")
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        report["errors"].append("release: " + str(exc))
+        report["result"] = "INCOMPLETE"
+
+
+def check_cold(jig, report):
+    """Only the jig has USB. No stimulus except the current-limited J1 supply."""
+    rows = []
+    report.update(result="INCOMPLETE", errors=[], cold_power=rows)
+    try:
+        report["cold_fixture"] = jig.identify()
+        for powered in (False, True, False):
+            # Allow bulk capacitors to discharge. Never retry a loaded
+            # measurement, an asserted output or a protocol error.
+            for _ in range(1 if powered else 30):
+                row = dict(powered=powered)
+                rows.append(row)
+                errors = check_idle(jig, row, "supply", int(powered), powered, usb=False)
+                if not errors or row["idle"]:
+                    break
+            if errors:
+                report["errors"].extend(errors)
+                report["result"] = "FAIL"
+                break
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        report["errors"].append(str(exc))
+    finally:
+        release(jig, report)
+    # A successful supply test alone cannot produce a passing assembly record.
+    return not report["errors"]
 
 
 def check_supply(dut, jig, report, powered):
@@ -72,15 +118,10 @@ def check(dut, jig, report):
     """Stop at the first failed measurement. Always attempt to neutralize both ends."""
     report.update(result="INCOMPLETE", rows=[], errors=[], power=[])
     try:
-        for label, link in (("dut", dut), ("fixture", jig)):
-            uid = link.call("hello")
-            if (
-                not isinstance(uid, str)
-                or len(uid) != 16
-                or not all(c in "0123456789abcdef" for c in uid)
-            ):
-                raise ValueError("invalid " + label + " identity")
-            report[label] = uid
+        report["dut"] = dut.identify()
+        report["fixture"] = jig.identify()
+        if "cold_fixture" in report and report["fixture"] != report["cold_fixture"]:
+            raise ValueError("fixture changed after J1 test")
         if report["dut"] == report["fixture"]:
             raise ValueError("duplicate Pico identity")
         for powered in (False, True):
@@ -105,10 +146,5 @@ def check(dut, jig, report):
         report["errors"].append(str(exc))
     finally:
         for link in (dut, jig):
-            try:
-                if link.call("release") != []:
-                    raise ValueError("release not acknowledged")
-            except (OSError, ValueError, TypeError, KeyError) as exc:
-                report["errors"].append("release: " + str(exc))
-                report["result"] = "INCOMPLETE"
+            release(link, report)
     return report

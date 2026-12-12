@@ -12,7 +12,7 @@ import serial
 from . import service
 from .copper import Artwork
 from .inspection import inspect
-from .runner import Link, check
+from .runner import Link, check, check_cold
 
 
 def preflight(args, report):
@@ -40,7 +40,8 @@ def run(args, report):
     if args.simulate:
         from sim.assembly import Bench
 
-        check(*Bench().links(), report)
+        report["scope"] = "J1 standalone and functional"
+        Bench().accept(report)
         return
     if args.assembly:
         report["scope"] = "recorded inspection and resistance measurements"
@@ -49,7 +50,7 @@ def run(args, report):
         if args.offline:
             report["result"] = "PASS"
             return
-        report["scope"] += " and functional"
+        report["scope"] += ", J1 standalone and functional"
     elif args.inspection:
         report["scope"] = "recorded inspection and functional"
         report["inspection"] = inspect(args.inspection, args.serial)
@@ -63,8 +64,16 @@ def run(args, report):
             port.reset_input_buffer()
             return Link(port, role)
 
-        dut = connect(args.dut, service.DUT)
         jig = connect(args.fixture, service.JIG)
+        if args.assembly:
+            if not check_cold(jig, report):
+                return
+            try:
+                input("J1 off. Connect this board's USB, wait for the DUT port, then press Enter. ")
+            except EOFError as exc:
+                raise ValueError("DUT connection not confirmed") from exc
+            jig = Link(jig.port, service.JIG)
+        dut = connect(args.dut, service.DUT)
         check(dut, jig, report)
 
 

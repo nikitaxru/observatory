@@ -4,13 +4,14 @@ import io
 import json
 import sys
 import unittest
+from itertools import product
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from factory import service
 from factory.inspection import checklist, validate
-from factory.runner import Link, check
-from factory.spec import Vector, diagnose, expected_mask, vectors
+from factory.runner import Link, check, check_cold
+from factory.spec import Vector, diagnose, expected_mask, supply_errors, vectors
 from firmware import wire
 from sim.assembly import Bench
 
@@ -20,6 +21,68 @@ def bench(**fault):
 
 
 class FixtureTest(unittest.TestCase):
+    def test_cold_diode_window_with_divider_and_measurement_errors(self):
+        # Two independent 1% dividers, including R1 ahead of the IR divider.
+        # Assume +/-25 mV of additional error per reconstructed rail.
+        def readings(mv, series=0):
+            for top, bottom, error in product((9900, 10100), (9900, 10100), (-25, 25)):
+                yield 2 * mv * bottom / (series + top + bottom) + error
+
+        for v5, r1, drop in product((4900, 5100), (217.8, 222.2), (0, 500, 900, 1400)):
+            for ir, vsys in product(readings(v5, r1), readings(v5 - drop)):
+                errors = supply_errors([ir, 3300, vsys], usb=False)
+                self.assertEqual(bool(errors), drop in (0, 1400), (v5, r1, drop, ir, vsys))
+
+    def test_usb_hides_open_diode_but_j1_only_test_rejects_it(self):
+        lab = bench(d1_drop=5000)
+        lab.logic.outputs = lambda inputs, drive, _: expected_mask(Vector("", inputs, drive))
+        self.assertEqual(check(*lab.links(), {})["result"], "PASS")
+        lab.dut.execute = Mock(side_effect=AssertionError("no DUT commands"))
+        result = lab.accept({})
+        self.assertEqual(result["result"], "FAIL")
+        self.assertIn("D1", " ".join(result["errors"]))
+        self.assertNotIn("power", result)
+        self.assertFalse(lab.powered())
+
+    def test_usb_backfeed_refuses_to_turn_on_j1(self):
+        lab = bench()
+        result = {}
+        self.assertFalse(check_cold(lab.links()[1], result))
+        self.assertEqual(result["result"], "FAIL")
+        self.assertTrue(all(not step["powered"] for step in result["cold_power"]))
+        self.assertFalse(lab.powered())
+
+    def test_rail_decay_allowed_only_with_j1_off(self):
+        lab = bench()
+        lab.usb = False
+        lab.rails = Mock(
+            side_effect=lambda: (
+                (0, 1300, 1800)
+                if lab.us <= 300000
+                else (4940, 3300, 4300)
+                if lab.powered()
+                else (0, 0, 0)
+            )
+        )
+        result = {}
+        self.assertTrue(check_cold(lab.links()[1], result))
+        self.assertEqual(result["result"], "INCOMPLETE")
+        self.assertEqual([r["powered"] for r in result["cold_power"]], [0, 0, 0, 1, 0])
+        self.assertFalse(lab.powered())
+
+    def test_fixture_identity_change_blocks_functional_test(self):
+        lab = bench()
+        lab.usb = False
+        result = {}
+        self.assertTrue(check_cold(lab.links()[1], result))
+        lab.usb = True
+        dut, jig = lab.links()
+        jig.port.protocol.uid = "2" * 16
+        check(dut, jig, result)
+        self.assertEqual(result["result"], "INCOMPLETE")
+        self.assertIn("fixture changed", result["errors"][0])
+        self.assertEqual(result["power"], [])
+
     def test_legacy_service_cannot_run_a_single_vector(self):
         for side in ("dut", "jig"):
             with self.subTest(side=side):

@@ -4,14 +4,16 @@ import io
 import json
 import sys
 import unittest
-from contextlib import chdir, redirect_stdout
+from contextlib import chdir, nullcontext, redirect_stdout
 from itertools import combinations
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from factory import __main__ as cli
 from factory.service import REVISION
+from sim.assembly import Bench
 
 XML = f"""<export>
 <design><sheet><title_block><rev>{REVISION}</rev></title_block></sheet></design>
@@ -112,6 +114,30 @@ class Acceptance(unittest.TestCase):
         self.usb.assert_called_once()
         self.assertEqual(report["errors"], ["USB"])
         self.assertEqual(report["measurements"]["bridges"]["result"], "PASS")
+
+    def test_dut_port_opens_only_after_j1_discharge_and_usb_confirmation(self):
+        lab = Bench(logic=SimpleNamespace(outputs=lambda *_: 0))
+        lab.usb = False
+        jig = lab.links()[1].port
+        jig.reset_input_buffer = lambda: None
+
+        def connect(port, *args, **kwargs):
+            if port == "J":
+                return nullcontext(jig)
+            raise OSError("DUT not connected")
+
+        self.usb.side_effect = connect
+        with patch("builtins.input", side_effect=EOFError):
+            result = self.execute("INCOMPLETE")
+        self.assertEqual(result["errors"], ["DUT connection not confirmed"])
+        self.assertEqual([r["powered"] for r in result["cold_power"]], [0, 1, 0])
+        self.assertFalse(lab.powered())
+        self.usb.assert_called_once()
+        Path("run.json").unlink()
+        with patch("builtins.input", return_value=""):
+            result = self.execute("INCOMPLETE")
+        self.assertEqual(result["errors"], ["DUT not connected"])
+        self.assertEqual(self.usb.call_args.args[0], "U")
 
     def test_defective_or_mixed_records_cannot_start_bench(self):
         for file, before, after, verdict in [

@@ -57,13 +57,23 @@ def differences(labels, actual, expected):
     ]
 
 
-def supply_errors(rails, powered=True):
-    limits = RAILS if powered else ((RAILS[0][0], 0, 250), *RAILS[1:])
-    return [
+def supply_errors(rails, powered=True, *, usb=True):
+    limits = list(RAILS)
+    if not powered:
+        for i in range(1 if usb else 3):
+            limits[i] = (RAILS[i][0], 0, 250)
+    elif not usb:
+        # J1 feeds VSYS through the station's silicon diode. The normal
+        # USB-backed VSYS threshold does not apply to this measurement.
+        limits[2] = (RAILS[2][0], 3550, 5000)
+    errors = [
         f"{name} outside {lo}..{hi} mV"
         for (name, lo, hi), value in zip(limits, rails, strict=True)
         if not lo <= value <= hi
     ]
+    if powered and not usb and not 250 <= rails[0] - rails[2] <= 1100:
+        errors.append("D1 path: IR minus VSYS outside 250..1100 mV")
+    return errors
 
 
 def diagnose(v, sample, capture):
