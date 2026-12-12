@@ -8,22 +8,22 @@ import tempfile
 from pathlib import Path
 
 from factory.spec import CS_TEST_MV
-from scripts.check_netlist import check
+from scripts.check_netlist import check, check_guard
 
 OUT = Path("build").resolve()
-PROJECT = Path("hardware/station")
+PROJECT = Path("hardware")
 
 
-def kicad_check():
+def kicad_check(name, output, verify):
     cli = os.environ.get("KICAD_CLI") or shutil.which("kicad-cli")
     if not cli:
         raise SystemExit("Set KICAD_CLI to the KiCad 10 executable or add kicad-cli to PATH.")
-    OUT.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=OUT) as work:
+    output.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output) as work:
         folder = Path(work)
         cad = shutil.copytree(
-            PROJECT,
-            folder / "station",
+            PROJECT / name,
+            folder / name,
             ignore=shutil.ignore_patterns("*.kicad_prl", "*-backups", "~*", "_autosave-*"),
         )
         config = folder / "config"
@@ -34,7 +34,7 @@ def kicad_check():
             subprocess.run([cli, *args], cwd=cad, env=env, check=True)
 
         kc("version")
-        kc("sch", "erc", "--exit-code-violations", "-o", OUT / "erc.txt", "station.kicad_sch")
+        kc("sch", "erc", "--exit-code-violations", "-o", output / "erc.txt", f"{name}.kicad_sch")
         kc(
             "pcb",
             "drc",
@@ -43,8 +43,8 @@ def kicad_check():
             "--save-board",
             "--exit-code-violations",
             "-o",
-            OUT / "drc.txt",
-            "station.kicad_pcb",
+            output / "drc.txt",
+            f"{name}.kicad_pcb",
         )
         kc(
             "sch",
@@ -53,11 +53,11 @@ def kicad_check():
             "--format",
             "kicadxml",
             "-o",
-            OUT / "station.xml",
-            "station.kicad_sch",
+            output / f"{name}.xml",
+            f"{name}.kicad_sch",
         )
-        check(OUT / "station.xml", OUT / "bom.csv")
-        kc("pcb", "export", "ipcd356", "-o", OUT / "station.d356", "station.kicad_pcb")
+        verify(output / f"{name}.xml", output / "bom.csv")
+        kc("pcb", "export", "ipcd356", "-o", output / f"{name}.d356", f"{name}.kicad_pcb")
         kc(
             "sch",
             "export",
@@ -65,8 +65,8 @@ def kicad_check():
             "--exclude-pdf-property-popups",
             "--exclude-pdf-metadata",
             "-o",
-            OUT / "schematic.pdf",
-            "station.kicad_sch",
+            output / "schematic.pdf",
+            f"{name}.kicad_sch",
         )
         for side, filename in (("F", "layout.pdf"), ("B", "fixture.pdf")):
             kc(
@@ -81,8 +81,8 @@ def kicad_check():
                 "--layers",
                 f"{side}.Mask,{side}.Silkscreen,Edge.Cuts",
                 "-o",
-                OUT / filename,
-                "station.kicad_pcb",
+                output / filename,
+                f"{name}.kicad_pcb",
             )
 
 
@@ -106,7 +106,8 @@ def check_trace(name, windows):
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertions required for the verification suite")
-    kicad_check()
+    kicad_check("station", OUT, check)
+    kicad_check("guard", OUT / "guard", check_guard)
     check_trace(
         "power",
         {

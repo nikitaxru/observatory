@@ -15,8 +15,10 @@ def waveform(bounce, locked):
     edges = "5m 0 5.001m 3"
     if bounce:
         edges += " 5.3m 3 5.301m 0 6m 0 6.001m 3 6.2m 3 6.201m 0 7m 0 7.001m 3"
-    net = [line for line in net if not line.startswith(("Vposition", "Vlock"))]
+    net = [line for line in net if not line.startswith(("Vposition", "Vlock", "Sindex"))]
     net += [
+        "Rguard sense tap 40.3",
+        "Sindex tap slider pos 0 near",
         f"Vposition pos 0 PWL(0 0 {edges} 50m 3)",
         f"Vlock latch 0 {3 if locked else 0}",
         ".control",

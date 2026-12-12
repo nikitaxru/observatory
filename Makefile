@@ -63,6 +63,7 @@ hardware:
 	$(PY) -m scripts.check_hardware
 	$(PY) -m hardware.spice.probe
 	$(PY) -m hardware.spice.mod1
+	$(PY) -m hardware.spice.handover
 	$(PY) -m hardware.spice.slider
 
 service:
@@ -73,6 +74,7 @@ service:
 
 assembly: service hardware
 	$(PY) -m factory.inspection
+	$(PY) -m factory.inspection --guard
 	$(PY) -m factory.copper
 	$(PY) -m factory.copper --assembled
 	$(PY) -m factory.copper --bridges

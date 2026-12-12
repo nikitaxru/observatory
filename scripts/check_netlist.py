@@ -113,8 +113,60 @@ def check(path, output):
         assert actual & 3 != 3
     print("KiCad netlist: pin map and all 256 static interlock states in both directions passed")
 
+    write_bom(root, output)
+
+
+def write_bom(root, output):
     with output.open("w", newline="") as file:
         parts = list(bom(root))
         table = csv.DictWriter(file, fieldnames=list(parts[0]))
         table.writeheader()
         table.writerows(parts)
+
+
+def check_guard(path, output):
+    """Verify the topology, including unnamed internal nets and distinct returns."""
+    root = schematic(path.read_bytes(), "A")
+    nodes = node_map(root)
+    parts = {row["Reference"]: row["Value"] for row in bom(root)}
+    assert not unpopulated(root)
+    assert parts == {
+        "J1": "CTRL",
+        "J2": "PLATES",
+        "J3": "J8",
+        "Q1": "AO3401A",
+        "U1": "AQW212EH",
+        "U2": "AQW212EH",
+        "R1": "1k",
+        "R2": "220k",
+        "R7": "15R",
+        "R8": "15R",
+        **{f"R{i}": "270R" for i in range(3, 7)},
+        **{f"H{i}": "M3" for i in range(1, 5)},
+    }
+    pinout = {
+        "J1": "V33 GND COIL_EN K1_NC",
+        "J2": "PLATE_A PLATE_B",
+        "J3": "SENSE RETURN",
+        "Q1": "gate V33 CMD_ON",
+        "R1": "COIL_EN gate",
+        "R2": "V33 gate",
+        "R3": "CMD_ON led1a",
+        "R4": "CMD_ON led1b",
+        "R5": "K1_NC led2a",
+        "R6": "K1_NC led2b",
+        "U1": "led1a GND led1b GND LINK_B limit_b LINK_A limit_a",
+        "U2": "led2a GND led2b GND RETURN LINK_B SENSE LINK_A",
+        "R7": "limit_a PLATE_A",
+        "R8": "limit_b PLATE_B",
+    }
+    signals = {}
+    for ref, pins in pinout.items():
+        for i, name in enumerate(pins.split(), 1):
+            net = nodes.pop((ref, i))
+            assert signals.setdefault(name, net) == net, (ref, i, name)
+            if name.isupper():
+                assert net == name, (ref, i, name)
+    assert not nodes and len(set(signals.values())) == len(signals)
+    print("Guard A: separate control and return paths, all component pins checked")
+    write_bom(root, output)

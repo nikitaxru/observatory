@@ -7,20 +7,20 @@ from pathlib import Path
 
 from firmware.sensors import probe
 
+FRONT = Path("hardware/spice/settle.cir").read_text().split("Vposition")[0].splitlines()[1:]
 SAMPLES = (20, 150, 500, 1000)
 STATES = {"between": ("100meg", "100meg"), "open": ("0.2", "100meg"), "closed": ("100meg", "0.2")}
 
 
 def run(temp, dsr, shunt, reverse):
     # Share the actual station R29-31/C10 and harness values with the slider simulation.
-    front = Path("hardware/spice/settle.cir").read_text().split("Vposition")[0].splitlines()[1:]
     net = [
         "DDW passive plate test",
         f".temp {temp}",
         Path("hardware/spice/mod1.cir").read_text(),
         ".subckt station result plate pos",
     ]
-    net += [line.replace("probe", "result") for line in front]
+    net += [line.replace("probe", "result") for line in FRONT]
     net += [
         "Scontact sense plate pos 0 touch",
         ".ends station",

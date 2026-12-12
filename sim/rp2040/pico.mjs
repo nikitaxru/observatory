@@ -22,7 +22,12 @@ chip.flash.set(readFileSync(image), 0xa0000);
 
 const usb = new USBCDC(chip.usbCtrl);
 const watchdog = chip.peripherals[0x40058];
-const input = (pin, high) => chip.gpio[pin].setInputValue(Boolean(high));
+// rp2040js sets an edge flag on every setInputValue call. Only deliver
+// actual transitions, even when the 1 ms plant clock reuses a level.
+const input = (pin, high) => {
+  const pad = chip.gpio[pin];
+  if (pad.rawInputValue !== Boolean(high)) pad.setInputValue(Boolean(high));
+};
 const high = (pin) => chip.gpio[pin].value === GPIOPinState.High;
 const adc = (ch, mv) => { chip.adc.channelValues[ch] = Math.round(mv * 4095 / 3300); };
 const after = (ms, fn) => clock.createAlarm(fn).schedule(ms * 1e6);
@@ -136,13 +141,13 @@ function plant() {
     lastAB = ab;
   }
   const home = Math.abs(angle) <= 1.2;
-  input(2, home);
+  input(2, home && fault !== "index_drop");
   input(3, home && position >= 1);
   input(4, home && position <= 0);
-  input(10, relay);
+  input(10, relay && fault !== "aux_drop");
   const load = direction > 0 ? position < 1 : position > 0;
   adc(1, duty && relay ? (load ? 115 : 50) : 0);
-  adc(2, relay || Math.abs(angle) > 3 ? 930 : 65);
+  adc(2, (relay && !start.probeAttached) || Math.abs(angle) > 3 ? 930 : 65);
   after(1, plant);
 }
 
@@ -286,6 +291,17 @@ function next() {
     after(1, () => input(pin, true));
   }
   if (event === "remove") input(13, true);
+  if (event === "aux_drop" || event === "index_drop") {
+    assert(high(19) && high(18), "expected shutter motion");
+    const pin = event === "aux_drop" ? 10 : 2;
+    fault = event;
+    input(pin, false);
+    after(1, () => {
+      assert(!high(19), "ARM still enabled when contact recovered");
+      fault = "";
+      input(pin, true);
+    });
+  }
   if (event === "j1_on") input(15, false);
   if (event === "j1_loss") {
     assert(high(19), "expected active bridge");

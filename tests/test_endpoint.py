@@ -21,6 +21,45 @@ def moving(closing):
 
 
 class EndpointProof(unittest.TestCase):
+    def test_aux_alone_never_proves_isolation(self):
+        for mv in (0, 65, 690, 820, 3300):
+            p = Plant()
+            p.advance(2000)
+            self.assertEqual(p.tick("OPEN")["mode"], "engage")
+            p.override["probe_mv"] = mv
+            self.assertEqual(p.advance(600)["fault"], "probe_coupling")
+            self.assertFalse(p.position or p.c.duty or p.c.relay)
+
+    def test_isolation_must_persist_after_last_bad_sample(self):
+        for glitch in (dict(proof=False), dict(probe_mv=65), dict(selector_edge=True)):
+            p = Plant()
+            p.advance(2000)
+            p.tick("OPEN")
+            p.advance(220)
+            p.override.update(glitch)
+            p.tick()
+            p.override.clear()
+            self.assertEqual(p.advance(100)["mode"], "engage")
+            self.assertEqual(p.position, 0)
+            self.assertEqual(p.tick()["mode"], "travel")
+
+    def test_selector_chatter_cannot_extend_engagement(self):
+        p = Plant()
+        p.advance(2000)
+        p.tick("OPEN")
+        for n in range(30):
+            p.override.update(proof=n % 2)
+            p.tick()
+        self.assertEqual(p.c.error, "selector")
+        self.assertFalse(p.position or p.c.duty or p.c.relay)
+
+    def test_probe_reconnection_preempts_motion_and_commands(self):
+        for cmd in ("", "CLOSE", "STOP"):
+            p = moving(False)
+            p.override.update(probe_mv=65)
+            self.assertEqual(p.tick(cmd)["fault"], "probe_coupling")
+            self.assertFalse(p.c.duty or p.c.relay or p.c.permit)
+
     def test_false_terminal_while_drawing_current(self):
         for closing in (False, True):
             for command in ("", "CLOSE", "STOP"):

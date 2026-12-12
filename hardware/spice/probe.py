@@ -8,19 +8,20 @@ from pathlib import Path
 
 from factory.spec import RISE_US
 
-# Model at NC throws of the isolated selector, B returns to analog ground.
-# A stuck NO/NC or 12 V here is a wiring fault outside this model.
+# Unloaded jig and enabled Guard A. Two 15 ohm resistors with 1% tolerance,
+# and four PhotoMOS channels with up to 2.5 ohms per channel in series.
 LOADS = {"short": [0.1], "locked": [196, 220, 250], "unlocked": [19000, 21000], "away": [1e9]}
+EXTRA_OHMS = (0, 29.7, 40.3)
 WINDOWS = {"locked": (39, 100), "unlocked": (760, 865), "away": (890, 980)}
 
 
 def simulate():
     jobs = []
     for name, loads in LOADS.items():
-        for rl, ru, rd, leak in itertools.product(
-            loads, [9900, 10100], [3861, 3939], [-1e-6, 1e-6]
+        for rl, extra, ru, rd, leak in itertools.product(
+            loads, EXTRA_OHMS, [9900, 10100], [3861, 3939], [-1e-6, 1e-6]
         ):
-            jobs.append((name, rl, ru, rd, leak))
+            jobs.append((name, rl + extra, ru, rd, leak))
     circuit = ["DDW probe corners", "Vs v 0 3.3"]
     for i, (_, rl, ru, rd, leak) in enumerate(jobs):
         circuit.extend(
@@ -55,7 +56,7 @@ def simulate():
     assert len(values) == len(jobs)
     for name in LOADS:
         obs = [value for job, value in zip(jobs, values) if job[0] == name]
-        lo, hi = WINDOWS.get(name, (-10, 10))
+        lo, hi = WINDOWS.get(name, (-10, 25))
         print(f"{name:10s} {len(obs):2d} runs   {min(obs):7.2f} .. {max(obs):7.2f} mV")
         assert lo < min(obs) <= max(obs) < hi
 

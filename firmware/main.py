@@ -81,6 +81,22 @@ def run():
     for pin in (pins[5], pins[6], pins[7], key):
         if pin is not None:
             pin.irq(inhibit, trigger=Pin.IRQ_FALLING, hard=True)
+    # INDEX changes normally during azimuth travel. AUX should only switch
+    # while disarmed. Keep an edge even if the level recovers between polls.
+    armed = selector_edge = False
+
+    def selector_changed(pin):
+        nonlocal selector_edge
+        selector_edge = True
+        if armed:
+            inhibit(pin)
+
+    def index_lost(pin):
+        if c.relay:
+            inhibit(pin)
+
+    pins[8].irq(selector_changed, trigger=Pin.IRQ_RISING | Pin.IRQ_FALLING, hard=True)
+    pins[0].irq(index_lost, trigger=Pin.IRQ_FALLING, hard=True)
     # Unlike SAFE, losing DRY or MAINS must still allow a powered closure.
     weather_edge = False
 
@@ -146,9 +162,13 @@ def run():
                 # Never reuse a stalled ADC. Retain the DMA buffers until reset.
                 adc_failed = True
         previous = disable_irq()
+        changed = selector_edge
+        selector_edge = False
         edge_pending = weather_edge
         weather_edge = False
         enable_irq(previous)
+        if changed:
+            sample["selector_edge"] = True
         if edge_pending:
             sample["weather_edge"] = True
         t = time.ticks_ms()
@@ -168,6 +188,7 @@ def run():
         now = t
         if not c.duty:
             arm(0)
+            armed = False
             pwm.duty_u16(0)
         if ticket is not None:
             ticket.save(c)
@@ -177,14 +198,18 @@ def run():
         # Never overwrite an already handled trip with a stale drive request.
         previous = disable_irq()
         try:
+            if (c.relay and not pins[0]()) or (c.duty and (selector_edge or pins[8]() != c.relay)):
+                inhibit(None)
             if not interlock_lost:
                 select_k(int(c.relay))
                 if c.duty:
+                    armed = True
                     arm(1)
         finally:
             enable_irq(previous)
         if interlock_lost:
             arm(0)
+            armed = False
             pwm.duty_u16(0)
             select_k(0)
             if not c.error:

@@ -2,11 +2,11 @@
 
 Контроллер купола, синхронизация щели с телескопом и программа наблюдений по погоде. **Rev E для стенда.** Нужна проверка штатных разъёмов, датчиков, силовой части и зазоров. До приёмки подключать приводы и оставлять установку без присмотра нельзя.
 
-[Архитектура](docs/architecture.md) · [LX90 и AudioStar](docs/audiostar.md) · [Проект KiCad](hardware/station/station.kicad_pro) · [Разбор электроники](docs/electronics.md) · [Самопроверка и качество сборки](docs/assembly.md) · [Приёмка на месте](docs/commissioning.md)
+[Архитектура](docs/architecture.md) · [LX90 и AudioStar](docs/audiostar.md) · [Station E](hardware/station/station.kicad_pro) · [Guard A](hardware/guard/guard.kicad_pro) · [Разбор электроники](docs/electronics.md) · [Самопроверка и качество сборки](docs/assembly.md) · [Приёмка на месте](docs/commissioning.md)
 
 ## Запуск без оборудования
 
-Нужны Git, Make, uv, KiCad 10 CLI, ngspice и Mosquitto. Python 3.13 и зависимости указаны в [pyproject.toml](pyproject.toml) и [uv.lock](uv.lock). Если `kicad-cli` вне PATH, задайте `KICAD_CLI` полным путём к нему.
+Нужны Git, Make, uv, KiCad 10 CLI со стандартными библиотеками символов и корпусов, ngspice и Mosquitto. Python 3.13 и зависимости указаны в [pyproject.toml](pyproject.toml) и [uv.lock](uv.lock). Если `kicad-cli` вне PATH, задайте `KICAD_CLI` полным путём к нему.
 
 ```sh
 make setup
@@ -23,6 +23,7 @@ dev-gate make demo
 | Проскальзывание и восстановление | `build/wheel-slip.csv`, `build/recovery.csv` |
 | [Аварийный перезапуск](docs/program.md#если-процесс-наблюдений-прервался) и [служба Linux](examples/observatory.service) | `build/interruption.json` |
 | Две виртуальные ночи | `build/alpaca.json`, `build/audiostar.json` |
+| [Отключение измерителя J8](docs/electronics.md#подключение-guard-a) | `build/guard/schematic.pdf`, `build/guard/layout.pdf`, `build/guard/bom.csv`, `build/guard/inspection.csv`, `build/handover.csv` |
 | Четыре листа схемы, карта монтажа и комплектовка | `build/schematic.pdf`, `build/layout.pdf`, `build/bom.csv` |
 | Оснастка и приёмка | `build/fixture.pdf`, `build/station.d356`, `build/factory/copper.csv`, `build/factory/joints.csv`, `build/factory/bridges.csv`, `build/factory/inspection.csv`, `build/factory/simulation.json`, `build/factory/faults.csv` |
 | ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/power.txt`, `build/encoder.txt`, `build/current.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |
@@ -44,6 +45,6 @@ dev-gate make demo
 
 Rev E проверяет наличие питания J1 через GP15, даже когда Pico работает от USB. Для полной приёмки установить сервисные прошивки e2. Начать с [проверки D1 без USB на плате](docs/assembly.md#проверка-d1-без-подпитки-от-usb), затем проверить [фильтр J8](docs/assembly.md#переходный-процесс-на-j8). [Стендовая проверка](docs/assembly.md#стендовый-прогон) требует второго Pico и управляемого ключа питания J1 на оснастке. [Самопроверка при включении](docs/assembly.md#при-каждом-включении) выполняется без оснастки.
 
-До подключения приводов [проверить пульт по ASCOM](docs/audiostar.md), [проверить оба сигнала колеса](docs/commissioning.md#сбор-данных-до-настройки-вращения) и [измерить зону пластин](docs/commissioning.md#штатные-пластины). Наличие независимых INDEX, OPEN и CLOSED для управления приводами ещё нужно установить. [Проверка смещения и калибровка](docs/calibration.md) опирается на проход HOME. Между проходами общее проскальзывание колеса может остаться незамеченным.
+Подключение пластин к J8 требует [проверки Guard A](docs/assembly.md#проверка-guard-a) и [коммутации с K1](docs/commissioning.md#переключение-измерителя). До подключения приводов [проверить пульт по ASCOM](docs/audiostar.md), [проверить оба сигнала колеса](docs/commissioning.md#сбор-данных-до-настройки-вращения) и [измерить зону пластин](docs/commissioning.md#штатные-пластины). Наличие независимых INDEX, OPEN и CLOSED для управления приводами ещё нужно установить. [Проверка смещения и калибровка](docs/calibration.md) опирается на проход HOME. Между проходами общее проскальзывание колеса может остаться незамеченным.
 
 В базовой комплектации J10, R34, R35 и C16 пропускаются. [Дополнительные метки](docs/night.md) и камера отключены. [Сравнение вариантов позиционирования](docs/position-comparison.html) открывается локально в браузере. [Возврат после watchdog](docs/recovery.md) требует отдельного допуска.

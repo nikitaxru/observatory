@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from xml.etree import ElementTree
 
-from factory import copper
+from factory import copper, inspection
 from factory.bridges import short_plan
 from factory.dut import Device
 from factory.jig import Fixture
@@ -316,6 +316,35 @@ def check_bridges(nodes, isolated):
     print(f"SIMULATION: detected {len(nets)} distinct net shorts across {len(pairs)} pad pairs")
 
 
+def check_guard():
+    """Apply idealized meter readings to the same Guard A form as a technician."""
+    expected = inspection.manifest(guard=True)
+    with Path("build/guard/inspection.csv").open(newline="") as file:
+        template = list(csv.DictReader(file))
+    assert len(template) == len(expected) == 48
+    faults = list(product(("U1", "U2"), ("1", "2"), ("open", "short")))
+    for fault in [None, *faults]:
+        rows = []
+        for item in template:
+            row = dict(item, Serial="SIM", Visual="OK", Observed=item["Expected"])
+            if item["Unit"] == "mV":
+                state, a, b = item["Reference"].split("/")
+                switches = {"U1": state in ("00", "01"), "U2": state in ("01", "11")}
+                if fault and fault[1] == a[-1]:
+                    switches[fault[0]] = fault[2] == "short"
+                path = a[:2] != b[:2] and a[-1] == b[-1] and all(switches.values())
+                resistance = 15 + 2 * 0.83 if path else 1e7
+                row["Measured"] = str(1000 * resistance / (1000 + resistance))
+            elif item["Unit"]:
+                row["Measured"] = str((float(row["Min"]) + float(row["Max"])) / 2)
+            rows.append(row)
+        errors = inspection.validate(expected, rows, "SIM")
+        if bool(errors) != bool(fault):
+            raise RuntimeError((fault, errors))
+    print(f"SIMULATION: Guard A detected {len(faults)} single open or shorted switches")
+
+
 if __name__ == "__main__":
     sweep()
     check_leads()
+    check_guard()

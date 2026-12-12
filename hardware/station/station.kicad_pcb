@@ -7431,7 +7431,7 @@
 				)
 			)
 		)
-		(property "Value" "K1 NC"
+		(property "Value" "GUARD"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -8623,7 +8623,7 @@
 			)
 		)
 	)
-	(gr_text "K1 NC"
+	(gr_text "GUARD"
 		(at 154.488 65.668 0)
 		(layer "F.SilkS")
 		(uuid "64bc8c1e-8e9f-4268-a640-8dd7bccdf479")

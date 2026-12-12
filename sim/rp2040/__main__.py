@@ -264,6 +264,15 @@ def encoder_bounce():
     return interlock("bounce", "rotation_during_shutter")
 
 
+def selector():
+    with pico(position=1, probeAttached=True) as port:
+        board = Board(port)
+        expect_fault(lambda: wait(board, lambda s: s["mode"] == "travel", False), "probe_coupling")
+        last = port.samples[-1]
+        assert last["selected"] and not last["armed"] and last["driveMs"] == 0
+    return dict(attached_inhibited=True, aux=interlock("aux_drop"), index=interlock("index_drop"))
+
+
 def wheel_slip():
     result = []
     for initial, target, gap in ((16, 344, 3.75), (344, 16, -2.25)):
@@ -438,6 +447,7 @@ def run():
     path.write_text(json.dumps(result))
     prepare()
     for test in (
+        selector,
         j1_power,
         service,
         rotation_current,

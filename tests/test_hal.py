@@ -30,7 +30,7 @@ class HAL(unittest.TestCase):
         self.run_entry(phase="stalled")
 
     def test_trip_between_samples_without_recovery(self):
-        for pin in (7, 8, 9, 15):
+        for pin in (2, 7, 8, 9, 10, 15):
             for phase in ("between", "write"):
                 with self.subTest(pin=pin, phase=phase):
                     self.run_entry(pin, phase)
@@ -94,6 +94,8 @@ class HAL(unittest.TestCase):
                 assert kwargs["hard"]
                 if self.n >= 2:
                     edge = self.IRQ_RISING if self.n == 15 else self.IRQ_FALLING
+                    if self.n == 10:
+                        edge |= self.IRQ_RISING
                     assert kwargs["trigger"] == edge
                 irq[self.n] = callback
 

@@ -63,6 +63,8 @@ class Core:
         self.finishing_shutter = False
         self.self_test = "pending"
         self.boot_samples = 0
+        self.isolated_since = None
+        self.isolated_samples = 0
         self.now = self.since = self.last_tick = self.still = self.relay_since = 0
         self.zero = self.prev = self.prev_edges = None
         self.count = self.lease = self.good = self.docked = 0
@@ -444,6 +446,8 @@ class Core:
         else:
             self.relay_since = now
         reading = probe(s["probe_mv"])
+        if self.mode == "travel" and reading != "away":
+            return self.fail("probe_coupling")
         self.sample_index(s, reading, change, edges)
         self.sample_endpoint(s, reading)
         # Check the sample taken while PWM was still high. A brake or a CLOSE
@@ -619,7 +623,20 @@ class Core:
         if self.mode == "engage":
             if not s["index"]:
                 return self.fail("dock_lost")
-            if age >= 250 and s["proof"]:
+            if age > 500:
+                return self.fail(
+                    "probe_coupling" if s["proof"] and reading != "away" else "selector"
+                )
+            # A single late or bouncing AUX edge is insufficient. The J8
+            # divider must also return to its independent unloaded voltage.
+            if not s["proof"] or reading != "away" or s.get("selector_edge"):
+                self.isolated_since = None
+                self.isolated_samples = 0
+                return
+            if self.isolated_since is None:
+                self.isolated_since = now
+            self.isolated_samples += 1
+            if age >= 250 and self.isolated_samples >= 3 and now - self.isolated_since >= 100:
                 self.low = self.motion = 0
                 self.state("travel")
                 self.duty = 100
@@ -713,6 +730,8 @@ class Core:
         self.shutter = "opening" if self.direction > 0 else "closing"
         self.relay = True
         self.relay_since = now
+        self.isolated_since = None
+        self.isolated_samples = 0
         self.state("engage")
 
     def seek(self, s, reading):
