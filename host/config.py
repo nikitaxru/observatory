@@ -1,6 +1,7 @@
 """Reject partially specified site profiles before touching equipment."""
 
 from .audiostar import validate_profile
+from .cabinet import validate_cabinet
 from .links import number
 
 
@@ -29,6 +30,8 @@ def validate_weather(site):
 def validate(site):
     if site.get("commissioned") is not True or site.get("simulate", False):
         raise ValueError("uncommissioned station")
+    if "cabinet" in site:
+        validate_cabinet(site)
     for field, low, high in [
         ("lat", -90, 90),
         ("lon", -180, 180),

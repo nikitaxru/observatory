@@ -4,6 +4,14 @@
 
 [Архитектура](docs/architecture.md) · [LX90 и AudioStar](docs/audiostar.md) · [Station E](hardware/station/station.kicad_pro) · [Guard C](hardware/guard/guard.kicad_pro) · [Разбор электроники](docs/electronics.md) · [Самопроверка и качество сборки](docs/assembly.md) · [Приёмка на месте](docs/commissioning.md)
 
+## Контроллер в сборе
+
+[Ethernet и USB](docs/controller.md) · [Комплектование в Москве](docs/purchase.md) · [Профиль двух COM-портов](examples/cabinet.example.json) · [Компоновка](hardware/cabinet/layout.py) · [Жгуты](hardware/cabinet/wiring.py)
+
+Пульт остаётся на HBX монтировки. На малый порт AudioStar подключается #505. Пульт и Pico видит один выбранный компьютер через общий хаб. В режиме Ethernet им служит встроенный мини-ПК, в режиме USB — внешний. Перестановка кабеля допустима только после штатной остановки. Для инвентаризации на Windows выполните `python -m host.cabinet` в окружении проекта. Профиль добавляется в локальный `site.json` под ключом `cabinet`.
+
+После `make kit` из следующего раздела один раз выполните `dev-gate make cabinet-setup`, затем `dev-gate make cabinet`. Нужны uv с Python 3.12 для отдельного окружения САПР и доступ к GitHub/CDN пакетных менеджеров на этапе установки. Просмотрщик `build/cabinet/controller.html` открывается локально. В `build/DDW-controller.zip` находятся STEP, DXF для примерки, таблица подключений, документация и обе схемы. Для пересборки после изменения печатных плат обновите `make boards`.
+
 ## Платы и макет
 
 [Заказ прототипов](docs/fabrication.md) · [Сравнение с платой Германа](docs/comparison.md) · [Макет четырёх входов](docs/breadboard.html) · [Программа для макета](examples/breadboard.py)

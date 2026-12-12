@@ -4,7 +4,7 @@ export PYTHONNOUSERSITE := 1
 PY := .venv/bin/python
 SOURCES := host firmware factory sim tests scripts hardware examples
 
-.PHONY: conform help setup verify lint test firmware service simulate hardware assembly demo pico-setup pico boards viewer kit
+.PHONY: conform help setup verify lint test firmware service simulate hardware assembly demo pico-setup pico boards viewer kit cabinet-setup cabinet
 help:
 	@printf '%s\n' 'setup     Install the locked environment with uv' \
 	    'verify    Run the standard offline checks, including KiCad and ngspice' \
@@ -20,6 +20,8 @@ help:
 	    'boards    Check and export bare PCB archives, STEP, GLB and renders' \
 	    'viewer    Embed the exported models into an offline 3D viewer' \
 	    'kit       Export both boards, viewer, breadboard and complete prototype kit' \
+	    'cabinet-setup  Install the isolated CAD tools and fetch the Pololu STEP' \
+	    'cabinet   Build the enclosure, wiring and guide after boards and cabinet-setup' \
 	    'conform   Run external ConformU on local simulators only' \
 	    'demo      Run a virtual observation on a synthetic sky'
 
@@ -37,6 +39,19 @@ viewer:
 kit: boards
 	$(MAKE) viewer
 	$(PY) -m scripts.kit
+
+cabinet-setup:
+	uv venv --allow-existing --python 3.12 build/cadenv
+	uv pip install --python build/cadenv/bin/python cadquery==2.6.1 ezdxf==1.4.3 playwright==1.58.0 Markdown==3.10.2
+	build/cadenv/bin/python -m playwright install chromium --only-shell
+	mkdir -p build/enclosure
+	curl -fsSL https://www.pololu.com/file/0J1277/g2-high-power-motor-driver-md31b.step -o build/enclosure/g2.step
+
+cabinet:
+	$(PY) -m hardware.cabinet.wiring
+	build/cadenv/bin/python -m hardware.cabinet.cad
+	node scripts/viewer/build-cabinet.mjs
+	build/cadenv/bin/python scripts/cabinet_release.py
 
 pico-setup:
 	$(PY) -m sim.rp2040.images

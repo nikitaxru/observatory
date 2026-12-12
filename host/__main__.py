@@ -6,7 +6,7 @@ from pathlib import Path
 
 import serial
 
-from . import program
+from . import cabinet, program
 from .api import serve
 from .audiostar import AudioStar
 from .config import validate, validate_plan
@@ -17,6 +17,8 @@ from .weather import Weather
 
 
 def controller(stack, site):
+    if "cabinet" in site:
+        cabinet.verify(site, cabinet.inventory())
     usb = stack.enter_context(
         serial.Serial(
             site["usb"],
@@ -26,6 +28,8 @@ def controller(stack, site):
             exclusive=True,
         )
     )
+    if "cabinet" in site:
+        cabinet.verify(site, cabinet.inventory())
     usb.reset_input_buffer()
     return Board(usb)
 
@@ -55,7 +59,7 @@ def main():
     parser.add_argument("--site", default="site.json", type=Path)
     parser.add_argument("--plan", type=Path)
     args = parser.parse_args()
-    site = json.loads(args.site.read_text(), object_pairs_hook=unique_fields)
+    site = json.loads(args.site.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_fields)
     try:
         validate(site)
     except (ValueError, TypeError, KeyError) as exc:

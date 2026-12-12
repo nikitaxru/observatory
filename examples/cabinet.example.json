@@ -1,0 +1,5 @@
+{
+  "mode": "ethernet",
+  "station":   {"port": null, "id": null, "serial": null},
+  "audiostar": {"port": null, "id": null, "serial": null}
+}
