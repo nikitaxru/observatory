@@ -17,7 +17,7 @@ from .runner import Link, check, check_cold
 
 def preflight(args, report):
     """Re-evaluate the raw records before opening either USB port."""
-    board = Artwork(guard=args.guard)
+    board = Artwork(guard=args.guard, all_nets=args.all_nets)
     path = args.assembly
     report["inspection"] = inspect(path, args.serial, board, unpowered=args.unpowered)
     records = report["measurements"] = {}
@@ -45,6 +45,8 @@ def run(args, report):
         return
     if args.assembly:
         report["scope"] = "recorded inspection and resistance measurements"
+        if args.all_nets:
+            report["scope"] += ", all Station net pairs"
         if args.guard:
             report["scope"] += (
                 ", Guard unpowered only" if args.unpowered else ", Guard switch measurements"
@@ -91,6 +93,7 @@ def main():
     mode.add_argument("--dut", help="isolated service Pico serial port")
     parser.add_argument("--fixture")
     parser.add_argument("--guard", action="store_true", help="Guard C offline records only")
+    parser.add_argument("--all-nets", action="store_true", help="require all Station net pairs")
     parser.add_argument(
         "--unpowered", action="store_true", help="Guard C before power-up, switch fields blank"
     )
@@ -109,6 +112,8 @@ def main():
     args = parser.parse_args()
     if (args.guard and not args.offline) or (args.unpowered and not args.guard):
         parser.error("Guard requires --offline, --unpowered is only for Guard")
+    if args.all_nets and (not args.assembly or args.guard):
+        parser.error("--all-nets requires Station --assembly")
     limits = (args.continuity_max, args.isolation_min, args.joint_max, args.bridge_min)
     if any((value is not None) != bool(args.assembly) for value in limits):
         parser.error("provide --assembly and all four resistance limits together")

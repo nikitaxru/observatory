@@ -121,8 +121,9 @@ SCOPES = {
 class Artwork:
     """Use a single snapshot of the exported schematic for all measurements."""
 
-    def __init__(self, *, guard=False):
+    def __init__(self, *, guard=False, all_nets=False):
         self.guard = guard
+        self.all_nets = guard or all_nets
         self.revision = GUARD_REVISION if guard else REVISION
         self.folder = Path("build/guard" if guard else "build/factory")
         self.xml = Path("build/guard/guard.xml" if guard else "build/station.xml").read_bytes()
@@ -134,16 +135,27 @@ class Artwork:
         return Path("build/guard/guard.d356" if self.guard else "build/station.d356").read_bytes()
 
     def scope(self, kind):
-        if self.guard and kind == "bridges":
-            return "assembled shorts between every pair of Guard nets"
+        if self.all_nets and kind == "bridges":
+            name = "Guard" if self.guard else "Station"
+            return f"assembled shorts between every pair of {name} nets"
         return SCOPES[kind]
+
+    def template(self, kind):
+        if kind == "bridges" and self.all_nets and not self.guard:
+            return self.folder / "bridges-all.csv"
+        return self.folder / f"{kind}.csv"
 
     def pairs(self, kind):
         if kind == "bridges":
-            if self.guard:
-                # Small enough to check all nets, including control vs plate paths.
-                return {p: n for p, n in plan(self.nodes).items() if n[0] != n[1]}
-            return short_plan(self.nodes, self.layout)
+            pairs = {} if self.guard else short_plan(self.nodes, self.layout)
+            if self.all_nets:
+                # Keep the short form's exact pads and probe polarity. Only add
+                # representatives for net pairs it does not already cover.
+                covered = {frozenset(names) for names in pairs.values()}
+                for pads, names in plan(self.nodes).items():
+                    if names[0] != names[1] and frozenset(names) not in covered:
+                        pairs[pads] = names
+            return pairs
         if kind == "joints":
             return plan(self.nodes, omitted=unpopulated(self.root))
         if kind == "copper":
@@ -152,8 +164,9 @@ class Artwork:
 
     def measure(self, kind, path, serial, continuity, isolation):
         raw = path.read_bytes()
+        pairs = self.pairs(kind)
         result = validate(
-            self.pairs(kind),
+            pairs,
             io.StringIO(raw.decode("utf-8-sig")),
             serial,
             continuity,
@@ -172,6 +185,9 @@ class Artwork:
         )
         if kind == "bridges":
             result["bridge_min_ohm"] = isolation
+            result["expected_net_pairs"] = len({frozenset(names) for names in pairs.values()})
+            nets = len(set(self.nodes.values()))
+            result["total_net_pairs"] = nets * (nets - 1) // 2
             if not self.guard:
                 result["layout_sha256"] = hashlib.sha256(self.layout).hexdigest()
         return result
@@ -186,13 +202,16 @@ def main():
         "--assembled", action="store_true", help="unpowered board, probe component leads"
     )
     modes.add_argument("--bridges", action="store_true", help="unpowered pad and supply short test")
+    parser.add_argument("--all-nets", action="store_true", help="extend Station shorts to all nets")
     parser.add_argument("--bridge-min", type=float, help="minimum approved pad resistance in ohms")
     parser.add_argument("--serial")
     parser.add_argument("--continuity-max", type=float, help="maximum resistance in ohms")
     parser.add_argument("--isolation-min", type=float, help="minimum resistance in ohms")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
-    board = Artwork(guard=args.guard)
+    if args.all_nets and (not args.bridges or args.guard):
+        parser.error("--all-nets extends Station --bridges only")
+    board = Artwork(guard=args.guard, all_nets=args.all_nets)
     options = [args.measurements, args.serial, args.report]
     if args.bridges:
         if args.continuity_max is not None or args.isolation_min is not None:
@@ -210,7 +229,7 @@ def main():
             options.append(args.isolation_min)
     if all(item is None for item in options):
         pairs = board.pairs(kind)
-        template = board.folder / f"{kind}.csv"
+        template = board.template(kind)
         template.parent.mkdir(exist_ok=True)
         with template.open("w", newline="") as file:
             writer = csv.writer(file)

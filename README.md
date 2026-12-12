@@ -27,6 +27,7 @@ dev-gate make demo
 | [Приёмка Guard C до и после включения](docs/assembly.md#проверка-guard-c) | `build/guard/copper.csv`, `build/guard/joints.csv`, `build/guard/bridges.csv`, `build/guard/inspection.csv`, `build/guard/faults.csv` |
 | Четыре листа схемы, карта монтажа и комплектовка | `build/schematic.pdf`, `build/layout.pdf`, `build/bom.csv` |
 | Оснастка и приёмка | `build/fixture.pdf`, `build/station.d356`, `build/factory/copper.csv`, `build/factory/joints.csv`, `build/factory/bridges.csv`, `build/factory/inspection.csv`, `build/factory/simulation.json`, `build/factory/faults.csv` |
+| [Проверка после пайки всех 1 830 пар цепей Station E](docs/assembly.md#проверка-всех-пар-цепей-station-e) | `build/factory/bridges-all.csv` для приёмки с `--all-nets` |
 | ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/power.txt`, `build/encoder.txt`, `build/current.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |
 
 Для [выполнения MicroPython на виртуальном RP2040](docs/rp2040.md) нужен также Node.js. Один раз запустить `dev-gate make pico-setup`, затем `dev-gate make pico`. Отчёт об обмене по USB, работе АЦП, прерываниях и восстановлении после сброса находится в `build/rp2040/result.json`.

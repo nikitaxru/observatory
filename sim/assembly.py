@@ -286,6 +286,8 @@ def check_leads(board):
     info = f", no separate pad for {', '.join(sorted(isolated))}" if isolated else ""
     print(f"SIMULATION: detected {len(points)} individual disconnected leads{info}")
     check_bridges(board, isolated)
+    if not board.all_nets:
+        check_bridges(copper.Artwork(all_nets=True), isolated)
 
 
 def check_bridges(board, isolated):
@@ -294,10 +296,12 @@ def check_bridges(board, isolated):
     pairs = board.pairs("bridges")
     if set(isolated) - {pin for pads in pairs for pin in pads}:
         raise RuntimeError("isolated pin missing from neighbor plan")
-    with (board.folder / "bridges.csv").open(newline="") as file:
+    with board.template("bridges").open(newline="") as file:
         header, *rows = csv.reader(file)
     nets = {tuple(sorted(names)) for names in pairs.values()}
-    required = set(nodes.values()) if board.guard else {"V5", "GND", "V33", "VSYS", nodes["U1", 40]}
+    required = (
+        set(nodes.values()) if board.all_nets else {"V5", "GND", "V33", "VSYS", nodes["U1", 40]}
+    )
     if not set(combinations(sorted(required), 2)) <= nets:
         raise RuntimeError("untested net pair")
     for short in [None, *sorted(nets)]:

@@ -116,6 +116,44 @@ class Acceptance(unittest.TestCase):
         self.assertEqual(report["errors"], ["USB"])
         self.assertEqual(report["measurements"]["bridges"]["result"], "PASS")
 
+    def add_remote_pad(self):
+        # A sixth net far outside the geometric search and off all power rails.
+        arm = '<net name="ARM"><node ref="U1" pin="12"/></net>'
+        Path("build/station.xml").write_text(XML.replace("</nets>", arm + "</nets>"))
+        pad = "317/ARM             U1    -12   D0394PA00X+065022Y-026254X0669Y0000R000 S0\n"
+        Path("build/station.d356").write_text(LAYOUT.replace("999\n", pad + "999\n"))
+        rails = {"GND": "J1.2", "V33": "U1.36", "V5": "J1.1", "VSYS": "U1.39", VBUS: "U1.40"}
+        with Path("one-copper.csv").open("a") as bare:
+            for net, ref in rails.items():
+                bare.write(f"U1.12,{ref},ARM,{net},N1,1e8\n")
+        return "".join(f"U1.12,{ref},ARM,{net},N1,>100\n" for net, ref in rails.items())
+
+    def test_all_nets_needs_new_readings_even_if_short_form_passes(self):
+        self.add_remote_pad()
+        report = self.execute("PASS", offline=True)
+        self.assertEqual(report["measurements"]["bridges"]["expected_net_pairs"], 10)
+        self.assertEqual(report["measurements"]["bridges"]["total_net_pairs"], 15)
+        Path("run.json").unlink()
+        report = self.execute("INCOMPLETE", extra=["--all-nets"])
+        self.assertIn("5 missing pairs", report["errors"][0])
+        self.usb.assert_not_called()
+
+    def test_all_nets_checks_remote_short_before_usb(self):
+        extra = self.add_remote_pad()
+        path = Path("one-bridges.csv")
+        complete = path.read_text() + extra
+        path.write_text(complete)
+        report = self.execute("PASS", offline=True, extra=["--all-nets"])
+        record = report["measurements"]["bridges"]
+        self.assertEqual(record["expected_pairs"], 15)
+        self.assertEqual(record["expected_net_pairs"], record["total_net_pairs"])
+        self.assertIn("every pair", record["scope"])
+        Path("run.json").unlink()
+        path.write_text(complete.replace("ARM,V5,N1,>100", "ARM,V5,N1,0.1"))
+        bad = self.execute("FAIL", extra=["--all-nets"])
+        self.assertIn("ARM / V5", bad["errors"][0])
+        self.usb.assert_not_called()
+
     def guard_records(self, powered):
         """Miniature netlist with a known cross-domain pair. No layout needed."""
         Path("build/guard").mkdir(exist_ok=True)
