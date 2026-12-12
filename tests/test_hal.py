@@ -23,6 +23,12 @@ class HAL(unittest.TestCase):
                 with self.subTest(pin=pin, phase=phase):
                     self.run_entry(pin, phase)
 
+    def test_weather_pulse_between_reads_reverses_opening_safely(self):
+        for pin in (5, 6):
+            for phase in ("between", "write"):
+                with self.subTest(pin=pin, phase=phase):
+                    self.run_entry(pin, phase)
+
     def run_entry(self, trip=None, phase=None):
         p = Plant()
         # Isolate electrical I/O and the 10 ms loop. The firmware itself owns its state.
@@ -35,6 +41,7 @@ class HAL(unittest.TestCase):
         commands = []
         irq = {}
         tripped = False
+        weather_loss = trip in (5, 6)
 
         def short_break():
             nonlocal tripped
@@ -42,7 +49,8 @@ class HAL(unittest.TestCase):
             irq[trip](None)
             states[trip] = 1
             tripped = True
-            self.assertEqual(states[19], 0)
+            if not weather_loss:
+                self.assertEqual(states[19], 0)
 
         class Pin:
             IN = 0
@@ -57,7 +65,7 @@ class HAL(unittest.TestCase):
 
             def __call__(self, value=None):
                 if value is not None:
-                    if self.n == 19 and value and tripped:
+                    if self.n == 19 and value and tripped and not weather_loss:
                         raise AssertionError("ARM rose after IRQ")
                     states[self.n] = value
                 return states[self.n]
@@ -141,7 +149,14 @@ class HAL(unittest.TestCase):
         packets = [json.loads(wire.decode(line.encode())) for line in sink.getvalue().splitlines()]
         self.assertEqual(len(packets), len(commands))
         self.assertGreater(len(wdt), 1600)
-        if trip:
+        if weather_loss:
+            self.assertTrue(tripped)
+            self.assertTrue(any(v["protect"] for v in packets))
+            self.assertFalse(any(v["shutter"] == "open" for v in packets))
+            self.assertTrue(packets[-1]["shutter_confirmed"])
+            self.assertEqual(packets[-1]["shutter"], "closed")
+            self.assertEqual(p.position, 0)
+        elif trip:
             self.assertTrue(tripped)
             self.assertEqual(packets[-1]["fault"], "interlock_edge")
             self.assertFalse(packets[-1]["shutter_confirmed"])

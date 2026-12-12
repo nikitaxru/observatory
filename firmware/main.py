@@ -64,6 +64,15 @@ def run():
     for pin in (pins[5], pins[6], pins[7], key):
         if pin is not None:
             pin.irq(inhibit, trigger=Pin.IRQ_FALLING, hard=True)
+    # Unlike SAFE, losing DRY or MAINS must still allow a powered closure.
+    weather_edge = False
+
+    def request_closure(_):
+        nonlocal weather_edge
+        weather_edge = True
+
+    for pin in (pins[3], pins[4]):
+        pin.irq(request_closure, trigger=Pin.IRQ_FALLING, hard=True)
     az, sh, probe = [ADC(Pin(i)) for i in (26, 27, 28)]
     poll = select.poll()
     poll.register(sys.stdin, select.POLLIN)
@@ -95,6 +104,12 @@ def run():
         sample["az_mv"] = max(az.read_u16() for _ in range(8)) * 3300 // 65535
         sample["sh_mv"] = max(sh.read_u16() for _ in range(8)) * 3300 // 65535
         sample["probe_mv"] = sum(probe.read_u16() for _ in range(8)) * 3300 // 524280
+        previous = disable_irq()
+        edge_pending = weather_edge
+        weather_edge = False
+        enable_irq(previous)
+        if edge_pending:
+            sample["weather_edge"] = True
         t = time.ticks_ms()
         if interlock_lost and not c.error:
             c.fail("interlock_edge")

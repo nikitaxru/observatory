@@ -415,7 +415,10 @@ class Core:
                 self.state("settle")
                 self.docked = 0
                 self.home = False
-                return
+                # Skip position inference for this edge. Still consume STOP,
+                # CLOSE and any revocation in this very sample. In settle no
+                # new drive is allowed and the brake timer starts at zero.
+                return True
             if self.mode != "settle" or age >= 50:
                 return self.fail("dsr_or_probe")
         if sensing and s["index"] and reading == "locked":
@@ -510,10 +513,14 @@ class Core:
 
     def _update_weather(self, ms, s, weather):
         now = self.now
+        # A late heartbeat cannot erase a lapse between two controller samples.
+        expired = self.lease != 0 and now >= self.lease
         if weather is not None:
             self.lease = now + 2500 if weather is True else 0
         good = bool(
-            now < self.lease
+            not expired
+            and now < self.lease
+            and not s.get("weather_edge")
             and s["dry"]
             and s["mains"]
             and not self.recovering

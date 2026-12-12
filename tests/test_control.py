@@ -107,6 +107,60 @@ class Motion(unittest.TestCase):
                 self.secure(p)
                 self.assertEqual(p.tick("OPEN", good)["reply"], "unsafe")
 
+    def test_lease_cannot_be_renewed_at_or_past_expiry(self):
+        for dt in (2480, 2500, 2570):
+            with self.subTest(dt=dt):
+                p = Plant()
+                p.advance(2000)
+                p.action("OPEN")
+                p.advance(2400, None)
+                p.c.step(dt - 2400, p.inputs(), weather=True)
+                self.assertEqual(p.c.permit, dt < 2500)
+                self.assertEqual(p.c.closing, dt >= 2500)
+                if dt >= 2500:
+                    p.advance(8000)
+                    self.secure(p)
+
+    def test_open_at_expiry_requires_a_new_dry_interval(self):
+        self.p.advance(2480, None)
+        self.assertEqual(self.p.tick("OPEN")["reply"], "unsafe")
+        self.p.advance(800)
+        self.assertEqual(self.p.tick("OPEN")["reply"], "unsafe")
+        self.p.advance(200)
+        self.assertEqual(self.p.tick("OPEN")["reply"], "ok")
+
+    def test_slider_transition_cannot_swallow_shutdown_or_stop(self):
+        for event in ("weather_edge", "dry", "mains", "usb", "CLOSE", "STOP"):
+            with self.subTest(event=event):
+                p = Plant()
+                p.advance(2000)
+                p.action("OPEN")
+                p.tick("AZ 95")
+                p.advance(1200)
+                self.assertEqual(p.c.mode, "rotate")
+                p.override.update(
+                    probe_mv=300,
+                    weather_edge=event == "weather_edge",
+                    dry=event != "dry",
+                    mains=event != "mains",
+                )
+                command = event if event in ("CLOSE", "STOP") else ""
+                status = p.tick(command, good=event != "usb")
+                self.assertFalse(p.c.duty or p.c.relay)
+                self.assertEqual(status["protect"], event != "STOP")
+                if command:
+                    self.assertEqual(status["reply"], "ok")
+                else:
+                    self.assertFalse(status["permit"])
+                p.override.clear()
+                p.advance(23000)
+                if event == "STOP":
+                    self.assertEqual(p.c.mode, "idle")
+                    self.assertLess(p.c.az, 30)
+                    self.assertIsNone(p.c.goal)
+                else:
+                    self.secure(p)
+
     def test_no_ticks_or_reversal(self):
         p = self.p
         p.freeze = True
