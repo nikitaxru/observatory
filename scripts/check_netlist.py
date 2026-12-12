@@ -4,16 +4,12 @@ import csv
 from xml.etree import ElementTree
 
 from factory.spec import expected_mask, vectors
-from hardware.logic import GateNetwork, node_map
+from hardware.logic import GateNetwork, node_map, unpopulated
 
 
 def check(path, bom):
     root = ElementTree.parse(path)
-    omitted = {
-        part.get("ref")
-        for part in root.findall("./components/comp")
-        if part.find("./property[@name='dnp']") is not None
-    }
+    omitted = unpopulated(root)
     assert omitted == {"J10", "R34", "R35", "C16"}, omitted
     print("KiCad base assembly, DNP:", sorted(omitted))
     nets = root.findall("./nets/net")

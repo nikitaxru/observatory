@@ -62,3 +62,17 @@ class Copper(unittest.TestCase):
         for lo, hi in [(1, 1), (0, 1), (1, float("inf")), (float("nan"), 2)]:
             with self.assertRaises(ValueError):
                 validate(self.pairs, [], "C1", lo, hi)
+
+    def test_component_leads_exclude_dnp_singletons_and_inter_net_paths(self):
+        pairs = plan(self.nodes, omitted={"R1"})
+        self.assertEqual(pairs, {("J2.1", "U1.1"): ("A", "A")})
+        header = "LeadA,LeadB,NetA,NetB,Serial,Ohm\n"
+        for raw, expected in (("0.1", "PASS"), ("8", "FAIL"), ("", "INCOMPLETE")):
+            rows = io.StringIO(header + f"J2.1,U1.1,A,A,C1,{raw}\n")
+            self.assertEqual(validate(pairs, rows, "C1", 1, None)["result"], expected)
+        with self.assertRaises(ValueError):
+            validate(pairs, io.StringIO(header), "C1", 1, 1e6)
+        with self.assertRaises(ValueError):
+            validate(pairs, io.StringIO(",".join(FIELDS)), "C1", 1, None)
+        with self.assertRaises(ValueError):
+            validate(self.pairs, io.StringIO(",".join(FIELDS)), "C1", 1, None)

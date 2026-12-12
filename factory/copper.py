@@ -1,4 +1,4 @@
-"""Compare bare-board resistance measurements with the KiCad schematic, before assembly."""
+"""Compare bare PCB or unpowered component lead measurements against the KiCad schematic."""
 
 import argparse
 import csv
@@ -12,32 +12,43 @@ from itertools import combinations
 from pathlib import Path
 from xml.etree import ElementTree
 
-from hardware.logic import node_map
+from hardware.logic import node_map, unpopulated
 
 FIELDS = ["PadA", "PadB", "NetA", "NetB", "Serial", "Ohm"]
 
 
-def plan(nodes):
-    """A spanning tree per net plus isolation between every pair of net representatives."""
+def plan(nodes, *, omitted=None):
+    """On a populated PCB the parts themselves create paths between nets."""
     nets = defaultdict(list)
     for (ref, pin), name in sorted(nodes.items()):
-        nets[name].append(f"{ref}.{pin}")
+        if omitted is None or ref not in omitted:
+            nets[name].append(f"{ref}.{pin}")
     if len(nets) < 2:
         raise ValueError("missing netlist")
     pairs = {}
     for name, pads in nets.items():
         for pad in pads[1:]:
             pairs[pads[0], pad] = (name, name)
-    for a, b in combinations(sorted(nets), 2):
-        pairs[nets[a][0], nets[b][0]] = (a, b)
+    if omitted is None:
+        for a, b in combinations(sorted(nets), 2):
+            pairs[nets[a][0], nets[b][0]] = (a, b)
+    if not pairs:
+        raise ValueError("empty test plan")
     return pairs
 
 
+def columns(assembled):
+    return ["LeadA", "LeadB", *FIELDS[2:]] if assembled else FIELDS
+
+
 def validate(pairs, source, serial, continuity, isolation):
-    if not serial.strip() or not 0 < continuity < isolation < math.inf:
-        raise ValueError("require serial and finite positive limits, continuity < isolation")
+    assembled = all(a == b for a, b in pairs.values())
+    if not pairs or not serial.strip() or not 0 < continuity < math.inf:
+        raise ValueError("require test plan, serial and finite positive continuity limit")
+    if assembled != (isolation is None) or not assembled and not continuity < isolation < math.inf:
+        raise ValueError("require isolation > continuity on the bare PCB only")
     reader = csv.reader(source, strict=True)
-    if next(reader, None) != FIELDS:
+    if next(reader, None) != columns(assembled):
         raise ValueError("wrong measurement columns")
     remaining = pairs.copy()
     errors, defects = [], []
@@ -76,26 +87,36 @@ def validate(pairs, source, serial, continuity, isolation):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("measurements", type=Path, nargs="?")
+    parser.add_argument(
+        "--assembled", action="store_true", help="unpowered board, probe component leads"
+    )
     parser.add_argument("--serial")
     parser.add_argument("--continuity-max", type=float, help="maximum resistance in ohms")
     parser.add_argument("--isolation-min", type=float, help="minimum resistance in ohms")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     xml = Path("build/station.xml").read_bytes()
-    nodes = node_map(ElementTree.fromstring(xml))
-    pairs = plan(nodes)
-    options = [args.measurements, args.serial, args.continuity_max, args.isolation_min, args.report]
+    root = ElementTree.fromstring(xml)
+    omitted = unpopulated(root) if args.assembled else None
+    pairs = plan(node_map(root), omitted=omitted)
+    scope = "assembled lead continuity" if args.assembled else "bare copper only"
+    if args.assembled and args.isolation_min is not None:
+        parser.error("no inter-net isolation tests on an assembled board")
+    options = [args.measurements, args.serial, args.continuity_max, args.report]
+    if not args.assembled:
+        options.append(args.isolation_min)
     if all(item is None for item in options):
-        template = Path("build/factory/copper.csv")
+        template = Path("build/factory") / ("joints.csv" if args.assembled else "copper.csv")
         template.parent.mkdir(exist_ok=True)
         with template.open("w", newline="") as file:
             writer = csv.writer(file)
-            writer.writerow(FIELDS)
+            writer.writerow(columns(args.assembled))
             writer.writerows([*pads, *nets, "", ""] for pads, nets in pairs.items())
-        print(f"Blank bare-board plan: {len(nodes)} pads, {len(pairs)} measurements")
+        points = {point for pair in pairs for point in pair}
+        print(f"Blank plan, {scope}: {len(points)} points, {len(pairs)} measurements")
         return
     if any(item is None for item in options):
-        parser.error("provide measurements, serial, both limits and report together")
+        parser.error("provide measurements, serial, applicable limits and report together")
     try:
         raw = args.measurements.read_bytes()
         result = validate(
@@ -106,7 +127,7 @@ def main():
             args.isolation_min,
         )
         result.update(
-            scope="bare copper only",
+            scope=scope,
             serial=args.serial,
             utc=datetime.now(UTC).isoformat(),
             continuity_max_ohm=args.continuity_max,
@@ -119,7 +140,7 @@ def main():
             file.write("\n")
     except (OSError, ValueError, csv.Error) as exc:
         raise SystemExit(f"INCOMPLETE: {exc}") from exc
-    print("Bare copper", result["result"], args.report)
+    print(scope, result["result"], args.report)
     if result["result"] != "PASS":
         raise SystemExit("\n".join((result["errors"] + result["defects"])[:8]))
 

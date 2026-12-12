@@ -1,17 +1,19 @@
 """Connect the two service firmwares to virtual pins and the exported gate network."""
 
 import csv
+import io
 from functools import lru_cache
 from itertools import combinations, product
 from pathlib import Path
 from types import SimpleNamespace
 from xml.etree import ElementTree
 
+from factory import copper
 from factory.dut import Device
 from factory.jig import Fixture
 from factory.runner import check
 from factory.spec import INPUTS, OUTPUTS
-from hardware.logic import GateNetwork
+from hardware.logic import GateNetwork, node_map, unpopulated
 
 
 @lru_cache
@@ -179,5 +181,37 @@ def sweep():
     print(f"SIMULATION: detected {len(rows)} of {len(rows)} modeled assembly faults")
 
 
+def check_leads():
+    """One disconnected component lead at a time, with no parallel conduction."""
+    root = ElementTree.parse("build/station.xml")
+    nodes = node_map(root)
+    omitted = unpopulated(root)
+    pairs = copper.plan(nodes, omitted=omitted)
+    groups = {}
+    for (ref, pin), net in nodes.items():
+        if ref not in omitted:
+            groups.setdefault(net, []).append(f"{ref}.{pin}")
+    isolated = [pins[0] for pins in groups.values() if len(pins) == 1]
+    points = [pin for pins in groups.values() if len(pins) > 1 for pin in pins]
+    with Path("build/factory/joints.csv").open(newline="") as file:
+        reader = csv.reader(file)
+        header, *rows = reader
+    for lifted in [None, *points]:
+        measures = io.StringIO()
+        writer = csv.writer(measures)
+        writer.writerow(header)
+        for a, b, x, y, *_ in rows:
+            writer.writerow([a, b, x, y, "SIMULATION", 1e8 if lifted in (a, b) else 0.1])
+        measures.seek(0)
+        result = copper.validate(pairs, measures, "SIMULATION", 1.0, None)
+        if result["result"] != ("FAIL" if lifted else "PASS"):
+            raise RuntimeError(f"unexpected verdict for disconnected lead {lifted}")
+    print(
+        f"SIMULATION: detected {len(points)} individual disconnected leads, "
+        f"no second lead for {', '.join(sorted(isolated))}"
+    )
+
+
 if __name__ == "__main__":
     sweep()
+    check_leads()

@@ -9,6 +9,14 @@ def node_map(root):
     }
 
 
+def unpopulated(root):
+    return {
+        part.get("ref")
+        for part in root.findall("./components/comp")
+        if part.find("./property[@name='dnp']") is not None
+    }
+
+
 class GateNetwork:
     def __init__(self, root):
         nodes = node_map(root)
