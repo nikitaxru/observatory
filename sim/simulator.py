@@ -48,6 +48,7 @@ class Plant:
             dry=True,
             mains=True,
             safe=True,
+            j1_ok=True,
             proof=c.relay,
             sh_mv=115 if load else 50 if powered else 0,
             az_mv=98 if c.duty and not c.relay else 0,
@@ -78,7 +79,7 @@ class Plant:
                 (c.now, c.mode, c.goal, round(self.az, 2), round(self.position, 2), c.error)
             )
         if c.duty:
-            assert s["safe"] and s["az_ok"] and s["sh_ok"]
+            assert s["safe"] and s["az_ok"] and s["sh_ok"] and s["j1_ok"]
             assert c.relay == s["proof"]
             if c.relay:
                 assert s["index"]

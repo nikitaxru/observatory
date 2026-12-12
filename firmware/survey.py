@@ -2,9 +2,9 @@
 
 HEADER = (
     "format,seq,ms,ticks,bad,ab,edges_a,edges_b,index,opened,closed,dry,mains,"
-    "safe,az_ok,sh_ok,proof,key,mark,probe_mv"
+    "safe,az_ok,sh_ok,proof,key,mark,j1_lost,probe_mv"
 )
-FORMAT = "DDW2"
+FORMAT = "DDW3"
 
 
 def run():
@@ -19,6 +19,7 @@ def run():
     read_encoder = connect()
     inputs = [Pin(gp, Pin.IN) for gp in range(2, 12)]
     hall = Pin(12, Pin.IN, Pin.PULL_UP)
+    j1_lost = Pin(15, Pin.IN, Pin.PULL_UP)
     probe = ADC(Pin(28))
     print(HEADER)
     prev = time.ticks_ms()
@@ -32,7 +33,7 @@ def run():
         mv = sum(probe.read_u16() for _ in range(8)) * 3300 // 524280
         row = [FORMAT, seq, elapsed, ticks, int(error), ab, edges_a, edges_b]
         row.extend(levels)
-        row.extend((int(not hall()), mv))
+        row.extend((int(not hall()), j1_lost(), mv))
         print(",".join(str(value) for value in row))
         seq += 1
         time.sleep_ms(20)

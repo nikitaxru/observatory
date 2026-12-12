@@ -16,7 +16,7 @@ def check(path, output):
     # Each short signal name has to be unambiguous across the hierarchy.
     assert len({n.get("name").split("/")[-1] for n in nets}) == len(nets)
     nodes = node_map(root)
-    for ref, ordered in {
+    pinout = {
         "J1": "V5 GND",
         "J2": "IR GND A_IN B_IN",
         "J3": "V33 IDX_IN OP_IN CL_IN GND",
@@ -41,6 +41,10 @@ def check(path, output):
         "R33": "KEY GND",
         "C15": "KEY GND",
         "D1": "VSYS V5",
+        "Q1": "GND V5 J1_LOST",
+        "R38": "GND V5",
+        "R39": "J1_LOST V33",
+        "C14": "GND VSYS",
         "R27": "AZ_I AZ_CS",
         "R28": "SH_I SH_CS",
         "R36": "AZ_I GND",
@@ -49,10 +53,12 @@ def check(path, output):
         "R30": "GND SENSE",
         "R31": "PROBE SENSE",
         "C10": "PROBE GND",
-    }.items():
-        assert [nodes[ref, i + 1] for i in range(len(ordered.split()))] == ordered.split(), ref
-    # Keep the electrical model tied to the assembled encoder and current inputs.
-    for ref, value in {
+    }
+    values = {
+        "D1": "1N4007",
+        "Q1": "2N7000",
+        "R38": "1k",
+        "R39": "1k",
         "R1": "220R",
         "R2": "1k",
         "R3": "68k",
@@ -60,11 +66,33 @@ def check(path, output):
         "R5": "68k",
         "R27": "1k",
         "R28": "1k",
+        "R29": "10k 1%",
+        "R30": "3k9 1%",
+        "R31": "4k7",
+        "R32": "1k",
+        "R33": "10k",
         "R36": "10k",
         "R37": "10k",
         "C1": "1n",
         "C2": "1n",
-    }.items():
+    }
+    # The logic truth table drives ideal levels. Check reset, open contacts
+    # and the unpowered bridge defaults independently of that model.
+    for i, net in enumerate(("INDEX", "OPEN", "CLOSED", "DRY", "MAINS", "SAFE", "PROOF")):
+        series, pull = f"R{6 + 2 * i}", f"R{7 + 2 * i}"
+        contact = ("IDX", "OP", "CL", "DRY", "AC", "SAFE", "FB")[i]
+        pinout[series] = f"{contact}_IN {net}"
+        pinout[pull] = pinout[f"C{i + 3}"] = f"{net} GND"
+        values[series], values[pull] = "1k", "10k"
+    for i, net in enumerate(("PWM", "DIR", "SELECT", "ARM", "COIL_EN", "AZ_OK", "SH_OK"), 20):
+        pinout[f"R{i}"] = net + (" GND" if i < 25 else " V33")
+        values[f"R{i}"] = "10k"
+    for i in range(11, 14):
+        pinout[f"C{i}"] = "GND V33"
+    values.update({f"C{i}": "100n" for i in range(3, 16)})
+    for ref, ordered in pinout.items():
+        assert [nodes[ref, i + 1] for i in range(len(ordered.split()))] == ordered.split(), ref
+    for ref, value in values.items():
         assert root.findtext(f'./components/comp[@ref="{ref}"]/value') == value, ref
     gpio = {
         int(n.get("pinfunction").split("_")[0][2:]): nodes["U1", int(n.get("pin"))]
@@ -73,7 +101,7 @@ def check(path, output):
     }
     for start, ordered in [
         (0, "ENC_A ENC_B INDEX OPEN CLOSED DRY MAINS SAFE AZ_OK SH_OK PROOF KEY MAG"),
-        (16, "PWM DIR SELECT ARM"),
+        (15, "J1_LOST PWM DIR SELECT ARM"),
         (26, "AZ_I SH_I PROBE"),
     ]:
         assert all(gpio[i] == name for i, name in enumerate(ordered.split(), start))

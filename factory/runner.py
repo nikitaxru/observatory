@@ -45,9 +45,32 @@ def readings(data, limits):
     return data
 
 
+def check_idle(jig, row, command, args, powered=True):
+    rails = readings(jig.call(command, args), (6600, 6600, 6600, 31))
+    row["rails_mv"], row["idle"] = rails[:3], rails[3]
+    errors = supply_errors(row["rails_mv"], powered)
+    errors.extend("idle " + e for e in differences(OUTPUTS, row["idle"], 0))
+    return errors
+
+
+def check_supply(dut, jig, report, powered):
+    """Compare the IR voltage with Q1 before any stimulus and after the last one."""
+    row = dict(powered=powered)
+    report["power"].append(row)
+    errors = check_idle(jig, row, "supply", int(powered), powered)
+    if not errors:
+        (row["j1_lost"],) = readings(dut.call("power"), (1,))
+        if row["j1_lost"] != int(not powered):
+            errors.append("U1.20/J1_LOST disagrees with J2.1/IR")
+    if errors:
+        report.update(result="FAIL", errors=errors)
+        return False
+    return True
+
+
 def check(dut, jig, report):
     """Stop at the first failed measurement. Always attempt to neutralize both ends."""
-    report.update(result="INCOMPLETE", rows=[], errors=[])
+    report.update(result="INCOMPLETE", rows=[], errors=[], power=[])
     try:
         for label, link in (("dut", dut), ("fixture", jig)):
             uid = link.call("hello")
@@ -60,15 +83,13 @@ def check(dut, jig, report):
             report[label] = uid
         if report["dut"] == report["fixture"]:
             raise ValueError("duplicate Pico identity")
+        for powered in (False, True):
+            if not check_supply(dut, jig, report, powered):
+                return report
         for v in vectors():
             row = dict(vector=asdict(v), expected_mask=expected_mask(v))
             report["rows"].append(row)
-            rails = readings(
-                jig.call("set", [v.inputs, v.currents, v.contact]), (6600, 6600, 6600, 31)
-            )
-            row["rails_mv"], row["idle"] = rails[:3], rails[3]
-            errors = supply_errors(row["rails_mv"])
-            errors.extend("idle " + e for e in differences(OUTPUTS, row["idle"], 0))
+            errors = check_idle(jig, row, "set", [v.inputs, v.currents, v.contact])
             if not errors:
                 row["dut"] = readings(dut.call("pulse", v.drive), (4095, 3300, 3300, 3300))
                 row["fixture"] = readings(jig.call("read"), (31, 31, 100000))
@@ -76,7 +97,10 @@ def check(dut, jig, report):
             if errors:
                 report["errors"].extend(errors)
                 break
-        report["result"] = "FAIL" if report["errors"] else "PASS"
+        if report["errors"]:
+            report["result"] = "FAIL"
+        elif check_supply(dut, jig, report, False):
+            report["result"] = "PASS"
     except (OSError, ValueError, TypeError, KeyError) as exc:
         report["errors"].append(str(exc))
     finally:

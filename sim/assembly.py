@@ -85,12 +85,17 @@ class Bench:
             return int(volts >= 2)
         return level
 
+    def powered(self):
+        return self.fault.get("switch", self.level.get(("jig", 13), 0))
+
     def read(self, side, pin):
         if side == "dut":
             if pin < 12:
                 return self.input(pin)
             if pin == 13:
                 return self.fault.get("absent", 0)
+            if pin == 15:
+                return self.fault.get("j1_lost", 1 - self.powered())
         elif pin == 14:
             return self.level.get(("dut", 14), 0)
         elif pin in (12, 15, 16, 17, 18):
@@ -103,7 +108,8 @@ class Bench:
 
     def mv(self, side, pin):
         if side == "jig":
-            return self.fault.get("rails", {}).get(pin, (2470, 1650, 2350)[pin - 26])
+            nominal = (2470 * self.powered(), 1650, 2350)[pin - 26]
+            return self.fault.get("rails", {}).get(pin, nominal)
         if pin in self.fault.get("adc", {}):
             return self.fault["adc"][pin]
         if pin == 28:
@@ -141,6 +147,8 @@ class Bench:
                     return bench.read(side, self.n)
                 old = bench.level.get((side, self.n), 0)
                 bench.level[side, self.n] = value
+                if side == "jig" and self.n == 13 and old and not value and not bench.powered():
+                    bench.irq["dut", 15](bench.dut.j1_lost)
                 if (
                     side == "dut"
                     and self.n == 14
@@ -163,6 +171,9 @@ class Bench:
 
 
 def faults():
+    for state in (0, 1):
+        yield f"U1.20 J1_LOST stuck {state}", {"j1_lost": state}
+        yield f"J1 supply switch stuck {state}", {"switch": state}
     for ref in ("R27", "R28", "R36", "R37"):
         yield f"{ref} open", {"ohms": {ref: 1e12}}
         yield f"{ref} 4k7", {"ohms": {ref: 4700}}
@@ -190,8 +201,8 @@ def sweep():
     rows = []
     for name, fault in faults():
         result = check(*Bench(fault).links(), {})
-        row = result["rows"][-1]
-        rows.append([name, result["result"], row["vector"]["name"], ", ".join(result["errors"])])
+        phase = result["rows"][-1]["vector"]["name"] if result["rows"] else "supply"
+        rows.append([name, result["result"], phase, ", ".join(result["errors"])])
     path = Path("build/factory/faults.csv")
     with path.open("w", newline="") as file:
         writer = csv.writer(file)

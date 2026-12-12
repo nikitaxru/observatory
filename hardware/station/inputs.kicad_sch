@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "Field inputs and signal conditioning")
-		(rev "D")
+		(rev "E")
 		(company "DDW   /   STATION")
 		(comment 1 "BENCH ONLY    /    SIGNAL PCB")
 	)
@@ -1108,7 +1108,7 @@
 		)
 		(uuid "864ff14e-80f3-55b8-b625-8cbb8a6550f0")
 	)
-	(text "STATION   D      •      BENCH   ONLY"
+	(text "STATION   E      •      BENCH   ONLY"
 		(exclude_from_sim no)
 		(at 318.77 33.02 0)
 		(effects

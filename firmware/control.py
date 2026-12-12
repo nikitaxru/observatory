@@ -394,6 +394,8 @@ class Core:
         now = self.now
         if not 0 <= ms <= 200:
             return self.fail("loop_timeout")
+        if not s.get("j1_ok"):
+            return self.fail("j1_power")
         if not s["safe"] or not s["az_ok"] or not s["sh_ok"]:
             return self.fail("inhibit")
         if self.enabled and not s.get("key"):

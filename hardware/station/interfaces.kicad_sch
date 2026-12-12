@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "Motor interfaces and dock measurement")
-		(rev "D")
+		(rev "E")
 		(company "DDW   /   STATION")
 		(comment 1 "BENCH ONLY    /    SIGNAL PCB")
 	)
@@ -612,7 +612,7 @@
 		)
 		(uuid "3e2b133f-15ae-57d0-beb9-45899db8c1ac")
 	)
-	(text "STATION   D      •      BENCH   ONLY"
+	(text "STATION   E      •      BENCH   ONLY"
 		(exclude_from_sim no)
 		(at 318.77 33.02 0)
 		(effects

@@ -41,6 +41,8 @@ def run():
     c = Core(config, hint, watchdog)
     mark = Pin(12, Pin.IN, None) if c.marks else None
     test = Pin(13, Pin.IN, Pin.PULL_UP)
+    # Q1 sinks this node only with external power. USB alone still runs Pico.
+    j1_lost = Pin(15, Pin.IN, Pin.PULL_UP)
     read_encoder = connect()
     interlock_lost = False
     invalidate = ticket.clear if ticket is not None else None
@@ -51,6 +53,17 @@ def run():
         interlock_lost = True
         if invalidate is not None:
             invalidate()
+
+    supply_trip = False
+
+    def lose_supply(pin):
+        nonlocal supply_trip
+        inhibit(pin)
+        supply_trip = True
+
+    j1_lost.irq(lose_supply, trigger=Pin.IRQ_RISING, hard=True)
+    if j1_lost():
+        lose_supply(j1_lost)
 
     names = ("index", "opened", "closed", "dry", "mains", "safe", "az_ok", "sh_ok", "proof")
     pins = [Pin(i, Pin.IN) for i in range(2, 11)]
@@ -111,6 +124,9 @@ def run():
             if partial is not None:
                 partial = partial + ch if len(partial) < 72 else None
         sample = {n: p() for n, p in zip(names, pins)}
+        sample["j1_ok"] = not j1_lost()
+        if not sample["j1_ok"]:
+            lose_supply(j1_lost)
         if key is not None:
             sample["key"] = key()
         if mark is not None:
@@ -147,7 +163,7 @@ def run():
         if c.self_test == "pending" and not test():
             c.fail("fixture_present")
         if interlock_lost and not c.error:
-            c.fail("interlock_edge")
+            c.fail("j1_power" if supply_trip else "interlock_edge")
         c.step(time.ticks_diff(t, now), sample, cmd, False if tx_lost else weather)
         now = t
         if not c.duty:
@@ -172,7 +188,7 @@ def run():
             pwm.duty_u16(0)
             select_k(0)
             if not c.error:
-                c.fail("interlock_edge")
+                c.fail("j1_power" if supply_trip else "interlock_edge")
             if invalidate is not None:
                 invalidate()
         if weather is not None:

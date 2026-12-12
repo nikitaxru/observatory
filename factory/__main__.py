@@ -1,4 +1,4 @@
-"""Run the isolated Rev D assembly check and save a traceable record."""
+"""Run the isolated Rev E assembly check and save a traceable record."""
 
 import argparse
 import csv

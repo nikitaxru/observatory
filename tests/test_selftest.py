@@ -24,6 +24,7 @@ class Startup(unittest.TestCase):
             ({"sh_mv": 21}, "current_while_off"),
             ({"opened": True}, "contradictory_limits"),
             ({"safe": False}, "inhibit"),
+            ({"j1_ok": False}, "j1_power"),
             ({"sh_ok": False}, "inhibit"),
             ({"az_ok": False}, "inhibit"),
             ({"bad_encoder": True}, "quadrature"),
@@ -40,6 +41,18 @@ class Startup(unittest.TestCase):
                 self.assertEqual(status["fault"], expected)
                 self.assertEqual(status["self_test"], "failed")
                 self.assertFalse(plant.c.duty or plant.c.relay or plant.c.permit)
+
+    def test_usb_does_not_mask_a_dead_encoder_supply(self):
+        plant = Plant()
+        plant.advance(2000)
+        plant.action("OPEN")
+        plant.override.update(j1_ok=False, ticks=0)
+        status = plant.tick("AZ 60")
+        self.assertEqual(status["fault"], "j1_power")
+        plant.override.clear()
+        self.assertFalse(plant.advance(2000)["permit"])
+        self.assertEqual(plant.az, 0)
+        self.assertFalse(plant.c.duty or plant.c.relay)
 
     def test_reject_invalid_limit(self):
         for mv in [0, SIM["sh_idle_min_mv"], SIM["az_max_mv"]]:

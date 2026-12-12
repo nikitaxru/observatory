@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "Controller and protected supply")
-		(rev "D")
+		(rev "E")
 		(company "DDW   /   STATION")
 		(comment 1 "BENCH ONLY    /    SIGNAL PCB")
 	)
@@ -455,6 +455,237 @@
 					)
 					(fill
 						(type none)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Station:NMOS"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "Q"
+				(at 0 11.43 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "NMOS"
+				(at 0 7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Station:TO92_Inline_Wide"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "NMOS_1_1"
+				(polyline
+					(pts
+						(xy -3.175 -1.27) (xy -1.016 -1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.016 -2.54) (xy -1.016 2.54)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 1.905) (xy 2.54 1.905) (xy 2.54 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 1.27) (xy 0 2.54)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 0) (xy 2.54 0) (xy 2.54 -1.905)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -0.635) (xy 0 0.635)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -1.905) (xy 2.54 -1.905) (xy 2.54 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -2.54) (xy 0 -1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 0.635) (xy 0.254 0) (xy 1.27 -0.635) (xy 1.27 0.635)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at 2.54 -6.35 90)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1 1)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1 1)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -6.35 -1.27 0)
+					(length 3.175)
+					(name ""
+						(effects
+							(font
+								(size 1 1)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1 1)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 6.35 270)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1 1)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1 1)
+							)
+						)
 					)
 				)
 			)
@@ -1361,6 +1592,122 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Station:R"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "R"
+				(at 0 11.43 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "R"
+				(at 0 7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Station:R"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "R_1_1"
+				(rectangle
+					(start -3.175 1.27)
+					(end 3.175 -1.27)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin passive line
+					(at -6.35 0 0)
+					(length 3.175)
+					(name ""
+						(effects
+							(font
+								(size 1.2 1.2)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 6.35 0 180)
+					(length 3.175)
+					(name ""
+						(effects
+							(font
+								(size 1.2 1.2)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.05 1.05)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 	)
 	(text "1.3     Raspberry Pi Pico     /     USB at top edge"
 		(exclude_from_sim no)
@@ -1387,19 +1734,7 @@
 		)
 		(uuid "11c95adb-030d-55cf-a87b-90bd3f5b45c2")
 	)
-	(text "Fixture only   /   U1.17    GP13    TEST to GND     •     U1.19    GP14    STROBE"
-		(exclude_from_sim no)
-		(at 138.43 242.57 0)
-		(effects
-			(font
-				(size 1.4 1.4)
-				(color 39 67 82 1)
-			)
-			(justify left bottom)
-		)
-		(uuid "a8edf06c-7e62-4233-8305-cca51deb2515")
-	)
-	(text "STATION  D    /    BENCH PROTOTYPE"
+	(text "STATION  E    /    BENCH PROTOTYPE"
 		(exclude_from_sim no)
 		(at 20.32 264.16 0)
 		(effects
@@ -1500,6 +1835,18 @@
 		)
 		(uuid "99435d41-d021-5a7e-bba2-4dc8c5b7e7ae")
 	)
+	(text "Fixture only   /   U1.17    GP13    TEST to GND     •     U1.19    GP14    STROBE"
+		(exclude_from_sim no)
+		(at 138.43 242.57 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+				(color 39 67 82 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "a8edf06c-7e62-4233-8305-cca51deb2515")
+	)
 	(text "01   /   Controller and protected supply"
 		(exclude_from_sim no)
 		(at 20.32 26.67 0)
@@ -1513,7 +1860,18 @@
 		)
 		(uuid "a9b0c105-fd43-533e-b926-0f644d81a99d")
 	)
-	(text "STATION   D      •      BENCH   ONLY"
+	(text "GP15    J1 supply missing when HIGH    /    USB can keep Pico alive"
+		(exclude_from_sim no)
+		(at 138.43 273.05 0)
+		(effects
+			(font
+				(size 1.25 1.25)
+			)
+			(justify left bottom)
+		)
+		(uuid "b44d86fd-2791-4f8c-b3d5-a1504103c4ba")
+	)
+	(text "STATION   E      •      BENCH   ONLY"
 		(exclude_from_sim no)
 		(at 318.77 33.02 0)
 		(effects
@@ -1568,10 +1926,6 @@
 	(no_connect
 		(at 180.34 193.04)
 		(uuid "636ab405-23c3-5d9a-9280-e10e218b0b96")
-	)
-	(no_connect
-		(at 180.34 199.39)
-		(uuid "6ff56131-b231-5b8e-9b7e-fe4c09d90edf")
 	)
 	(no_connect
 		(at 228.6 110.49)
@@ -1721,6 +2075,16 @@
 		)
 		(uuid "138a8818-6ac0-5ec2-b268-2ecf51d0ae8f")
 	)
+	(wire
+		(pts
+			(xy 203.2 265.43) (xy 203.2 267.97)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "144b8072-6d3d-4c61-b6a8-2f4237209ac5")
+	)
 	(polyline
 		(pts
 			(xy 289.56 52.07) (xy 398.78 52.07)
@@ -1851,6 +2215,16 @@
 			(type default)
 		)
 		(uuid "30b079b0-7779-537d-8791-645270717abe")
+	)
+	(wire
+		(pts
+			(xy 162.56 260.35) (xy 186.69 260.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "32f24a68-ed52-45df-88cc-ab447a956fee")
 	)
 	(wire
 		(pts
@@ -2115,6 +2489,16 @@
 	)
 	(wire
 		(pts
+			(xy 203.2 267.97) (xy 210.82 267.97)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9c238748-4361-4dda-a0ec-dbfe51c6c233")
+	)
+	(wire
+		(pts
 			(xy 180.34 110.49) (xy 156.21 110.49)
 		)
 		(stroke
@@ -2122,6 +2506,16 @@
 			(type default)
 		)
 		(uuid "9ff84f7b-2d17-588a-91b3-affc397c42e1")
+	)
+	(wire
+		(pts
+			(xy 149.86 260.35) (xy 140.97 260.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a3d5725a-3c79-4232-9a98-3d1275e91611")
 	)
 	(wire
 		(pts
@@ -2176,6 +2570,16 @@
 	)
 	(wire
 		(pts
+			(xy 203.2 252.73) (xy 243.84 252.73)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bc745855-0d23-4e6d-9303-573629afc25f")
+	)
+	(wire
+		(pts
 			(xy 228.6 123.19) (xy 252.73 123.19)
 		)
 		(stroke
@@ -2183,6 +2587,16 @@
 			(type default)
 		)
 		(uuid "bdf6ac41-0e59-5ae8-89dc-bba1ffb55831")
+	)
+	(wire
+		(pts
+			(xy 186.69 260.35) (xy 194.31 260.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "be5c88cb-4292-40ec-89b7-d6a54b04a7eb")
 	)
 	(wire
 		(pts
@@ -2243,6 +2657,16 @@
 			(type default)
 		)
 		(uuid "cd0198d1-069a-5f97-b3d5-7d115cd6802c")
+	)
+	(wire
+		(pts
+			(xy 156.21 199.39) (xy 180.34 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cdd2892f-7017-49cf-96c1-d20e263cd5c0")
 	)
 	(wire
 		(pts
@@ -2353,6 +2777,16 @@
 			(type default)
 		)
 		(uuid "efff8761-9a9a-55ec-b9db-39a846d8dc80")
+	)
+	(wire
+		(pts
+			(xy 256.54 252.73) (xy 265.43 252.73)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f29812ad-fe0f-42b9-992e-8c9f7aa29425")
 	)
 	(wire
 		(pts
@@ -2474,6 +2908,26 @@
 		)
 		(uuid "10dd20ec-16f5-5644-a09e-92c3ec9b056a")
 	)
+	(label "J1_LOST"
+		(at 203.2 252.73 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "112a156d-1617-445c-8748-151053f2b252")
+	)
+	(label "GND"
+		(at 140.97 260.35 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "117db5be-1424-416b-bce2-8dd8d0eb1646")
+	)
 	(label "CLOSED"
 		(at 156.21 110.49 0)
 		(effects
@@ -2563,6 +3017,16 @@
 			(justify right bottom)
 		)
 		(uuid "2d92f717-a94b-5940-9589-e6cd39fd43b8")
+	)
+	(label "GND"
+		(at 210.82 267.97 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "31fa1fe5-da65-4967-8b80-22da3f9fe93f")
 	)
 	(label "V33"
 		(at 300.99 71.12 0)
@@ -2964,6 +3428,16 @@
 		)
 		(uuid "b2e5f663-4e4c-5893-a20d-a1cd9c04c857")
 	)
+	(label "V33"
+		(at 265.43 252.73 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "b442f699-68fd-4560-be95-31b1f053cf58")
+	)
 	(label "SELECT"
 		(at 252.73 180.34 180)
 		(effects
@@ -2973,6 +3447,16 @@
 			(justify right bottom)
 		)
 		(uuid "b4ab453c-c925-5f48-98df-c9939b3268dc")
+	)
+	(label "J1_LOST"
+		(at 156.21 199.39 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "b54502e2-7d52-4b58-9eb5-e9820a328347")
 	)
 	(label "GND"
 		(at 109.22 140.97 180)
@@ -3104,6 +3588,16 @@
 		)
 		(uuid "f4841c14-2795-5903-8491-13d7fafecdef")
 	)
+	(label "V5"
+		(at 186.69 260.35 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "f81c6796-fec1-4aa1-b7de-3bc226d9950c")
+	)
 	(label "GND"
 		(at 156.21 123.19 0)
 		(effects
@@ -3165,7 +3659,7 @@
 				)
 			)
 		)
-		(property "Value" "1N5819"
+		(property "Value" "1N4007"
 			(at 78.74 62.992 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3216,6 +3710,83 @@
 			(project "station"
 				(path "/7d144c8f-27b3-58a6-8b06-ce42b6b65c3b"
 					(reference "D1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Station:R")
+		(at 156.21 260.35 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "1e61c98d-08de-45d8-be4a-dd0b8439002f")
+		(property "Reference" "R38"
+			(at 156.21 252.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "1k"
+			(at 156.21 256.032 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.15 1.15)
+				)
+			)
+		)
+		(property "Footprint" "Station:R"
+			(at 156.21 260.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 156.21 260.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 156.21 260.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "2cdd964d-93b4-4f1f-b007-ed0777d6119c")
+		)
+		(pin "2"
+			(uuid "f3462515-80dd-45c4-a2b2-d377a9949541")
+		)
+		(instances
+			(project "station"
+				(path "/7d144c8f-27b3-58a6-8b06-ce42b6b65c3b"
+					(reference "R38")
 					(unit 1)
 				)
 			)
@@ -3993,6 +4564,163 @@
 			(project "station"
 				(path "/7d144c8f-27b3-58a6-8b06-ce42b6b65c3b"
 					(reference "H3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Station:NMOS")
+		(at 200.66 259.08 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "e2de09e7-1bf9-4068-9140-3e6184e9fe02")
+		(property "Reference" "Q1"
+			(at 209.66 255.27 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "2N7000"
+			(at 209.66 258.572 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.15 1.15)
+				)
+			)
+		)
+		(property "Footprint" "Station:TO92_Inline_Wide"
+			(at 200.66 259.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 200.66 259.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 200.66 259.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "edad4fb7-1d3f-4313-822f-737cef964f6e")
+		)
+		(pin "2"
+			(uuid "79a8bbdd-97b1-44fa-8d47-f431fbb8a334")
+		)
+		(pin "3"
+			(uuid "b5f9bb85-331b-4b48-86ee-74d5279e7750")
+		)
+		(instances
+			(project "station"
+				(path "/7d144c8f-27b3-58a6-8b06-ce42b6b65c3b"
+					(reference "Q1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Station:R")
+		(at 250.19 252.73 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "e4064d9b-4fe1-4e7c-b017-819e47d906db")
+		(property "Reference" "R39"
+			(at 250.19 245.11 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "1k"
+			(at 250.19 248.412 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.15 1.15)
+				)
+			)
+		)
+		(property "Footprint" "Station:R"
+			(at 250.19 252.73 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 250.19 252.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 250.19 252.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "e57eba92-5769-47a1-bba5-bdd792f66b13")
+		)
+		(pin "2"
+			(uuid "fadf6684-5955-47cb-8bba-d822402fbbcb")
+		)
+		(instances
+			(project "station"
+				(path "/7d144c8f-27b3-58a6-8b06-ce42b6b65c3b"
+					(reference "R39")
 					(unit 1)
 				)
 			)

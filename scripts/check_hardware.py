@@ -107,6 +107,17 @@ if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertions required for the verification suite")
     kicad_check()
+    check_trace(
+        "power",
+        {
+            "active": (0, 0.8),
+            "idle": (2, 3.1),
+            "residual": (0, 0.1),
+            "reset": (0, 0.2),
+            "loss_1u": (0.002, 0.003),
+            "loss_10u": (0.02, 0.03),
+        },
+    )
     low, high = (mv / 1000 for mv in CS_TEST_MV)
     check_trace(
         "current",

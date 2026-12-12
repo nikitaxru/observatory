@@ -1,4 +1,4 @@
-"""Plan unpowered short tests for adjacent pads and the Rev D power rails."""
+"""Plan unpowered short tests for adjacent pads and the Rev E power rails."""
 
 import re
 from itertools import combinations

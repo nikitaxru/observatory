@@ -14,6 +14,8 @@ class Fixture:
     def __init__(self, machine, clock=time):
         self.clock = clock
         pin = self.pin = machine.Pin
+        # External normally-open bench supply switch, with a physical pulldown.
+        self.supply = pin(13, pin.OUT, value=0)
         self.drivers = [pin(i, pin.IN, None) for i in range(12)]
         self.cs = [pin(i, pin.IN, None) for i in (19, 20)]
         self.probe = [pin(i, pin.IN, None) for i in (21, 22)]
@@ -39,22 +41,36 @@ class Fixture:
             self.edges = -1
 
     def release(self):
+        self.idle()
+        self.supply(0)
+
+    def idle(self):
         self.live = False
         for pin in self.drivers + self.cs + self.probe:
             pin.init(self.pin.IN, None)
 
+    def measure(self):
+        return [v * 2 for v in millivolts(self.rails)] + [mask(self.outputs)]
+
     def execute(self, command, args):
+        if command == "supply" and not self.live and not self.strobe():
+            if type(args) is not int or args not in (0, 1):
+                raise ValueError("supply")
+            self.idle()
+            self.supply(args)
+            self.clock.sleep_ms(150)
+            return self.measure()
         if command == "read" and self.live:
             if self.edges != 2 or self.strobe() or not 8000 <= self.duration <= 50000:
                 raise ValueError("invalid sample strobe")
             self.live = False
             return [self.captured, mask(self.outputs), self.duration]
-        if command != "set" or self.live or self.strobe():
+        if command != "set" or self.live or self.strobe() or not self.supply():
             raise ValueError("not at rest")
         bits, currents, contact = args
         if not (0 <= bits < 4096 and 0 <= currents < 4 and 0 <= contact <= 2):
             raise ValueError("stimulus")
-        self.release()
+        self.idle()
         for i, pin in enumerate(self.drivers):
             level = (bits >> i) & 1
             # Low-true open collectors vs. high-true dry contacts.
@@ -67,7 +83,7 @@ class Fixture:
         self.clock.sleep_ms(10)
         self.edges = 0
         self.live = True
-        return [v * 2 for v in millivolts(self.rails)] + [mask(self.outputs)]
+        return self.measure()
 
 
 if __name__ == "__main__":

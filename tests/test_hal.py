@@ -30,7 +30,7 @@ class HAL(unittest.TestCase):
         self.run_entry(phase="stalled")
 
     def test_trip_between_samples_without_recovery(self):
-        for pin in (7, 8, 9):
+        for pin in (7, 8, 9, 15):
             for phase in ("between", "write"):
                 with self.subTest(pin=pin, phase=phase):
                     self.run_entry(pin, phase)
@@ -46,6 +46,7 @@ class HAL(unittest.TestCase):
         # Isolate electrical I/O and the 10 ms loop. The firmware itself owns its state.
         states = {0: 0, 1: 0, 2: 1, 3: 0, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 0}
         states[13] = int(not fixture)
+        states[15] = 0
         states[7] = int(not service)
         elapsed = 0
         duty = 0
@@ -61,9 +62,9 @@ class HAL(unittest.TestCase):
 
         def short_break():
             nonlocal tripped
-            states[trip] = 0
+            states[trip] = int(trip == 15)
             irq[trip](None)
-            states[trip] = 1
+            states[trip] ^= 1
             tripped = True
             if not weather_loss:
                 self.assertEqual(states[19], 0)
@@ -91,6 +92,9 @@ class HAL(unittest.TestCase):
 
             def irq(self, callback, **kwargs):
                 assert kwargs["hard"]
+                if self.n >= 2:
+                    edge = self.IRQ_RISING if self.n == 15 else self.IRQ_FALLING
+                    assert kwargs["trigger"] == edge
                 irq[self.n] = callback
 
         class ADC:
@@ -223,7 +227,7 @@ class HAL(unittest.TestCase):
             self.assertEqual(p.position, 0)
         elif trip:
             self.assertTrue(tripped)
-            self.assertEqual(packets[-1]["fault"], "interlock_edge")
+            self.assertEqual(packets[-1]["fault"], "j1_power" if trip == 15 else "interlock_edge")
             self.assertFalse(packets[-1]["shutter_confirmed"])
             self.assertTrue(0 < p.position < 1)
         elif phase != "stalled":

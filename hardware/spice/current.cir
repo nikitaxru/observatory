@@ -1,4 +1,4 @@
-Rev D J5/J6. The two current feedback channels share this topology.
+Rev E J5/J6. The two current feedback channels share this topology.
 * Model the passive network only. Cpin is a lumped load, not a sampling ADC.
 .subckt sense wire pin params: series=1k pull=10k leak=0
 Rseries wire pin {series}

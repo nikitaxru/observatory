@@ -37,6 +37,8 @@ def _parse(raw, allow_legacy):
         raise ValueError("invalid phase or probe level")
     if any(s.get(k, 0) not in (0, 1) for k in ("bad", *FIELDS[8:-1])):
         raise ValueError("invalid digital level")
+    if s.get("j1_lost"):
+        raise ValueError("J1 power missing during encoder survey")
     return s
 
 

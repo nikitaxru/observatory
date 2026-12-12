@@ -84,6 +84,7 @@ chip.gpio[19].addListener(() => { if (high(19)) armed = true; });
 chip.gpio[18].addListener(() => { if (high(18)) selected = true; });
 if (role === "dut") {
   input(13, false);
+  input(15, true);
   input(1, true);
   adc(2, 65);
   chip.gpio[14].addListener(() => {
@@ -91,7 +92,12 @@ if (role === "dut") {
     else if (rise !== null) pulseMs = now() - rise;
   });
 } else if (role === "jig") {
-  adc(0, 2450);
+  adc(0, 0);
+  chip.gpio[13].addListener(() => {
+    // rp2040js keeps the input buffer independent of the driven pad.
+    input(13, high(13));
+    adc(0, high(13) ? 2450 : 0);
+  });
   adc(1, 1640);
   adc(2, 2250);
 }
@@ -138,6 +144,7 @@ if (role === "station") {
   for (const i of [5, 6, 7, 8, 9, 11]) input(i, true);
   if (start.service) input(7, false);
   input(13, !start.fixture);
+  input(15, start.usbOnly);
   if (start.scratch) {
     // rp2040js exposes the watchdog but delegates reset and retention to the caller.
     watchdog.scratchData.set(start.scratch);
@@ -146,6 +153,7 @@ if (role === "station") {
   plant();
 }
 if (role === "survey") {
+  input(15, false);
   adc(2, 65);
   for (const pin of [16, 17, 18, 19]) {
     chip.gpio[pin].addListener(() => assert(!high(pin), "active survey output"));
@@ -265,6 +273,12 @@ function next() {
     after(1, () => input(pin, true));
   }
   if (event === "remove") input(13, true);
+  if (event === "j1_on") input(15, false);
+  if (event === "j1_loss") {
+    assert(high(19), "expected active bridge");
+    input(15, true);
+    after(1, () => input(15, false));
+  }
   if (event === "restore") {
     input(7, true);
     input(13, true);

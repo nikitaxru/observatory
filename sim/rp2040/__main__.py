@@ -248,6 +248,17 @@ def interlock(event="trip", fault="interlock_edge"):
         return dict(**port.metrics(), inhibited=True)
 
 
+def j1_power():
+    with pico(usbOnly=True, position=1) as port:
+        expect_fault(lambda: Board(port), "j1_power")
+        port.event = "j1_on"
+        port.delay = 1300
+        expect_fault(lambda: Board(port), "j1_power")
+        sample = port.samples[-1]
+        assert not sample["armed"] and not sample["selected"] and not sample["driveMs"]
+    return dict(usb_only_inhibited=True, glitch=interlock("j1_loss", "j1_power"))
+
+
 def encoder_bounce():
     return interlock("bounce", "rotation_during_shutter")
 
@@ -379,6 +390,9 @@ def service():
     with pico("dut") as port:
         dut = Link(port, factory_service.DUT)
         assert len(dut.call("hello")) == 16
+        assert dut.call("power") == [1]
+        port.event = "j1_on"
+        assert dut.call("power") == [0]
         inputs, az, sh, probe = dut.call("pulse", 15)
         assert (inputs, az, sh) == (2, 0, 0) and 39 <= probe <= 100
         sample = port.samples[-1]
@@ -391,6 +405,10 @@ def service():
     with pico("jig") as port:
         jig = Link(port, factory_service.JIG)
         assert len(jig.call("hello")) == 16
+        *rails, idle = jig.call("supply", 0)
+        assert not supply_errors(rails, False) and idle == 0
+        *rails, idle = jig.call("supply", 1)
+        assert not supply_errors(rails) and idle == 0
         *rails, idle = jig.call("set", [2, 0, 1])
         assert not supply_errors(rails) and idle == 0
         port.event = "strobe"
@@ -410,13 +428,14 @@ def run():
     path.write_text(json.dumps(result))
     prepare()
     for test in (
+        j1_power,
+        service,
         rotation_current,
         current_faults,
         survey,
         encoder_bounce,
         fixture,
         maintenance,
-        service,
         blocked_usb,
         wheel_slip,
         interlock,

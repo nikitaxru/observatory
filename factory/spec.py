@@ -57,10 +57,11 @@ def differences(labels, actual, expected):
     ]
 
 
-def supply_errors(rails):
+def supply_errors(rails, powered=True):
+    limits = RAILS if powered else ((RAILS[0][0], 0, 250), *RAILS[1:])
     return [
         f"{name} outside {lo}..{hi} mV"
-        for (name, lo, hi), value in zip(RAILS, rails, strict=True)
+        for (name, lo, hi), value in zip(limits, rails, strict=True)
         if not lo <= value <= hi
     ]
 

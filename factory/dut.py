@@ -21,13 +21,20 @@ class Device:
         self.direction = pin(17, pin.OUT, value=0)
         self.strobe = pin(14, pin.OUT, value=0)
         self.strap = pin(13, pin.IN, pin.PULL_UP)
+        self.j1_lost = pin(15, pin.IN, pin.PULL_UP)
         self.tripped = bool(self.strap())
         self.strap.irq(self.trip, trigger=pin.IRQ_RISING, hard=True)
+        self.power_fault = False
+        self.j1_lost.irq(self.release_on_loss, trigger=pin.IRQ_RISING, hard=True)
         self.inputs = [pin(i, pin.IN, None) for i in range(12)]
         self.adcs = [machine.ADC(pin(i)) for i in (26, 27, 28)]
 
     def trip(self, _):
         self.tripped = True
+        self.release()
+
+    def release_on_loss(self, _):
+        self.power_fault = True
         self.release()
 
     def release(self):
@@ -38,15 +45,23 @@ class Device:
         self.strobe(0)
 
     def execute(self, command, args):
-        if command != "pulse" or type(args) is not int or not 0 <= args < 16:
-            raise ValueError("pulse")
         if self.tripped or self.strap():
             raise ValueError("fixture absent")
+        if command == "power":
+            lost = self.j1_lost()
+            if lost:
+                # A new sequence can only start from a verified off state.
+                self.power_fault = False
+            return [lost]
+        if command != "pulse" or type(args) is not int or not 0 <= args < 16:
+            raise ValueError("pulse")
         try:
             irq = self.machine.disable_irq()
             try:
                 if self.tripped or self.strap():
                     raise ValueError("strap")
+                if self.power_fault or self.j1_lost():
+                    raise ValueError("J1 power lost")
                 self.direction((args >> 1) & 1)
                 self.select((args >> 2) & 1)
                 self.pwm(args & 1)
@@ -62,6 +77,8 @@ class Device:
             self.release()
         if self.tripped or self.strap():
             raise ValueError("strap removed")
+        if self.power_fault or self.j1_lost():
+            raise ValueError("J1 power interrupted")
         return sample
 
 

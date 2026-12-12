@@ -10,8 +10,8 @@ else:
     from firmware.wire import decode, frame
 
 
-REVISION = "D"
-PROCEDURE = "d1"
+REVISION = "E"
+PROCEDURE = "e1"
 DUT = "dut-" + PROCEDURE
 JIG = "jig-" + PROCEDURE
 

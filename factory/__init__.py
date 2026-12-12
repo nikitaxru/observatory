@@ -1,1 +1,1 @@
-"""Offline Rev D assembly tests. Never load this package on an installed dome."""
+"""Offline Rev E assembly tests. Never load this package on an installed dome."""

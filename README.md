@@ -1,6 +1,6 @@
 # DDW · Meade LX90 AudioStar
 
-Контроллер купола, синхронизация щели с телескопом и программа наблюдений по погоде. **Rev D для стенда.** Нужна проверка штатных разъёмов, датчиков, силовой части и зазоров. До приёмки подключать приводы и оставлять установку без присмотра нельзя.
+Контроллер купола, синхронизация щели с телескопом и программа наблюдений по погоде. **Rev E для стенда.** Нужна проверка штатных разъёмов, датчиков, силовой части и зазоров. До приёмки подключать приводы и оставлять установку без присмотра нельзя.
 
 [Архитектура](docs/architecture.md) · [LX90 и AudioStar](docs/audiostar.md) · [Проект KiCad](hardware/station/station.kicad_pro) · [Разбор электроники](docs/electronics.md) · [Самопроверка и качество сборки](docs/assembly.md) · [Приёмка на месте](docs/commissioning.md)
 
@@ -24,7 +24,7 @@ dev-gate make demo
 | Две виртуальные ночи | `build/alpaca.json`, `build/audiostar.json` |
 | Четыре листа схемы, карта монтажа и комплектовка | `build/schematic.pdf`, `build/layout.pdf`, `build/bom.csv` |
 | Оснастка и приёмка | `build/fixture.pdf`, `build/station.d356`, `build/factory/copper.csv`, `build/factory/joints.csv`, `build/factory/bridges.csv`, `build/factory/inspection.csv`, `build/factory/simulation.json`, `build/factory/faults.csv` |
-| ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/encoder.txt`, `build/current.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |
+| ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/power.txt`, `build/encoder.txt`, `build/current.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |
 
 Для [выполнения MicroPython на виртуальном RP2040](docs/rp2040.md) нужен также Node.js. Один раз запустить `dev-gate make pico-setup`, затем `dev-gate make pico`. Отчёт об обмене по USB, работе АЦП, прерываниях и восстановлении после сброса находится в `build/rp2040/result.json`.
 
@@ -40,6 +40,8 @@ dev-gate make demo
 - `build/` целиком воспроизводится. Конфигурация площадки, журналы и FITS из `observations/` остаются локальными.
 
 ## С чего начать на объекте
+
+Rev E проверяет наличие питания J1 через GP15, даже когда Pico работает от USB. Нужны плата и прошивка одной ревизии. [Стендовая проверка](docs/assembly.md#стендовый-прогон) требует второго Pico и управляемого ключа питания J1 на оснастке. [Самопроверка при включении](docs/assembly.md#при-каждом-включении) выполняется без оснастки.
 
 До подключения приводов [проверить пульт по ASCOM](docs/audiostar.md), [проверить оба сигнала колеса](docs/commissioning.md#сбор-данных-до-настройки-вращения) и [измерить зону пластин](docs/commissioning.md#штатные-пластины). Наличие независимых INDEX, OPEN и CLOSED для управления приводами ещё нужно установить. [Проверка смещения и калибровка](docs/calibration.md) опирается на проход HOME. Между проходами общее проскальзывание колеса может остаться незамеченным.
 

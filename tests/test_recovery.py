@@ -99,6 +99,7 @@ class Recovery(unittest.TestCase):
         for name, value, why in [
             ("key", False, "key_inhibit"),
             ("safe", False, "inhibit"),
+            ("j1_ok", False, "j1_power"),
             ("probe_mv", 816, "dsr_or_probe"),
             ("probe_mv", 0, "dsr_or_probe"),
             ("az_mv", 299, "overcurrent"),

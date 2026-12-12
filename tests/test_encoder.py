@@ -37,6 +37,12 @@ CCW = (2, 3, 1, 0)
 
 
 class EncoderSurvey(unittest.TestCase):
+    def test_unpowered_wheel_invalidates_entire_recording(self):
+        rows = list(recording(CW))
+        rows[2]["j1_lost"] = 1
+        with self.assertRaisesRegex(ValueError, "J1 power"):
+            diagnose(rows)
+
     def test_one_signal_can_measure_plate_spacing_but_cannot_verify_direction(self):
         for channel, phase in (("a", 2), ("b", 1)):
             # Two edges per poll, identical A/B levels in every CSV row.

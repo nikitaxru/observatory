@@ -25,7 +25,7 @@ class FixtureTest(unittest.TestCase):
             with self.subTest(side=side):
                 lab = bench()
                 dut, jig = lab.links()
-                getattr(lab, side).role = side + "-c1"
+                getattr(lab, side).role = side + "-d1"
                 lab.dut.execute = Mock(side_effect=AssertionError("no pulse allowed"))
                 report = check(dut, jig, {})
                 self.assertEqual(report["result"], "INCOMPLETE")
@@ -34,6 +34,7 @@ class FixtureTest(unittest.TestCase):
 
     def test_current_input_dividers(self):
         lab = bench()
+        lab.jig.execute("supply", 1)
         lab.jig.execute("set", [0, 3, 0])
         self.assertEqual(lab.dut.execute("pulse", 0)[1:3], [841, 841])
         for ref, channel, connector in (
@@ -72,6 +73,7 @@ class FixtureTest(unittest.TestCase):
 
     def test_loss_during_pulse_immediately_disarms_and_latches(self):
         lab = bench()
+        lab.jig.execute("supply", 1)
         lab.jig.execute("set", [4095, 0, 0])
 
         def interrupt(delay):
@@ -91,7 +93,7 @@ class FixtureTest(unittest.TestCase):
         result = check(*lab.links(), {})
         self.assertEqual(result["result"], "INCOMPLETE")
         self.assertEqual(result["errors"], ["invalid sample strobe"])
-        self.assertFalse(any(side == "jig" for side, _ in lab.level))
+        self.assertEqual({n: v for (s, n), v in lab.level.items() if s == "jig"}, {13: 0})
 
     def test_corrupt_usb_measurement_stops_before_next_vector(self):
         lab = bench()
@@ -100,7 +102,7 @@ class FixtureTest(unittest.TestCase):
 
         def corrupt(limit):
             frame = read(limit)
-            if jig.seq == 2:
+            if jig.seq == 4:
                 return b"!" + frame[1:]
             return frame
 
@@ -109,7 +111,7 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual(report["result"], "INCOMPLETE")
         self.assertIn("CRC", report["errors"])
         self.assertEqual(len(report["rows"]), 1)
-        self.assertFalse(any(side == "jig" for side, _ in lab.level))
+        self.assertEqual({n: v for (s, n), v in lab.level.items() if s == "jig"}, {13: 0})
         self.assertFalse(lab.level["dut", 19])
 
     def test_duplicate_devices_rejected(self):
@@ -121,11 +123,65 @@ class FixtureTest(unittest.TestCase):
 
     def test_no_pulse_with_rail_fault(self):
         lab = bench(rails={26: 0})
-        lab.dut.execute = Mock(side_effect=AssertionError("no drive permitted"))
         result = check(*lab.links(), {})
         self.assertEqual(result["result"], "FAIL")
         self.assertIn("IR", result["errors"][0])
-        self.assertFalse(any(side == "jig" for side, _ in lab.level))
+        self.assertFalse(result["rows"])
+        self.assertEqual({n: v for (s, n), v in lab.level.items() if s == "jig"}, {13: 0})
+
+    def test_supply_readback_before_and_after_pulses(self):
+        lab = bench()
+        lab.logic.outputs = lambda inputs, drive, _: expected_mask(Vector("", inputs, drive))
+        for _ in range(2):
+            report = check(*lab.links(), {})
+            self.assertEqual(report["result"], "PASS")
+            self.assertEqual([row["j1_lost"] for row in report["power"]], [1, 0, 1])
+            self.assertEqual(lab.powered(), 0)
+
+    def test_bad_supply_switch_or_detector_stops_before_vectors(self):
+        for name in ("switch", "j1_lost"):
+            for level in (0, 1):
+                with self.subTest(name=name, level=level):
+                    lab = bench(**{name: level})
+                    result = check(*lab.links(), {})
+                    self.assertEqual(result["result"], "FAIL")
+                    self.assertFalse(result["rows"])
+                    self.assertEqual(lab.jig.supply(), 0)
+
+    def test_supply_contact_sticks_after_turn_on(self):
+        lab = bench()
+        lab.logic.outputs = lambda inputs, drive, _: expected_mask(Vector("", inputs, drive))
+        execute = lab.jig.execute
+
+        def stick_after_switching(command, args):
+            result = execute(command, args)
+            if command == "supply" and args == 1:
+                lab.fault["switch"] = 1
+            return result
+
+        lab.jig.execute = stick_after_switching
+        report = check(*lab.links(), {})
+        self.assertEqual(report["result"], "FAIL")
+        self.assertEqual(len(report["rows"]), len(list(vectors())))
+        self.assertGreater(report["power"][-1]["rails_mv"][0], 4600)
+        self.assertIn("IR", report["errors"][0])
+
+    def test_j1_glitch_during_pulse(self):
+        lab = bench()
+        lab.jig.execute("supply", 1)
+        lab.jig.execute("set", [0, 0, 0])
+
+        def interrupt(delay):
+            if delay == 12:
+                lab.jig.supply(0)
+                lab.jig.supply(1)
+                self.assertFalse(any(lab.level["dut", n] for n in (14, 16, 17, 18, 19)))
+
+        lab.sleep_ms = interrupt
+        with self.assertRaisesRegex(ValueError, "interrupted"):
+            lab.dut.execute("pulse", 15)
+        with self.assertRaisesRegex(ValueError, "lost"):
+            lab.dut.execute("pulse", 15)
 
     def test_wrong_readback(self):
         self.assertEqual(diagnose(Vector("zero"), [0, 0, 0, 926], [0, 0, 12000]), [])
