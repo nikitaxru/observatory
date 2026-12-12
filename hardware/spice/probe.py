@@ -10,7 +10,7 @@ from factory.spec import RISE_US
 
 from .window import BIAS
 
-# Unloaded jig and enabled Guard B. Two 15 ohm resistors with 1% tolerance,
+# Unloaded jig and enabled Guard C. Two 15 ohm resistors with 1% tolerance,
 # and four PhotoMOS channels with up to 2.5 ohms per channel in series.
 LOADS = {"short": [0.1], "locked": [196, 220, 250], "unlocked": [19000, 21000], "away": [1e9]}
 EXTRA_OHMS = (0, 29.7, 40.3)

@@ -6,7 +6,7 @@ from factory.copper import GUARD_REVISION
 from factory.service import REVISION
 from factory.spec import expected_mask, vectors
 from hardware.logic import GateNetwork, bom, node_map, schematic, unpopulated
-from hardware.spice.window import NETWORK
+from hardware.spice.window import BLEED, NETWORK
 
 
 def check(path, output):
@@ -140,10 +140,12 @@ def check_guard(path, output):
         "Q2": "AO3400A",
         "C1": "100n",
         "C2": "100n",
+        "C3": "100n",
         "U1": "AQW212EH",
         "U2": "AQW212EH",
         "U3": "TLV9022D",
         "U4": "STM811SW16F",
+        "U5": "TLV9022D",
         "R1": "1k",
         "R2": "220k",
         "R7": "15R",
@@ -152,6 +154,7 @@ def check_guard(path, output):
         "R10": "1k",
         "R11": "100k",
         **{f"R{i}": f"{value} 0.1%" for i, value in enumerate(NETWORK, 12)},
+        **{f"R{i}": value for i, value in enumerate(BLEED, 23)},
         **{f"R{i}": "270R" for i in range(3, 7)},
         **{f"H{i}": "M3" for i in range(1, 5)},
     }
@@ -163,6 +166,7 @@ def check_guard(path, output):
         "Q2": "READY GND LED_RET",
         "C1": "V33 GND",
         "C2": "V33 GND",
+        "C3": "V33 GND",
         "R1": "COIL_EN gate",
         "R2": "V33 gate",
         "R3": "CMD_ON led1a",
@@ -173,6 +177,7 @@ def check_guard(path, output):
         "U2": "led2a LED_RET led2b LED_RET RETURN LINK_B SENSE LINK_A",
         "U3": "QUIET_N MON_A WIN_HI GND MON_A WIN_LO QUIET_N V33",
         "U4": "GND READY QUIET_N V33",
+        "U5": "QUIET_N MON_B REF_HI GND MON_B REF_LO QUIET_N V33",
         "R7": "limit_a PLATE_A",
         "R8": "limit_b PLATE_B",
         "R9": "CMD_ON GND",
@@ -186,6 +191,13 @@ def check_guard(path, output):
         "R17": "WIN_HI MON_B",
         "R18": "MON_B WIN_LO",
         "R19": "WIN_LO GND",
+        "R20": "V33 REF_HI",
+        "R21": "REF_HI REF_LO",
+        "R22": "REF_LO GND",
+        "R23": "PLATE_A MID_A",
+        "R24": "MID_A GND",
+        "R25": "PLATE_B MID_B",
+        "R26": "MID_B GND",
     }
     signals = {}
     for ref, pins in pinout.items():
@@ -195,5 +207,5 @@ def check_guard(path, output):
             if name.isupper():
                 assert net == name, (ref, i, name)
     assert not nodes and len(set(signals.values())) == len(signals)
-    print("Guard B: differential window, delay and both paths, all component pins checked")
+    print("Guard C: both voltage windows, delay and both paths, all component pins checked")
     write_bom(root, output)

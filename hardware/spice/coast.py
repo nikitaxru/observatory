@@ -8,7 +8,7 @@ from firmware.sensors import probe
 
 from .handover import MOD, branch, measure
 from .mod1 import FRONT, STATES
-from .window import NOMINAL, interlock, thresholds
+from .window import LADDER, NOMINAL, common_thresholds, interlock, thresholds
 
 # Time relative to simultaneous opening of the two motor supply poles. Both
 # plate leads can float. The local MOD 1 NO contact is *still closed*.
@@ -93,17 +93,21 @@ def circuit(voltage, high, hold, decay, inductance, variant):
 
 def retrigger():
     """A second excursion must cancel the first, partially elapsed interval."""
-    low, high = thresholds(NOMINAL, 3.3, 0, 0)
-    for delay in (140, 280):
+    tests = {
+        "A-B": ("Vb b 0 0", thresholds(NOMINAL, 3.3, 0, 0)),
+        "B-GND": ("Vb b a 0", common_thresholds(NOMINAL, LADDER, 3.3, 0)),
+    }
+    for delay, name in product((140, 280), tests):
+        return_source, (low, high) = tests[name]
         # Release the command at 1 ms. Apply a positive excursion after
         # 100 ms, then a negative one 95 ms later, with no K1 motion.
         data = measure(
             [
-                "Guard B timer retrigger",
+                "Guard C timer retrigger",
                 ".model touch sw(ron=0.1 roff=10G vt=1.5 vh=0.1)",
                 "Vdd v 0 3.3",
                 "Vmirror mirror 0 3.3",
-                "Vb b 0 0",
+                return_source,
                 "Va a 0 pwl(0 0 101m 0 103m 2 108m 2 110m 0 205m 0 207m -0.6 212m -0.6 214m 0)",
                 *interlock(delay, 1),
                 ".tran 10u 510m",
@@ -116,7 +120,7 @@ def retrigger():
         assert abs(data["positive"] - high) < 0.015, data
         assert abs(data["negative"] - low) < 0.015, data
         assert abs((data["release"] - data["clear"]) * 1000 - delay) < 0.1, data
-        print("Guard B retrigger", delay, "ms", data)
+        print("Guard C retrigger", name, delay, "ms", data)
 
 
 def simulate():

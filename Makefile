@@ -64,6 +64,8 @@ hardware:
 	$(PY) -m hardware.spice.probe
 	$(PY) -m hardware.spice.mod1
 	$(PY) -m hardware.spice.window
+	$(PY) -m hardware.spice.common
+	$(PY) -m hardware.spice.fixture
 	$(PY) -m hardware.spice.handover
 	$(PY) -m hardware.spice.coast
 	$(PY) -m hardware.spice.slider

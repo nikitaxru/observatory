@@ -47,7 +47,7 @@ def checklist(parts):
 
 
 def guard_probes():
-    """Isolated, floating 1 V source through 1k. Read voltage across each pair."""
+    """Contact pairs, bias, inhibit thresholds, recovery delay and actual LED drive."""
     # U4 inhibits both packages on a drive command. Check each contact
     # directly as well, or an individual short can hide behind the other IC.
     for package in ("U1", "U2"):
@@ -60,8 +60,10 @@ def guard_probes():
                 Max="1020",
             )
     paths = (("J2.1", "J3.1"), ("J2.2", "J3.2"))
+    # Test the A/sense side positive relative to the B/return side.
+    # Reversing J3.1 and J2.2 can repeatedly reset U4 in state 01.
     for state in ("off", "00", "01", "10", "11"):
-        for a, b in combinations(("J2.1", "J2.2", "J3.1", "J3.2"), 2):
+        for a, b in combinations(("J2.1", "J3.1", "J2.2", "J3.2"), 2):
             on = state == "01" and (a, b) in paths
             yield dict(
                 Reference=f"{state}/{a}/{b}",
@@ -70,7 +72,15 @@ def guard_probes():
                 Min="12" if on else "980",
                 Max="23" if on else "1020",
             )
-    for sign, minimum, maximum in (("positive", 1050, 1600), ("negative", -420, -40)):
+    for pin, low, high in (("J2.1", "410", "495"), ("J2.2", "34", "51")):
+        yield dict(Reference=f"bias/{pin}", Expected="bias", Unit="mV", Min=low, Max=high)
+    trips = {
+        "positive": (1050, 1600),
+        "negative": (-420, -40),
+        "common_high": (155, 540),
+        "common_low": (-500, -115),
+    }
+    for sign, (minimum, maximum) in trips.items():
         yield dict(
             Reference=f"trip/{sign}",
             Expected="inhibit",
@@ -78,10 +88,10 @@ def guard_probes():
             Min=str(minimum),
             Max=str(maximum),
         )
-    for cause in ("positive", "negative", "command"):
+    for cause in (*trips, "command"):
         yield dict(Reference=f"delay/{cause}", Expected="release", Unit="ms", Min="140", Max="280")
     # READY on the IC alone would miss a short across the LED return FET.
-    for stimulus in ("zero", "positive", "negative"):
+    for stimulus in ("zero", *trips):
         on = stimulus == "zero"
         for ref in ("R3", "R4", "R5", "R6"):
             yield dict(
@@ -124,6 +134,13 @@ def validate(expected, rows, serial, *, unpowered=False):
             errors.append(f"{ref}: missing observation")
         elif row["Observed"] != item["Expected"]:
             defects.append(f"{ref}: expected {item['Expected']}, observed {row['Observed']}")
+        # A confirmed missing edge has no numerical threshold or time. It
+        # remains a defect via the Expected mismatch above. Blanks alone
+        # still mean incomplete records, never an implied measurement.
+        if ref.startswith(("trip/", "delay/")) and row["Observed"] == "no_edge":
+            if row["Measured"] != "":
+                errors.append(f"{ref}: no_edge conflicts with measurement")
+            continue
         if item["Unit"]:
             try:
                 value = float(row["Measured"])
@@ -159,7 +176,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial")
     parser.add_argument(
-        "--guard", action="store_true", help="Guard B inspection and isolated paths"
+        "--guard", action="store_true", help="Guard C inspection and isolated paths"
     )
     parser.add_argument("file", nargs="?", type=Path)
     args = parser.parse_args()
