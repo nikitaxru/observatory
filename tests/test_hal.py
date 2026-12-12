@@ -17,6 +17,9 @@ class HAL(unittest.TestCase):
     def test_pico_entrypoint(self):
         self.run_entry()
 
+    def test_production_firmware_in_fixture_cannot_arm(self):
+        self.run_entry(fixture=True)
+
     def test_trip_between_samples_without_recovery(self):
         for pin in (7, 8, 9):
             for phase in ("between", "write"):
@@ -29,10 +32,11 @@ class HAL(unittest.TestCase):
                 with self.subTest(pin=pin, phase=phase):
                     self.run_entry(pin, phase)
 
-    def run_entry(self, trip=None, phase=None):
+    def run_entry(self, trip=None, phase=None, fixture=False):
         p = Plant()
         # Isolate electrical I/O and the 10 ms loop. The firmware itself owns its state.
         states = {0: 0, 1: 0, 2: 1, 3: 0, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 0}
+        states[13] = int(not fixture)
         elapsed = 0
         duty = 0
         wdt = []
@@ -55,11 +59,14 @@ class HAL(unittest.TestCase):
         class Pin:
             IN = 0
             OUT = 1
+            PULL_UP = 3
             IRQ_FALLING = 2
             IRQ_RISING = 1
 
             def __init__(self, n, *args, value=None):
                 self.n = n
+                if n == 13:
+                    assert args == (self.IN, self.PULL_UP)
                 if value is not None:
                     states[n] = value
 
@@ -99,6 +106,10 @@ class HAL(unittest.TestCase):
         def advance(ms):
             nonlocal elapsed, source
             elapsed += ms
+            if fixture:
+                self.assertFalse(duty or states[18] or states[19])
+                if elapsed == 100:
+                    states[13] = 1  # Removing a fixture cannot clear the latched fault.
             states[10] = states[18]
             if duty:
                 self.assertTrue(states[19] and states[18] and states[2])
@@ -149,7 +160,11 @@ class HAL(unittest.TestCase):
         packets = [json.loads(wire.decode(line.encode())) for line in sink.getvalue().splitlines()]
         self.assertEqual(len(packets), len(commands))
         self.assertGreater(len(wdt), 1600)
-        if weather_loss:
+        if fixture:
+            self.assertTrue(all(v["self_test"] == "failed" for v in packets))
+            self.assertTrue(all(v["fault"] == "fixture_present" for v in packets))
+            self.assertFalse(any(v["permit"] for v in packets))
+        elif weather_loss:
             self.assertTrue(tripped)
             self.assertTrue(any(v["protect"] for v in packets))
             self.assertFalse(any(v["shutter"] == "open" for v in packets))

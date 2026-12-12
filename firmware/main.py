@@ -39,6 +39,7 @@ def run():
         key = Pin(11, Pin.IN)
     c = Core(config, hint, watchdog)
     mark = Pin(12, Pin.IN, None) if c.marks else None
+    test = Pin(13, Pin.IN, Pin.PULL_UP)
     micropython.alloc_emergency_exception_buf(128)
     a, b = Pin(0, Pin.IN), Pin(1, Pin.IN)
     enc = Quadrature((a() << 1) | b())
@@ -111,6 +112,10 @@ def run():
         if edge_pending:
             sample["weather_edge"] = True
         t = time.ticks_ms()
+        # The production image must not arm in an installed test fixture.
+        # Check the service strap during POST only. It is not an E-stop.
+        if c.self_test == "pending" and not test():
+            c.fail("fixture_present")
         if interlock_lost and not c.error:
             c.fail("interlock_edge")
         c.step(time.ticks_diff(t, now), sample, cmd, weather)

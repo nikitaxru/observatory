@@ -17,3 +17,8 @@ class WdtBoot(unittest.TestCase):
             self.assertFalse(result["started"] or result["rearmed"])
             self.assertIsNone(result["relay_ms"])
             self.assertEqual(result["position"], 1)
+
+    def test_fixture_blocks_watchdog_recovery(self):
+        result = replay(lambda _: 65, fixture=True)
+        self.assertFalse(result["started"] or result["rearmed"])
+        self.assertEqual(result["position"], 1)

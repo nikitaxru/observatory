@@ -13,7 +13,7 @@ class EndOfBench(Exception):
     """Stop the firmware loop at the end of virtual time."""
 
 
-def replay(read_mv, position=1, trip=False, offset=0):
+def replay(read_mv, position=1, trip=False, offset=0, fixture=False):
     # A real previous session supplies the one-shot data, no fabricated token.
     prior = RestartPlant()
     prior.advance(2000)
@@ -22,7 +22,7 @@ def replay(read_mv, position=1, trip=False, offset=0):
     ram[restart.REASON] = 1
     assert ram[restart.MARK]
     pins = {i: 0 for i in range(30)}
-    pins.update({5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 11: 1})
+    pins.update({5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 11: 1, 13: int(not fixture)})
     irq = {}
     ms, drive, speed, angle = 0, 0, 0, prior.az
     origin = round(angle * 4)
@@ -34,7 +34,7 @@ def replay(read_mv, position=1, trip=False, offset=0):
     first_k1 = None
 
     class Pin:
-        IN, OUT, IRQ_FALLING, IRQ_RISING = 0, 1, 2, 1
+        IN, OUT, IRQ_FALLING, IRQ_RISING, PULL_UP = 0, 1, 2, 1, 3
 
         def __init__(self, n, *_, value=None):
             self.n = n
@@ -73,6 +73,8 @@ def replay(read_mv, position=1, trip=False, offset=0):
     def advance(dt):
         nonlocal speed, angle, ms, position, start, ran, braked_at, first_k1, mark, stopped
         assert dt == 10
+        if fixture:
+            assert not (drive or pins[18] or pins[19])
         assert not drive or pins[19]
         if drive or pins[18]:
             assert ram[restart.MARK] == 0

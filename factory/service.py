@@ -1,7 +1,13 @@
 """Shared MicroPython USB protocol for the two isolated bench devices."""
 
+import json
 import sys
 import time
+
+if sys.implementation.name == "micropython":
+    from wire import decode, frame
+else:
+    from firmware.wire import decode, frame
 
 
 def mask(pins):
@@ -16,28 +22,75 @@ def millivolts(adcs):
     return result
 
 
+class Protocol:
+    """Exactly one outstanding command per USB link. Reset on a damaged frame."""
+
+    def __init__(self, device, uid):
+        self.device = device
+        self.uid = uid
+        self.active = None
+        self.last = -1
+        self.failed = False
+
+    def reset(self):
+        self.device.release()
+        self.active = None
+
+    def receive(self, raw):
+        try:
+            if len(raw.rstrip(b"\r\n")) > 128:
+                raise ValueError("length")
+            token, seq, role, command, args = json.loads(decode(raw))
+            if (
+                role != self.device.role
+                or type(seq) is not int
+                or not isinstance(token, str)
+                or len(token) != 16
+            ):
+                raise ValueError("identity")
+            if command == "hello" and seq == 0:
+                self.reset()
+                data = self.uid
+                self.active = token
+                self.failed = False
+            elif self.active is None or token != self.active or seq != self.last + 1:
+                raise ValueError("session")
+            elif command == "release":
+                self.reset()
+                data = []
+            elif self.failed:
+                raise ValueError("reconnect")
+            else:
+                try:
+                    data = self.device.execute(command, args)
+                except (ValueError, TypeError, IndexError) as exc:
+                    self.device.release()
+                    self.failed = True
+                    data = {"error": str(exc)}
+            self.last = seq
+            return frame(json.dumps([token, seq, role, command, data]))
+        except (ValueError, TypeError, IndexError):
+            self.reset()
+            return frame("ERROR")
+
+
 def serve(device, machine):
-    import json
     import select
 
-    from wire import decode, frame
-
-    uid = machine.unique_id().hex()
+    protocol = Protocol(device, machine.unique_id().hex())
     poll = select.poll()
     poll.register(sys.stdin, select.POLLIN)
     watchdog = machine.WDT(timeout=500)
-    active = None
-    last = -1
     last_rx = time.ticks_ms()
     line = ""
     try:
         while True:
-            # No feeding in an active DUT pulse. A stalled host cannot hold ARM.
+            # A partial frame must not keep the previous stimulus alive.
             watchdog.feed()
+            if protocol.active is not None and time.ticks_diff(time.ticks_ms(), last_rx) > 1500:
+                protocol.reset()
+                line = ""
             if not poll.poll(10):
-                if active is not None and time.ticks_diff(time.ticks_ms(), last_rx) > 1500:
-                    device.release()
-                    active = None
                 continue
             ch = sys.stdin.read(1)
             if ch != "\n":
@@ -45,30 +98,9 @@ def serve(device, machine):
                 if len(line) > 128:
                     raise ValueError("length")
                 continue
-            try:
-                token, seq, role, command, args = json.loads(decode(line.encode()))
-                if role != device.role or type(seq) is not int or len(token) != 16:
-                    raise ValueError("identity")
-                if command == "hello" and seq == 0:
-                    device.release()
-                    data = uid
-                    active = token
-                elif active is None or token != active or seq != last + 1:
-                    raise ValueError("session")
-                elif command == "release":
-                    device.release()
-                    active = None
-                    data = []
-                else:
-                    data = device.execute(command, args)
-                last_rx = time.ticks_ms()
-                last = seq
-                reply = [token, seq, role, command, data]
-                sys.stdout.write(frame(json.dumps(reply)).decode())
-            except (ValueError, TypeError, IndexError):
-                device.release()
-                active = None
-                sys.stdout.write(frame("ERROR").decode())
+            reply = protocol.receive(line.encode())
+            last_rx = time.ticks_ms()
+            sys.stdout.write(reply.decode())
             line = ""
     finally:
-        device.release()
+        protocol.reset()

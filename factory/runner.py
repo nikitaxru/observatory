@@ -22,11 +22,17 @@ class Link:
         raw = self.port.readline(512)
         if not raw.endswith(b"\n"):
             raise TimeoutError(self.role + " " + command)
-        response = json.loads(decode(raw))
+        payload = decode(raw)
+        if payload == "ERROR":
+            raise ValueError(self.role + " rejected frame or sequence")
+        response = json.loads(payload)
         if not isinstance(response, list) or len(response) != 5 or response[:4] != header:
             raise ValueError("unexpected " + self.role + " response")
         self.seq += 1
-        return response[-1]
+        data = response[-1]
+        if isinstance(data, dict) and "error" in data:
+            raise ValueError(str(data["error"]))
+        return data
 
 
 def readings(data, limits):

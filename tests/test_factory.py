@@ -56,9 +56,28 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual(result["errors"], ["invalid sample strobe"])
         self.assertFalse(any(side == "jig" for side, _ in lab.level))
 
+    def test_corrupt_usb_measurement_stops_before_next_vector(self):
+        lab = bench()
+        dut, jig = lab.links()
+        read = jig.port.readline
+
+        def corrupt(limit):
+            frame = read(limit)
+            if jig.seq == 2:
+                return b"!" + frame[1:]
+            return frame
+
+        jig.port.readline = corrupt
+        report = check(dut, jig, {})
+        self.assertEqual(report["result"], "INCOMPLETE")
+        self.assertIn("CRC", report["errors"])
+        self.assertEqual(len(report["rows"]), 1)
+        self.assertFalse(any(side == "jig" for side, _ in lab.level))
+        self.assertFalse(lab.level["dut", 19])
+
     def test_duplicate_devices_rejected(self):
         dut, jig = bench().links()
-        jig.uid = dut.uid
+        jig.port.protocol.uid = dut.port.protocol.uid
         result = check(dut, jig, {})
         self.assertEqual(result["rows"], [])
         self.assertEqual(result["result"], "INCOMPLETE")
@@ -120,7 +139,7 @@ class Protocol(unittest.TestCase):
         machine = SimpleNamespace(WDT=lambda **_: Mock(), unique_id=lambda: bytes(8))
         device = Mock(role="dut-c1")
         device.execute.return_value = [0, 0, 0, 926]
-        clock = SimpleNamespace(ticks_ms=lambda: 0)
+        clock = SimpleNamespace(ticks_ms=lambda: 0, ticks_diff=lambda a, b: a - b)
         polling = SimpleNamespace(
             poll=lambda: SimpleNamespace(poll=poll, register=lambda *_: None), POLLIN=1
         )

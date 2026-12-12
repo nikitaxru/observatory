@@ -11,7 +11,8 @@ from xml.etree import ElementTree
 from factory import copper
 from factory.dut import Device
 from factory.jig import Fixture
-from factory.runner import check
+from factory.runner import Link, check
+from factory.service import Protocol
 from factory.spec import INPUTS, OUTPUTS
 from hardware.logic import GateNetwork, node_map, unpopulated
 
@@ -21,19 +22,17 @@ def network():
     return GateNetwork(ElementTree.parse("build/station.xml"))
 
 
-class Local:
-    def __init__(self, device, uid):
-        self.device = device
-        self.uid = uid
+class ServicePort:
+    """Transport the same framed bytes as the two serial ports on the bench."""
 
-    def call(self, command, args=None):
-        if command == "hello":
-            self.device.release()
-            return self.uid
-        if command == "release":
-            self.device.release()
-            return []
-        return self.device.execute(command, args)
+    def __init__(self, device, uid):
+        self.protocol = Protocol(device, uid)
+
+    def write(self, data):
+        self.reply = self.protocol.receive(data)
+
+    def readline(self, limit):
+        return self.reply[:limit]
 
 
 class Bench:
@@ -47,7 +46,10 @@ class Bench:
         self.jig = Fixture(self.machine("jig"), self)
 
     def links(self):
-        return Local(self.dut, "0" * 16), Local(self.jig, "1" * 16)
+        return (
+            Link(ServicePort(self.dut, "0" * 16), self.dut.role),
+            Link(ServicePort(self.jig, "1" * 16), self.jig.role),
+        )
 
     def sleep_ms(self, delay):
         self.us += delay * 1000
