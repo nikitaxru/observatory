@@ -13,6 +13,7 @@ config = dict(
     mark_window_deg=None,
     dock_width=None,
     tol=None,
+    off_max_mv=None,  # upper bound of both CS readings at reset, PWM off
     az_max_mv=None,
     sh_max_mv=None,
     sh_idle_min_mv=None,  # measured CS window with 100% drive and EOT cut by DDW

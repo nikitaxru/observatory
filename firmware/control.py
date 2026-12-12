@@ -18,8 +18,8 @@ class Core:
             180 <= self.rev <= 100000
             and 0 <= cfg["north"] < 360
             and 180 / self.rev <= cfg["tol"] < cfg["dock_width"] < 30
-            and 0 < cfg["az_max_mv"] < 3000
-            and 0
+            and 0 < cfg["off_max_mv"] < cfg["az_max_mv"] < 3000
+            and cfg["off_max_mv"]
             < cfg["sh_idle_min_mv"]
             < cfg["sh_idle_max_mv"]
             < cfg["load_mv"]
@@ -57,6 +57,8 @@ class Core:
         self.confirmed = 0
         self.attempts = 0
         self.mode, self.error, self.shutter = "boot", "", "unknown"
+        self.self_test = "pending"
+        self.boot_samples = 0
         self.now = self.since = self.last_tick = self.still = self.relay_since = 0
         self.zero = self.prev = None
         self.count = self.lease = self.good = self.docked = 0
@@ -169,6 +171,8 @@ class Core:
         self.duty = 0
 
     def fail(self, why):
+        if self.self_test == "pending":
+            self.self_test = "failed"
         if not self.error:
             self.error = why
         self.goal = None
@@ -264,6 +268,7 @@ class Core:
             reported = "closing" if self.closing or self.recovering else "unknown"
         return dict(
             mode=self.mode,
+            self_test=self.self_test,
             fault=self.error,
             shutter=reported,
             shutter_confirmed=confirmed,
@@ -438,15 +443,23 @@ class Core:
 
     def _boot(self, s, reading, age):
         now = self.now
+        # Only observe. Never pulse a motor or K1 to diagnose an installed board.
+        if self.self_test == "pending":
+            if self.duty or self.relay or self.permit:
+                return self.fail("unexpected_output")
+            if max(s["az_mv"], s["sh_mv"]) > self.c["off_max_mv"]:
+                return self.fail("current_while_off")
+            self.boot_samples = 0 if s["proof"] else self.boot_samples + 1
         if age > max(2000, self.c["brake_ms"] + 1500):
             return self.fail("manual_home_required")
-        if now - self.still < max(500, self.c["brake_ms"]) or s["proof"]:
+        if now - self.still < max(500, self.c["brake_ms"]) or s["proof"] or self.boot_samples < 5:
             return
         if self.enabled and self.watchdog and not self.recovering and not self.qualified:
             return self.fail("no_ticket")
         if self.home:
             if self.endpoint and not self.endpoint_stable:
                 return
+            self.self_test = "passed"
             self.anchor()
             self.shutter = "closed" if s["closed"] else "open" if s["opened"] else "unknown"
             self.state("idle")
@@ -456,6 +469,7 @@ class Core:
             self.edge_zero = None
             if s["opened"] or s["closed"]:
                 return self.fail("endpoint_away")
+            self.self_test = "passed"
             self.closing = True
             self.goal = "close"
             self.direction = 1 if self.hint > self.rev // 2 else -1

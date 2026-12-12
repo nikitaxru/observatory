@@ -88,6 +88,7 @@ class Dome:
                 return json.dumps(
                     dict(
                         az=st.get("az"),
+                        self_test=st.get("self_test"),
                         position=st.get("position"),
                         optical=st.get("optical"),
                         busy=st.get("busy"),

@@ -101,6 +101,7 @@ class Session:
                 pos = st["position"]
             st["optical"] = optical
         ident = (
+            st.get("self_test"),
             pos.get("source"),
             pos.get("review"),
             pos.get("checks"),
@@ -109,7 +110,13 @@ class Session:
         )
         if ident != self.position_event:
             self.position_event = ident
-            self.log("position", position=pos, optical=optical, az=st.get("az"))
+            self.log(
+                "position",
+                position=pos,
+                optical=optical,
+                az=st.get("az"),
+                self_test=st.get("self_test"),
+            )
 
     def ready(self):
         return not self.ring or self.status.get("optical", {}).get("state") == "ok"

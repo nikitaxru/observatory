@@ -9,6 +9,7 @@ from firmware.wire import Receiver, frame
 SIM = dict(
     ticks=1440,
     north=0,
+    off_max_mv=20,
     az_max_mv=240,
     sh_max_mv=220,
     sh_idle_min_mv=35,

@@ -236,6 +236,7 @@ class Station(unittest.TestCase):
                     dome.refresh()
                 st = request(http.server_port, "status")
                 self.assertEqual(st["position"]["source"], "manual")
+                self.assertEqual(st["self_test"], "passed")
                 self.assertEqual(st["optical"]["state"], "ok")
                 self.assertFalse(st["busy"])
                 self.p.tick("DRIFT", good=False)
