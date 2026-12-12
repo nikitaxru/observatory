@@ -21,6 +21,7 @@ dev-gate make demo
 | Тесты и компиляция MicroPython | `build/tests.log`, `build/mpy/` |
 | Слежение за M1 и проход через север | `build/tracking.html`, `build/tracking.csv`, `build/north.csv` |
 | Проскальзывание и восстановление | `build/wheel-slip.csv`, `build/recovery.csv` |
+| [Аварийный перезапуск](docs/program.md#если-процесс-наблюдений-прервался) и [служба Linux](examples/observatory.service) | `build/interruption.json` |
 | Две виртуальные ночи | `build/alpaca.json`, `build/audiostar.json` |
 | Четыре листа схемы, карта монтажа и комплектовка | `build/schematic.pdf`, `build/layout.pdf`, `build/bom.csv` |
 | Оснастка и приёмка | `build/fixture.pdf`, `build/station.d356`, `build/factory/copper.csv`, `build/factory/joints.csv`, `build/factory/bridges.csv`, `build/factory/inspection.csv`, `build/factory/simulation.json`, `build/factory/faults.csv` |

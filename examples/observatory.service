@@ -1,0 +1,19 @@
+[Unit]
+Description=DDW observatory schedule
+ConditionPathExists=%h/observatory/site.json
+ConditionPathExists=%h/observatory/.local/program.json
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=exec
+WorkingDirectory=%h/observatory
+ExecStart=%h/observatory/.venv/bin/python -m host program --site site.json --plan .local/program.json
+Restart=on-abnormal
+RestartSec=5
+TimeoutStopSec=65min
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

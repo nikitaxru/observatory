@@ -49,7 +49,7 @@ class Clock:
 
 
 class Session:
-    def __init__(self, board, devices, cfg, out, clock=None, ring=None, audiostar=None):
+    def __init__(self, board, devices, cfg, out, clock=None, ring=None, audiostar=None, stop=None):
         if (cfg.get("ring") is None) != (ring is None):
             raise ValueError("missing independent optical source or configuration")
         self.ring = Check(cfg["ring"], ring) if ring is not None else None
@@ -67,6 +67,7 @@ class Session:
         self.last_trip = 0
         self.sky = Sky(cfg)
         self.clock = clock or Clock()
+        self.stop = stop
         self.dir = Path(out)
         self.dir.mkdir(exist_ok=True, parents=True)
         self.status = {}
@@ -148,6 +149,8 @@ class Session:
         return left
 
     def beat(self, command=""):
+        if self.stop is not None:
+            self.stop.check()
         if self.remaining() <= 0:
             self.board.exchange(False)
             raise TimeoutError("observation window ended")
@@ -253,6 +256,7 @@ class Session:
             raise RuntimeError("camera error or invalid state")
         if require_idle and state != 0:
             raise RuntimeError("camera not idle")
+        return state
 
     def exposure_ready(self, target):
         if not self.follow(target):
@@ -539,7 +543,23 @@ class Session:
             return self.audiostar.can_resume and self.audiostar.resting()
         return self.telescope.get("atpark") is True
 
-    def shutdown(self, *, require_resume=False):
+    def stop_camera(self, interrupted):
+        if interrupted:
+            # A new process has no exposure flag. Never send AbortExposure
+            # during download, or before verifying the camera can abort.
+            if self.camera.get("connected") is not True:
+                raise RuntimeError("camera offline")
+            if self.camera_state() not in (1, 2):
+                return
+            if self.camera.get("canabortexposure") is not True:
+                raise RuntimeError("cannot abort exposure")
+        elif not self.exposing:
+            return
+        self.camera.put("abortexposure")
+        self.camera_state(require_idle=True)
+        self.exposing = False
+
+    def shutdown(self, *, require_resume=False, interrupted=False):
         """Verify enclosure and mount independently. Never retry a lost motion PUT."""
         self.active = False
         self.shutdown_ok = False
@@ -555,11 +575,14 @@ class Session:
                 if reason not in errors:
                     errors.append(reason)
 
-        try:
-            self.board.exchange(False, "CLOSE")
-        except Exception as exc:
-            errors.append("close: " + str(exc))
-        mount = MountStop(self.telescope, self.audiostar)
+        if self.board is None:
+            errors.append("dome controller unavailable")
+        else:
+            try:
+                self.board.exchange(False, "CLOSE")
+            except Exception as exc:
+                errors.append("close: " + str(exc))
+        mount = MountStop(self.telescope, self.audiostar, interrupted=interrupted)
         blocked = False
         if require_resume:
             try:
@@ -567,17 +590,15 @@ class Session:
             except Exception as exc:
                 blocked = True
                 errors.append(f"{exc}, mount untouched, check tracking manually")
-        if self.exposing:
-            try:
-                self.camera.put("abortexposure")
-                self.camera_state(require_idle=True)
-                self.exposing = False
-            except Exception as exc:
-                errors.append("abort camera: " + str(exc))
+        try:
+            self.stop_camera(interrupted)
+        except Exception as exc:
+            errors.append("abort camera: " + str(exc))
 
         closed = resting = False
         settled = 0
         mount_error = dome_error = ""
+        camera_idle = not interrupted
         while self.clock.seconds() < deadline:
             try:
                 ready = not blocked and mount.poll()
@@ -590,15 +611,23 @@ class Session:
                 if not mount_error:
                     record("mount_shutdown_problem", reason=str(exc))
                 mount_error = str(exc)
-            # Recheck the physical latch *after* the potentially slow mount calls.
-            try:
-                self.status = self.board.exchange(False)
-                closed = secured(self.status)
-                dome_error = ""
-            except Exception as exc:
-                closed = False
-                dome_error = str(exc)
-            if closed and (resting or blocked):
+            if interrupted and camera_idle is not None and (not camera_idle or resting):
+                try:
+                    camera_idle = self.camera_state() == 0
+                except Exception as exc:
+                    errors.append("camera state: " + str(exc))
+                    # Do not keep querying a broken device at the expense of CLOSE.
+                    camera_idle = None
+            # Check the physical latch after all potentially slow network calls.
+            if self.board is not None:
+                try:
+                    self.status = self.board.exchange(False)
+                    closed = secured(self.status)
+                    dome_error = ""
+                except Exception as exc:
+                    closed = False
+                    dome_error = str(exc)
+            if (closed or self.board is None) and (resting or blocked) and camera_idle is not False:
                 if self.clock.seconds() > deadline:
                     errors.append("shutdown confirmation overdue")
                 break
@@ -609,12 +638,15 @@ class Session:
             errors.append("mount: " + mount_error)
         if mount.stop_error:
             errors.append(mount.stop_error)
-        state = "tracking_off" if self.audiostar else "park"
+        if camera_idle is False:
+            errors.append("camera not idle at shutdown deadline")
+        state = "stopped" if interrupted else "tracking_off" if self.audiostar else "park"
         record(
             "shutdown",
             closed=closed,
-            parked=resting and not self.audiostar,
-            tracking_off=resting if self.audiostar else None,
+            camera_idle=camera_idle if interrupted else None,
+            parked=resting and mount.parked,
+            tracking_off=resting if self.audiostar or interrupted and not mount.parked else None,
             errors=errors,
         )
         self.shutdown_ok = closed and resting and not errors

@@ -55,6 +55,7 @@ simulate:
 	$(PY) -m sim.ring_demo
 	$(PY) -m sim.network_demo
 	$(PY) -m sim.audiostar
+	$(PY) -m sim.interruption
 	$(PY) -m sim.report
 
 hardware:

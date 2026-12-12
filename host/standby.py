@@ -2,9 +2,11 @@
 
 
 class MountStop:
-    def __init__(self, telescope, audiostar):
+    def __init__(self, telescope, audiostar, *, interrupted=False):
         self.telescope = telescope
         self.audio = audiostar
+        self.interrupted = interrupted
+        self.parked = False
         self.abort_sent = False
         self.stop_sent = False
         self.stop_error = None
@@ -26,6 +28,8 @@ class MountStop:
 
     def poll(self):
         """Return one fresh rest sample. Set sent flags before a possibly lost ACK."""
+        if self.interrupted and self.telescope.get("connected") is not True:
+            raise RuntimeError("mount offline during recovery")
         moving = self.telescope.get("slewing")
         if type(moving) is not bool:
             raise ValueError("invalid Slewing reply")
@@ -38,24 +42,33 @@ class MountStop:
         parked = self.telescope.get("atpark")
         if type(parked) is not bool:
             raise ValueError("invalid AtPark reply")
-        if not self.audio:
+        self.parked = parked
+        if not self.audio and not self.interrupted:
             if not parked and not self.stop_sent:
                 self.stop_sent = True
                 self.telescope.put("park")
             return parked
 
         if parked:
+            if not self.audio:
+                return True
             raise RuntimeError("AudioStar parked, manual unpark required")
         tracking = self.telescope.get("tracking")
         if type(tracking) is not bool:
             raise ValueError("invalid Tracking reply")
         if not tracking:
-            self.audio.verify(False)
+            if self.audio:
+                self.audio.verify(False)
             return True
         if not self.stop_sent:
             self.stop_sent = True
             try:
-                self.audio.stop()
+                if self.audio:
+                    self.audio.stop()
+                elif self.telescope.get("cansettracking") is True:
+                    self.telescope.put("tracking", Tracking="false")
+                else:
+                    raise RuntimeError("cannot stop tracking without a new slew")
             except Exception as exc:
                 # An observed stop alone cannot prove the driver saved the mode.
                 self.stop_error = "tracking stop: " + str(exc)
@@ -63,4 +76,6 @@ class MountStop:
 
     def finish(self, confirmed):
         if self.audio:
-            self.audio.can_resume = confirmed and (self.stop_sent or self.audio.can_resume)
+            self.audio.can_resume = (
+                not self.interrupted and confirmed and (self.stop_sent or self.audio.can_resume)
+            )
