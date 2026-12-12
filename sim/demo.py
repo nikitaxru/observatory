@@ -84,6 +84,8 @@ class Lab:
             return self.arrive > self.seconds()
         if name == "imageready":
             return self.ready > 0 and self.seconds() >= self.ready
+        if name == "camerastate" and self.ready > self.seconds():
+            return 2
         if name in ("altitude", "azimuth"):
             return self.sky.coordinates(self.target, self.utc(), 2)[2 if name == "altitude" else 3]
         return self.values[name]

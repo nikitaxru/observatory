@@ -6,6 +6,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from threading import Event
 
 from firmware.sensors import delta
 
@@ -74,10 +75,10 @@ class Session:
 
     def favorable(self):
         if self.safety is None:
-            if self.weather.trip != self.last_trip:
-                self.last_trip = self.weather.trip
+            trip, weather_ok = self.weather.snapshot()
+            if trip != self.last_trip:
+                self.last_trip = trip
                 return False
-            weather_ok = self.weather.ok()
         else:
             weather_ok = safe_weather(self.safety, self.weather, self.cfg)
         return weather_ok and self.sky.dark(self.clock.utc(), self.cfg["sun_max"])
@@ -212,10 +213,24 @@ class Session:
         self.shape = (self.camera.get("numx"), self.camera.get("numy"))
         if not all(type(v) is int and v > 0 for v in self.shape):
             raise ValueError("invalid camera dimensions")
-        state = self.camera.get("camerastate")
-        if type(state) is not int or state != 0:
-            raise RuntimeError("camera busy or in error")
+        self.camera_state(require_idle=True)
         self.beat()
+
+    def camera_state(self, require_idle=False):
+        state = self.camera.get("camerastate")
+        if type(state) is not int or state not in range(5):
+            raise RuntimeError("camera error or invalid state")
+        if require_idle and state != 0:
+            raise RuntimeError("camera not idle")
+
+    def exposure_ready(self, target):
+        if not self.follow(target):
+            return False
+        self.camera_state()
+        ready = self.camera.get("imageready")
+        if type(ready) is not bool:
+            raise RuntimeError("invalid ImageReady reply")
+        return ready
 
     def follow(self, target=None):
         if self.telescope.get("slewing") is not False:
@@ -257,10 +272,7 @@ class Session:
         self.exposing = True
         self.camera.put("startexposure", Duration=target["seconds"], Light="true")
         self.log("exposure", target=target["name"])
-        self.until(
-            lambda: self.follow(target) and self.camera.get("imageready") is True,
-            target["seconds"] + 30,
-        )
+        self.until(lambda: self.exposure_ready(target), target["seconds"] + 30)
         if self.clock.seconds() - begin + 0.05 < target["seconds"]:
             raise RuntimeError("camera returned an image too early")
         self.exposing = False
@@ -272,9 +284,15 @@ class Session:
                 raise RuntimeError("stale exposure or camera clock mismatch")
             self.last_image = actual
             start = actual
+        self.save_frame(target, start)
+
+    def save_frame(self, target, start):
+        """Publish a completed FITS file only after the final control check."""
         path = self.dir / (uuid.uuid4().hex + ".fits")
         partial = path.with_suffix(".part")
         worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="readout")
+        cancel = Event()
+        work = None
         try:
             work = worker.submit(
                 readout,
@@ -285,6 +303,7 @@ class Session:
                 start,
                 self.status["az"],
                 self.cfg.get("simulate", False),
+                cancel,
             )
 
             # The only writer to the serial port stays on this thread. Never
@@ -300,9 +319,15 @@ class Session:
             self.beat()
             if self.ring and not self.ready():
                 self.until(self.ready, self.cfg["slew_timeout"])
+            partial.replace(path)
+        except BaseException:
+            # Do not wait for I/O before closing. The writer may still hold the file.
+            cancel.set()
+            if work is not None:
+                work.add_done_callback(lambda _: partial.unlink(missing_ok=True))
+            raise
         finally:
             worker.shutdown(wait=False, cancel_futures=True)
-        partial.replace(path)
         self.written.append(path)
         self.log("saved", file=path.name)
 
@@ -383,6 +408,16 @@ class Session:
         self.shutdown_ok = False
         deadline = self.clock.seconds() + self.cfg["shutdown_s"]
         errors = []
+
+        def record(event, **fields):
+            # Audit failure must not interrupt verification of either device.
+            try:
+                self.log(event, **fields)
+            except OSError as exc:
+                reason = "log: " + str(exc)
+                if reason not in errors:
+                    errors.append(reason)
+
         try:
             self.board.exchange(False, "CLOSE")
         except Exception as exc:
@@ -390,6 +425,7 @@ class Session:
         if self.exposing:
             try:
                 self.camera.put("abortexposure")
+                self.camera_state(require_idle=True)
                 self.exposing = False
             except Exception as exc:
                 errors.append("abort camera: " + str(exc))
@@ -399,13 +435,6 @@ class Session:
         settled = 0
         mount_error = dome_error = ""
         while self.clock.seconds() < deadline:
-            try:
-                s = self.board.exchange(False)
-                closed = secured(s)
-                dome_error = ""
-            except Exception as exc:
-                closed = False
-                dome_error = str(exc)
             try:
                 moving = self.telescope.get("slewing")
                 if type(moving) is not bool:
@@ -426,16 +455,26 @@ class Session:
                 settled = 0
                 parked = False
                 if not mount_error:
-                    self.log("mount_shutdown_problem", reason=str(exc))
+                    record("mount_shutdown_problem", reason=str(exc))
                 mount_error = str(exc)
+            # Recheck the physical latch *after* the potentially slow mount calls.
+            try:
+                self.status = self.board.exchange(False)
+                closed = secured(self.status)
+                dome_error = ""
+            except Exception as exc:
+                closed = False
+                dome_error = str(exc)
             if closed and parked:
+                if self.clock.seconds() > deadline:
+                    errors.append("shutdown confirmation overdue")
                 break
             self.clock.wait()
         if dome_error:
             errors.append("dome: " + dome_error)
         if mount_error:
             errors.append("mount: " + mount_error)
-        self.log("shutdown", closed=closed, parked=parked, errors=errors)
+        record("shutdown", closed=closed, parked=parked, errors=errors)
         if not (closed and parked) or errors:
             raise RuntimeError(f"closure={closed}, park={parked}, errors={errors}")
         self.shutdown_ok = True

@@ -62,6 +62,26 @@ class Forecast(unittest.TestCase):
         self.w.receive(b"{}")
         self.assertFalse(self.w.ok())
 
+    def test_conflicting_rain_readings_rejected(self):
+        packet = (
+            '{"rain_mm_h":2,"rain_mm_h":0,"gust_m_s":2,'
+            '"humidity_pct":50,"cloud_pct":10,"utc":"' + self.start.isoformat() + '"}'
+        )
+        self.w.receive(packet)
+        self.assertFalse(self.w.ok())
+
+    def test_gap_latched_when_live_sample_arrives_before_poll(self):
+        for wall, monotonic in [(46, 46), (46, 3), (3, 46)]:
+            with self.subTest(wall=wall, monotonic=monotonic):
+                self.setUp()
+                self.publish()
+                generation = self.w.trip
+                self.ts = monotonic
+                self.now += timedelta(seconds=wall)
+                self.publish(utc=self.now.isoformat())
+                self.assertGreater(self.w.trip, generation)
+                self.assertTrue(self.w.ok())
+
     def test_no_reopening_after_reconnect(self):
         self.publish()
         self.w.reset("disconnect")
@@ -109,6 +129,52 @@ class System(unittest.TestCase):
         event = json.loads(self.s.logfile.read_text().splitlines()[-1])
         self.assertFalse(event["closed"])
         self.assertTrue(event["parked"])
+
+    def test_disk_full_during_mount_outage_does_not_end_shutdown(self):
+        plant = self.lab.plant
+        plant.advance(2000)
+        plant.action("OPEN")
+        plant.action("AZ 85")
+        self.lab.values["atpark"] = False
+        get = self.lab.get
+
+        def offline_once(name, **params):
+            self.lab.get = get
+            raise OSError("lost first status")
+
+        def full(*args, **kwargs):
+            raise OSError("no space left")
+
+        self.lab.get = offline_once
+        self.s.log = full
+        with self.assertRaisesRegex(RuntimeError, "closure=True, park=True.*no space left"):
+            self.s.shutdown()
+        self.assertEqual(self.lab.commands.count("park"), 1)
+        self.assertTrue(plant.c.snapshot()["shutter_confirmed"])
+        self.assertFalse(self.s.shutdown_ok)
+
+    def test_closed_proof_lost_while_waiting_for_last_mount_reply(self):
+        plant = self.lab.plant
+        plant.advance(2000)
+        self.s.cfg = dict(SITE, shutdown_s=2)
+        replies = 0
+        get = self.lab.get
+
+        def unlatched(name, **params):
+            nonlocal replies
+            if name == "atpark":
+                replies += 1
+                if replies == 2:
+                    plant.override["closed"] = False
+                    plant.advance(100, False)
+            return get(name, **params)
+
+        self.lab.get = unlatched
+        with self.assertRaisesRegex(
+            RuntimeError, "closure=False, park=True.*endpoint_disagreement"
+        ):
+            self.s.shutdown()
+        self.assertFalse(self.s.shutdown_ok)
 
     def test_rain_during_exposure(self):
         wait = self.lab.wait

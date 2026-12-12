@@ -62,6 +62,8 @@ class Observatory(Lab):
         self.disconnect = set()
         self.wrong_tx = set()
         self.delay = {}
+        self.drip = {}
+        self.stall = {}
         self.lose_ack = set()
         self.weather = Weather(SITE, self.seconds, self.utc)
         self.metadata = {}
@@ -159,6 +161,20 @@ def loopback(lab, root, overrides=None):
                 return
             if name in lab.delay:
                 time.sleep(lab.delay[name])
+            if name in lab.stall:
+                # Signal a blocked GET. Observe actual cancellation at the TCP peer.
+                started, disconnected = lab.stall[name]
+                self.connection.settimeout(5)
+                started.set()
+                try:
+                    if self.connection.recv(1) == b"":
+                        disconnected.set()
+                except ConnectionResetError:
+                    disconnected.set()
+                except TimeoutError:
+                    pass
+                self.close_connection = True
+                return
             write = self.command == "PUT"
             raw = (
                 self.rfile.read(int(self.headers["Content-Length"])).decode()
@@ -192,7 +208,13 @@ def loopback(lab, root, overrides=None):
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
-                self.wfile.write(payload)
+                if name in lab.drip:
+                    for part in (payload[:1], payload[1:2], payload[2:]):
+                        self.wfile.write(part)
+                        if len(part) == 1:
+                            time.sleep(lab.drip[name])
+                else:
+                    self.wfile.write(payload)
             except (ConnectionResetError, BrokenPipeError):
                 pass
 

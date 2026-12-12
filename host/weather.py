@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 import paho.mqtt.client as mqtt
 
-from .links import number
+from .links import number, unique_fields
 
 
 class Weather:
@@ -34,7 +34,7 @@ class Weather:
         try:
             if len(payload) > 2048:
                 raise ValueError("size")
-            obj = json.loads(payload)
+            obj = json.loads(payload, object_pairs_hook=unique_fields)
             stamp = datetime.fromisoformat(obj["utc"])
             age = (self.utc() - stamp).total_seconds()
             if not 0 <= age <= self.cfg["age_max"]:
@@ -57,21 +57,33 @@ class Weather:
                 self.reason = "out of order"
                 self.trip += 1
                 return
+            # A new valid packet can race the observer's first poll after expiry.
+            # Preserve this interruption even when no consumer saw the stale value.
+            if self.latest and not self.reason and not self._fresh():
+                self.trip += 1
             self.last = stamp
             self.latest = (stamp, self.monotonic(), obj)
             self.reason = "" if safe else "weather outside limits"
             if not safe:
                 self.trip += 1
 
-    def ok(self):
+    def _fresh(self):
+        ts, received, _ = self.latest
+        return (
+            0 <= (self.utc() - ts).total_seconds() <= self.cfg["age_max"]
+            and 0 <= self.monotonic() - received <= self.cfg["age_max"]
+        )
+
+    def snapshot(self):
+        """Return the trip counter and validity from the same MQTT sample."""
         with self.lock:
-            if not self.latest or self.reason:
-                return False
-            ts, received, _ = self.latest
-            return (
-                0 <= (self.utc() - ts).total_seconds() <= self.cfg["age_max"]
-                and 0 <= self.monotonic() - received <= self.cfg["age_max"]
-            )
+            if self.latest and not self.reason and not self._fresh():
+                self.trip += 1
+                self.reason = "expired"
+            return self.trip, self.latest is not None and not self.reason
+
+    def ok(self):
+        return self.snapshot()[1]
 
     def start(self):
         conf = self.cfg["mqtt"]

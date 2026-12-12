@@ -42,6 +42,7 @@ dependencies = [
     { name = "astropy" },
     { name = "numpy" },
     { name = "paho-mqtt" },
+    { name = "pycurl" },
     { name = "pyserial" },
 ]
 
@@ -62,6 +63,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=2,<3" },
     { name = "opencv-python-headless", marker = "extra == 'vision'", specifier = ">=4.10,<5" },
     { name = "paho-mqtt", specifier = ">=2.1,<3" },
+    { name = "pycurl", specifier = ">=7.45.5,<8" },
     { name = "pyserial", specifier = "==3.5" },
 ]
 provides-extras = ["vision"]
@@ -140,6 +142,20 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/da/66/bba39edaac853235385c59e1e30600cd104b8779164c181780742d8095fc/paho_mqtt-2.2.0.tar.gz", hash = "sha256:bcf706f03f1f49e0fc3ae166dc7b67ee35463496f8bdfd7c9c36181f6ba635c9", size = 133751, upload-time = "2026-11-04T20:10:51.405Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/bf/af/fea4b0ee14cee6149f18d180430a14be0963b9a4fbc7875421a7de75f831/paho_mqtt-2.2.0-py3-none-any.whl", hash = "sha256:3243630f7c2b05f71d1de8c6f59865eb04d3a59ae8c866e92377faed6753db4d", size = 77202, upload-time = "2026-11-04T20:10:50.148Z" },
+]
+
+[[package]]
+name = "pycurl"
+version = "7.49.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/53/41/6314ccca5560f04b928ef865014f54fd8fe57b14bf2cad94e368076e2754/pycurl-7.49.1.tar.gz", hash = "sha256:585a18be40347ac9129efa41dec37e7250fb3f204d88be91cee77284e327a899", size = 315658, upload-time = "2026-12-11T19:13:33.978Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ff/32/114a059ebb6d1d8cff5a89c0efe69e1f14d453e413a03db5d60cf540bf2d/pycurl-7.49.1-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:816ff14ff054741afaf83d3c83bfc49d50c09f723a237a3a2db0031b2c1a13ef", size = 4872513, upload-time = "2026-12-11T19:12:19.016Z" },
+    { url = "https://files.pythonhosted.org/packages/05/93/f6611ba72e02b89fd4188bba2b33e6a2f8516bbd71b436225795d537b902/pycurl-7.49.1-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:ba149deb9ab7b2b44711aa7e0d8fe72a08f89b8cef0b238ef6bd20019946a67a", size = 4858502, upload-time = "2026-12-11T19:12:20.928Z" },
+    { url = "https://files.pythonhosted.org/packages/76/fc/69ceb8f52136a6869b9a0dca843998ae6c981a5e5dcdb0eb25ba0710bb4e/pycurl-7.49.1-cp313-cp313-manylinux_2_28_aarch64.whl", hash = "sha256:799c209f08ca44341d4f89afbbe80108d5a1f21efa34cd06396d40046c630281", size = 6644019, upload-time = "2026-12-11T19:12:23.422Z" },
+    { url = "https://files.pythonhosted.org/packages/87/75/5e66f8fbdd1fd21869d2af2786668f58a30bccac8699507081c4f85888e2/pycurl-7.49.1-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:955a390338c1df1783ba7b0afc4b4021ac5ae6ca7722abb9ff640ef025a8c7f7", size = 6351400, upload-time = "2026-12-11T19:12:25.552Z" },
+    { url = "https://files.pythonhosted.org/packages/49/45/3fc33a5f20a42bf2e85d0a845254d7c9d5b7d9d90f4437ded13b98d6677c/pycurl-7.49.1-cp313-cp313-win_amd64.whl", hash = "sha256:f4643ee4faa69c776425d3832933a83b7cace07c9756b74a2afce2da4437eb52", size = 17200006, upload-time = "2026-12-11T19:12:28.266Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/94/18262ff47a29af99491f1ecd1ca8551de5b50e28db9c8e7299945300a52d/pycurl-7.49.1-cp313-cp313-win_arm64.whl", hash = "sha256:375c5e31d52c8931c1a29ae57c48fbf96443fb49cbb46b45d7cb16b5ef0c3528", size = 17571956, upload-time = "2026-12-11T19:12:31.52Z" },
 ]
 
 [[package]]

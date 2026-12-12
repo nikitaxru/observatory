@@ -6,8 +6,12 @@ import numpy as np
 from astropy.io import fits
 
 
-def readout(camera, shape, partial, target, start, az, simulated):
-    data = np.array(camera.get("imagearray"))
+def readout(camera, shape, partial, target, start, az, simulated, cancel):
+    # Allow a JSON number, separators and whitespace per monochrome pixel.
+    limit = 65536 + shape[0] * shape[1] * 32
+    data = np.array(camera.get("imagearray", cancel=cancel, limit=limit))
+    if cancel.is_set():
+        return
     if (
         data.ndim != 2
         or data.shape != shape

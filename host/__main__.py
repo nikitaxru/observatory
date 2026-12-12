@@ -8,7 +8,7 @@ import serial
 from . import program
 from .api import serve
 from .config import validate, validate_plan
-from .links import Alpaca, Board
+from .links import Alpaca, Board, unique_fields
 from .ring import Camera
 from .session import Session
 from .weather import Weather
@@ -20,7 +20,7 @@ def main():
     parser.add_argument("--site", default="site.json", type=Path)
     parser.add_argument("--plan", type=Path)
     args = parser.parse_args()
-    site = json.loads(args.site.read_text())
+    site = json.loads(args.site.read_text(), object_pairs_hook=unique_fields)
     try:
         validate(site)
     except (ValueError, TypeError, KeyError) as exc:
@@ -28,14 +28,14 @@ def main():
     if args.mode == "program":
         if not args.plan:
             parser.error("program requires --plan with explicit UTC windows")
-        plan = json.loads(args.plan.read_text())
+        plan = json.loads(args.plan.read_text(), object_pairs_hook=unique_fields)
         if not program.pending(plan, "observations"):
             print("No new observing windows")
             return
     elif args.mode == "night":
         if not args.plan:
             parser.error("night requires --plan with explicit observing targets")
-        plan = validate_plan(json.loads(args.plan.read_text()))
+        plan = validate_plan(json.loads(args.plan.read_text(), object_pairs_hook=unique_fields))
     weather = Weather(site)
     with serial.Serial(site["usb"], 115200, timeout=0.5, write_timeout=0.5, exclusive=True) as usb:
         usb.reset_input_buffer()

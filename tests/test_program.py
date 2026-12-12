@@ -133,6 +133,39 @@ class Network(unittest.TestCase):
         self.assertTrue(self.session.shutdown_ok)
         self.assertNotIn("unpark", self.lab.commands)
 
+    def test_continuous_slow_reply_does_not_extend_total_deadline(self):
+        # Each interval is below the socket timeout, the whole response exceeds it.
+        self.lab.drip["sitelongitude"] = 0.4
+        with self.assertRaisesRegex(TimeoutError, "sitelongitude"):
+            self.session.observe([M1])
+        self.assertTrue(self.session.shutdown_ok)
+        self.assertNotIn("unpark", self.lab.commands)
+
+    def test_missing_start_ack_aborts_exposure_without_resending(self):
+        self.lab.lose_ack.add("startexposure")
+        with self.assertRaisesRegex(OSError, "startexposure"):
+            self.session.observe([M1])
+        self.assertEqual(self.lab.commands.count("startexposure"), 1)
+        self.assertEqual(self.lab.commands.count("abortexposure"), 1)
+        self.assertTrue(self.session.shutdown_ok)
+        self.assertFalse(self.session.written)
+
+    def test_camera_fault_stops_long_exposure_immediately(self):
+        wait = self.lab.wait
+
+        def fail_sensor():
+            wait()
+            if self.session.exposing and "abortexposure" not in self.lab.commands:
+                self.lab.metadata["camerastate"] = 5
+
+        self.lab.wait = fail_sensor
+        with self.assertRaisesRegex(RuntimeError, "closure=True, park=True.*camera error"):
+            self.session.observe([dict(M1, seconds=120)])
+        self.assertEqual(self.lab.requests["abortexposure"], 1)
+        self.assertEqual(self.lab.requests["imagearray"], 0)
+        self.assertLess(self.lab.seconds(), 120)
+        self.assertFalse(self.session.shutdown_ok)
+
     def test_transaction_and_site_mismatch(self):
         self.lab.wrong_tx.add("sitelatitude")
         with self.assertRaises(OSError):

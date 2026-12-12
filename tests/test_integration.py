@@ -5,6 +5,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from firmware.control import Core
 from host.config import validate
@@ -104,3 +105,23 @@ class Integrated(unittest.TestCase):
             self.assertEqual(len(frames), 1)
             self.assertEqual(lab.plant.c.shutter, "closed")
             self.assertFalse(lab.plant.c.error)
+
+    def test_interrupted_fits_write_is_not_published(self):
+        lab = Lab()
+
+        def disk_full(path, *args, **kwargs):
+            path.write_bytes(b"partial FITS header")
+            raise OSError("disk full")
+
+        with tempfile.TemporaryDirectory() as tmp, patch("host.imaging.fits.writeto", disk_full):
+            session = lab.session(tmp)
+            with self.assertRaisesRegex(OSError, "disk full"):
+                session.observe(json.loads(Path("examples/plan.json").read_text()))
+            self.assertEqual(lab.commands.count("startexposure"), 1)
+            self.assertTrue(session.shutdown_ok)
+            self.assertTrue(session.status["shutter_confirmed"])
+            self.assertEqual(session.status["shutter"], "closed")
+            self.assertTrue(lab.values["atpark"])
+            self.assertEqual(session.written, [])
+            self.assertFalse(list(Path(tmp).glob("*.fits")))
+            self.assertFalse(list(Path(tmp).glob("*.part")))
