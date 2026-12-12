@@ -24,6 +24,8 @@ dev-gate make demo
 | Оснастка и приёмка | `build/fixture.pdf`, `build/station.d356`, `build/factory/copper.csv`, `build/factory/joints.csv`, `build/factory/inspection.csv`, `build/factory/simulation.json`, `build/factory/faults.csv` |
 | ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |
 
+Отдельная проверка через [официальный клиент ASCOM ConformU](docs/integration.md#проверка-conformu) запускается командой `dev-gate make conform` с установленным ConformU. Итог находится в `build/conform/summary.json`.
+
 ## Исходники
 
 - [hardware/station](hardware/station/station.kicad_sch) содержит редактируемую схему, [плату](hardware/station/station.kicad_pcb) и локальные библиотеки. Проверка работает с копией проекта. [Модели цепей](hardware/spice/mod1.cir) хранятся отдельно.

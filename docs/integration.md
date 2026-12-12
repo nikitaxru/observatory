@@ -2,9 +2,25 @@
 
 - Один экземпляр [Meade Generic для Autostar/Audiostar](https://ascom-standards.org/Downloads/ScopeDrivers.htm) владеет последовательным портом. Планируемый вариант — Windows с ASCOM Platform, драйвером и [ASCOM Remote](https://ascom-standards.org/help/html/0254d2da-144b-49dd-8172-b03cd8048bec.htm). Компьютер наблюдений может быть тем же ПК или отдельным Raspberry Pi с доступом к доверенной сети Alpaca. Прямой драйвер LX200 в проекте не нужен для этого варианта. Работу конкретной версии AudioStar ещё предстоит проверить.
 - Для [Stellarium Telescope Control](https://stellarium.org/files/guide.pdf#page=243) выбрать ту же монтировку через ASCOM с общим хабом. Клиент управляет телескопом. Купол подключается в совместимом клиенте Alpaca и переводится в Slaved после открытия. Второй процесс не должен открывать тот же COM-порт. Внешние команды монтировке во время выполнения программы исключить.
-- Локальный режим `python -m host dome` обслуживает подмножество API [ASCOM Dome](https://ascom-standards.org/newdocs/dome.html) на 127.0.0.1, по умолчанию порт 11113. Адрес устройства — /api/v1/dome/0. Реализованы Connected, OpenShutter, CloseShutter, ShutterStatus, FindHome, AtHome, Azimuth, SlewToAzimuth, Slewing, Slaved и AbortSlew. Защитное закрытие имеет приоритет над сетевой остановкой. Опрос клиента обязателен для удержания разрешения. Сеть наружу не открывать. ConformU не запускался.
+- Локальный режим `python -m host dome` обслуживает [ASCOM IDomeV3](https://ascom-standards.org/newdocs/ascom-interfaces.pdf) на 127.0.0.1, по умолчанию порт 11113. Адрес устройства — /api/v1/dome/0. Реализованы Connect, Disconnect, Connecting, Connected, DeviceState, OpenShutter, CloseShutter, ShutterStatus, FindHome, AtHome, Azimuth, SlewToAzimuth, Slewing, Slaved и AbortSlew. Защитное закрытие имеет приоритет над сетевой остановкой. Опрос клиента обязателен для удержания разрешения. Сеть наружу не открывать.
 - Взаимоисключающий режим `python -m host night --plan MY_PLAN.json` выполняет одну программу, ждёт подходящих условий в пределах wait_s, пропускает недоступные цели и завершает сеанс с закрытием. Камера и телескоп должны быть онлайн. Команда не выполняет исходную привязку по звёздам. Если экземпляр AudioStar не поддержит программное снятие с парковки и восстановление привязки, полностью автоматический повтор на следующую ночь остаётся открытой задачей.
 - Конфигурация хоста задаётся по [шаблону](../examples/site.example.json). В шаблоне Pico [sitecfg.example.py](../firmware/sitecfg.example.py) время в миллисекундах, границы АЦП в мВ, углы в градусах. `ticks` — число всех переходов A/B за полный оборот, `north` — реальный азимут HOME от географического севера по часовой стрелке. Копируют main.py, control.py, sensors.py, restart.py, wire.py и проверенный sitecfg.py в корень MicroPython для RP2040. Файлы .mpy в build/mpy служат для проверки компиляции. Для загрузки на Pico нужен совместимый MicroPython.
+
+## Проверка ConformU
+
+Для [ConformU 4.5.3](https://github.com/ASCOMInitiative/ConformU/releases/tag/v4.5.3) указать путь к консольной программе или добавить её каталог в PATH.
+
+```sh
+dev-gate env CONFORMU=/path/to/conformu make conform
+```
+
+[Стенд](../sim/conform.py) запускает conformance и alpacaprotocol. Для каждого прогона создаются отдельная модель и локальный HTTP-сервер на случайном порту. Команда использует выключенные при старте приводы модели, виртуальный Pico, синтетическое небо и погодные показания. Передать ей URL реального купола нельзя. Сам ConformU выполняет активные команды движения. На установленном куполе такой тест требует отдельной подготовки.
+
+Сводка записывается в `build/conform/summary.json`, подробности в файлах *.txt, *.json и *.jsonl рядом с ней. Оценивать только завершённый прогон. Отдельно проверяются коды выхода, сообщения ConformU и завершение виртуальной сессии с закрытой заслонкой и припаркованной монтировкой. Для реальных Meade, ASCOM Remote, Stellarium и механики остаётся [проверка на месте](commissioning.md).
+
+[HTTP-интерфейс](../host/alpaca_http.py) следует [правилам Alpaca](https://ascom-standards.org/AlpacaDeveloper/ASCOMAlpacaAPIReference.html). Свойство DeviceState отдаёт доступные AtHome, Azimuth, ShutterStatus и Slewing с временем последнего получения состояния в UTC. Доступные только для чтения страницы `/setup` и `/setup/v1/dome/0/setup` показывают состояние соединения и последний результат самотеста. Для поддержания связи опрашивать DeviceState чаще, чем client_timeout. Просмотр страницы настроек, чтение описания и отклонённые запросы не продлевают разрешение. После отключения контроллер переходит к защитному закрытию. Подключение само по себе не разрешает открытие.
+
+Купол возвращается к контактам HOME перед закрытием. На время возврата ShutterStatus показывает Closing. После открытия дождаться Open и окончания движения. Положению Closed соответствует свежая проверка закрытой заслонки в HOME. Без подтверждения закрытия вне HOME значение может быть Error. Независимая парковка купола, поворот по высоте и принудительная запись азимута через SyncToAzimuth не поддерживаются.
 
 ## MQTT
 

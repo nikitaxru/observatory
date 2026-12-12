@@ -4,7 +4,7 @@ export PYTHONNOUSERSITE := 1
 PY := .venv/bin/python
 SOURCES := host firmware factory sim tests scripts hardware
 
-.PHONY: help setup verify lint test firmware service simulate hardware assembly demo
+.PHONY: conform help setup verify lint test firmware service simulate hardware assembly demo
 help:
 	@printf '%s\n' 'setup     Install the locked environment with uv' \
 	    'verify    Run all offline checks, including KiCad and ngspice' \
@@ -15,6 +15,7 @@ help:
 	    'simulate  Run the endurance, recovery and two-night scenarios' \
 	    'hardware  Verify CAD, extract the BOM and run circuit simulations' \
 	    'assembly  Simulate the fixture and inject assembly faults' \
+	    'conform   Run external ConformU on local simulators only' \
 	    'demo      Run a virtual observation on a synthetic sky'
 
 setup:
@@ -70,3 +71,6 @@ assembly: service hardware
 demo:
 	@mkdir -p build/demo
 	$(PY) -m sim.demo
+
+conform:
+	$(PY) -m sim.conform

@@ -245,12 +245,12 @@ class Station(unittest.TestCase):
                     dome.refresh()
                 self.assertTrue(self.p.c.needs_review)
                 with self.assertRaises(OSError):
-                    client.put("action", Action="CalibrateHomeAndClose")
+                    client.put("action", Action="CalibrateHomeAndClose", Parameters="")
                 self.assertEqual(request(http.server_port, "acknowledge"), "acknowledged")
                 self.assertFalse(self.p.c.needs_review)
                 dome.slaved = True
                 with self.assertRaises(OSError):
-                    client.put("action", Action="CalibrateHomeAndClose")
+                    client.put("action", Action="CalibrateHomeAndClose", Parameters="")
             finally:
                 http.shutdown()
                 worker.join()

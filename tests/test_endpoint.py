@@ -96,7 +96,7 @@ class EndpointProof(unittest.TestCase):
     def test_alpaca_closed_needs_new_proof(self):
         p = Plant()
         valid = p.advance(2000)
-        dome = Dome(SimpleNamespace(status=valid))
+        dome = Dome(SimpleNamespace(status=valid, cfg={"client_timeout": 20}))
         dome.connected = True
         dome.s.clock = SimpleNamespace(seconds=lambda: 0)
         self.assertEqual(dome.command("GET", "shutterstatus", {}), 1)

@@ -57,6 +57,7 @@ class Core:
         self.confirmed = 0
         self.attempts = 0
         self.mode, self.error, self.shutter = "boot", "", "unknown"
+        self.finishing_shutter = False
         self.self_test = "pending"
         self.boot_samples = 0
         self.now = self.since = self.last_tick = self.still = self.relay_since = 0
@@ -166,6 +167,7 @@ class Core:
         return ""
 
     def state(self, mode):
+        self.finishing_shutter = self.mode == "verify" and mode == "settle"
         self.mode = mode
         self.since = self.now
         self.duty = 0
@@ -182,7 +184,9 @@ class Core:
 
     def stop(self):
         self.goal = None
-        self.state("brake" if self.relay else "settle")
+        # An idle STOP must not create motion or restart the settling timer.
+        if self.mode not in ("idle", "settle"):
+            self.state("brake" if self.relay else "settle")
 
     def command(self, cmd):
         if cmd == "DRIFT":
@@ -264,6 +268,8 @@ class Core:
             and not self.relay
         )
         reported = "unknown" if self.error else self.shutter
+        if self.finishing_shutter and reported in ("open", "closed"):
+            reported = "opening" if reported == "open" else "closing"
         if reported == "closed" and not confirmed:
             reported = "closing" if self.closing or self.recovering else "unknown"
         return dict(
