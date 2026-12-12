@@ -539,7 +539,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "Guard A must open both sense paths before applying motor power."
+	(text "Guard C must open both sense paths before applying motor power."
 		(exclude_from_sim no)
 		(at 20.32 215.9 0)
 		(effects
@@ -699,7 +699,7 @@
 		)
 		(uuid "ac40b944-1442-5ac4-a154-04fe6fb6e5b1")
 	)
-	(text "4.4     Plate resistance    /    Guard A output"
+	(text "4.4     Plate resistance    /    Guard C output"
 		(exclude_from_sim no)
 		(at 217.17 147.32 0)
 		(effects

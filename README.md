@@ -4,6 +4,19 @@
 
 [Архитектура](docs/architecture.md) · [LX90 и AudioStar](docs/audiostar.md) · [Station E](hardware/station/station.kicad_pro) · [Guard C](hardware/guard/guard.kicad_pro) · [Разбор электроники](docs/electronics.md) · [Самопроверка и качество сборки](docs/assembly.md) · [Приёмка на месте](docs/commissioning.md)
 
+## Платы и макет
+
+[Заказ прототипов](docs/fabrication.md) · [Сравнение с платой Германа](docs/comparison.md) · [Макет четырёх входов](docs/breadboard.html) · [Программа для макета](examples/breadboard.py)
+
+Для печатных плат нужны настроенное окружение ниже и KiCad 10 с библиотекой 3D-моделей. Если путь нестандартный, задайте `KICAD10_3DMODEL_DIR`. Для автономного просмотра нужен Node.js только на этапе сборки.
+
+```sh
+npm ci --prefix scripts/viewer --ignore-scripts
+dev-gate make kit
+```
+
+Откройте `build/delivery/boards.html` в браузере. Общий комплект сохранён в `build/DDW-prototypes.zip`. Фабрике нужны только два отдельных архива с `bare` в названии. Команда `dev-gate make boards` экспортирует платы без Node.js. После правки только интерфейса можно повторить `dev-gate make viewer`. Сборка не отправляет файлы на фабрику.
+
 ## Запуск без оборудования
 
 Нужны Git, Make, uv, KiCad 10 CLI со стандартными библиотеками символов и корпусов, ngspice и Mosquitto с поддержкой MQTT 5. Python 3.13 и зависимости указаны в [pyproject.toml](pyproject.toml) и [uv.lock](uv.lock). Если `kicad-cli` вне PATH, задайте `KICAD_CLI` полным путём к нему.

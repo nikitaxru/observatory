@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<title>DDW · Платы контроллера</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101922;color:#edf5f9;font:15px/1.45 system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+header,main,footer{width:min(100%,1640px);margin:auto;padding:22px 3vw}
+header,footer,nav,.controls,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #364451}
+.brand{display:flex;align-items:center;gap:12px;font-size:16px;letter-spacing:.01em}
+.brand b{font:bold 18px ui-monospace,monospace;background:#83ecd2;color:#092621;padding:4px 9px;border-radius:5px}
+button{background:#273745;color:#dfe9f4;border:1px solid transparent;font:inherit;border-radius:7px;padding:8px 14px;cursor:pointer;transition:background .12s}
+button:hover,button:focus-visible{border-color:#8de6cf}
+button[aria-pressed=true]{color:#082a24;background:#83ecd2;font-weight:600}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 274px;gap:26px;align-items:stretch}
+#stage{position:relative;min-height:480px;height:calc(100dvh - 246px);overflow:hidden;border:1px solid #394956;border-radius:18px;background:radial-gradient(ellipse at 50% 48%,#364c5b 0%,#1a2836 75%)}
+canvas,#fallback{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;cursor:grab;outline:none}
+canvas:active{cursor:grabbing}
+[hidden]{display:none!important}
+#stamp{position:absolute;left:18px;top:14px;pointer-events:none;color:#c3d7e4;font:12px ui-monospace,monospace;letter-spacing:.12em}
+.controls{padding:14px 0 0}.controls nav{gap:6px}.controls button{font-size:14px}
+aside{padding:8px 0;display:flex;flex-direction:column}
+small{font-size:12px;color:#81e6ce;letter-spacing:.11em;font-weight:600;text-transform:uppercase}
+h1{font-size:32px;line-height:1.2;margin:10px 0}
+p{color:#aec3d4;margin:0 0 20px}
+.line{padding:10px 0;border-top:1px solid #334452;color:#adc0ce;font-size:14px}
+.line strong{color:white;font-variant-numeric:tabular-nums}
+#part{border-top:1px solid #334452;padding:22px 0 0;margin-top:10px}
+select{margin:10px 0 16px;border:1px solid #4c6478;background:#182937;color:#edf5f9;border-radius:7px;width:100%;font:inherit;padding:10px}
+#parts{width:100%}
+footer{border-top:1px solid #334452;font-size:13px;color:#a6bbca}
+footer b{color:#fac67c;font-weight:550}
+@media(max-width:850px){main{grid-template-columns:minmax(0,1fr);gap:14px}#stage{min-height:320px;height:55dvh}header,main,footer{padding:14px 4vw}.controls button,button{padding:8px 10px}aside{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}#part{grid-column:1/-1}h1{font-size:25px}}
+@media(max-width:500px){aside{display:block}.controls{gap:8px}.brand{font-size:14px}nav{gap:6px}#stamp{font-size:10px}}
+</style>
+<header><div class="brand"><b>DDW</b> Контроллер обсерватории</div>
+<nav id="boards" aria-label="Плата"><button>Station E</button><button>Guard C</button></nav></header>
+<main>
+<section>
+<div id="stage"><img id="fallback" alt="Плата в KiCad" hidden><div id="stamp">Загрузка модели…</div></div>
+<div class="controls"><nav id="views" aria-label="Ракурс"><button>Под углом</button><button>Сверху</button><button>Снизу</button></nav>
+<nav id="zoom" aria-label="Масштаб"><button aria-label="Отдалить">−</button><button>Сброс</button><button aria-label="Приблизить">+</button></nav></div>
+</section>
+<aside>
+<div><small id="kind"></small><h1></h1><p id="summary"></p></div>
+<div>
+<div class="line">Габариты <strong id="size"></strong></div>
+<div class="line">Слои меди <strong id="layers"></strong></div>
+<div class="line">Толщина <strong>1,6 мм</strong></div>
+<div class="line">Компоненты <strong id="count"></strong></div>
+</div>
+<div id="part"><small>Осмотр монтажа</small>
+<select aria-label="Выделить компонент"></select><button id="parts">Скрыть компоненты</button></div>
+</aside>
+</main>
+<footer><span id="help">Вращайте мышью или пальцем. Колесо меняет масштаб. Нажмите на деталь для выбора.</span>
+<b>Стендовый прототип · Корпуса типовые</b></footer>
+<script>
+/*THREE_LICENSE*/
+/*BOARDS*/
+/*VIEWER*/
+</script>
+</html>

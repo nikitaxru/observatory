@@ -1,0 +1,8 @@
+{
+  "name": "ddw-local-viewer",
+  "private": true,
+  "dependencies": {
+    "esbuild": "0.27.4",
+    "three": "0.180.0"
+  }
+}

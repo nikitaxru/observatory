@@ -2,9 +2,9 @@
 export PATH := $(CURDIR)/.venv/bin:$(PATH)
 export PYTHONNOUSERSITE := 1
 PY := .venv/bin/python
-SOURCES := host firmware factory sim tests scripts hardware
+SOURCES := host firmware factory sim tests scripts hardware examples
 
-.PHONY: conform help setup verify lint test firmware service simulate hardware assembly demo pico-setup pico
+.PHONY: conform help setup verify lint test firmware service simulate hardware assembly demo pico-setup pico boards viewer kit
 help:
 	@printf '%s\n' 'setup     Install the locked environment with uv' \
 	    'verify    Run the standard offline checks, including KiCad and ngspice' \
@@ -17,6 +17,9 @@ help:
 	    'simulate  Run the endurance, recovery and two-night scenarios' \
 	    'hardware  Verify CAD, extract the BOM and run circuit simulations' \
 	    'assembly  Simulate the fixture and inject assembly faults' \
+	    'boards    Check and export bare PCB archives, STEP, GLB and renders' \
+	    'viewer    Embed the exported models into an offline 3D viewer' \
+	    'kit       Export both boards, viewer, breadboard and complete prototype kit' \
 	    'conform   Run external ConformU on local simulators only' \
 	    'demo      Run a virtual observation on a synthetic sky'
 
@@ -24,6 +27,16 @@ setup:
 	uv sync --locked --all-extras
 
 verify: lint firmware service test simulate assembly
+
+boards:
+	$(PY) -m scripts.fabricate
+
+viewer:
+	node scripts/viewer/build.mjs
+
+kit: boards
+	$(MAKE) viewer
+	$(PY) -m scripts.kit
 
 pico-setup:
 	$(PY) -m sim.rp2040.images

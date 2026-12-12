@@ -13,6 +13,7 @@
 /tmp/
 .cache/
 .venv/
+/scripts/viewer/node_modules/
 __pycache__/
 *.py[cod]
 *.mpy

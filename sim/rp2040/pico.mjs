@@ -212,11 +212,11 @@ if (role === "station") {
   }
   plant();
 }
-if (role === "survey") {
+if (role === "survey" || role === "breadboard") {
   input(15, false);
   adc(2, 65);
   for (const pin of [16, 17, 18, 19]) {
-    chip.gpio[pin].addListener(() => assert(!high(pin), "active survey output"));
+    chip.gpio[pin].addListener(() => assert(!high(pin), "unexpected drive output"));
   }
 }
 
@@ -286,6 +286,12 @@ function next() {
   }
   if (!request) return sim.stop();
   const { data, delay, event } = JSON.parse(request);
+  if (role === "breadboard") {
+    assert.equal(data, "");
+    for (let i = 0; i < 4; i++) input(i + 2, Number(event[i]));
+    sent = now();
+    return;
+  }
   if (event === "probe_step") probeStep = true;
   if (event === "probe_release") {
     assert.equal(chip.gpio[21].value, GPIOPinState.Low);
@@ -390,7 +396,7 @@ usb.onDeviceConnected = next;
 usb.onSerialData = (bytes) => {
   line += Buffer.from(bytes).toString();
   if (!line.endsWith("\n")) return;
-  report({ ...state(), latency: now() - sent, line, outage });
+  report({ ...state(), latency: now() - sent, line, outage, led: high(25) });
   line = "";
   outage = null;
   next();

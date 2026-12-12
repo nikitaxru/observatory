@@ -420,6 +420,23 @@ def current_faults():
     return result
 
 
+def breadboard():
+    # Bit positions from most to least significant: INDEX, OPEN, CLOSED, DRY.
+    expected = (
+        "WET AWAY WET AWAY WET AWAY CONFLICT CONFLICT "
+        "WET BETWEEN WET CLOSED WET OPEN CONFLICT CONFLICT"
+    ).split()
+    with pico("breadboard") as port:
+        for value, label in enumerate(expected):
+            mask = port.event = f"{value:04b}"
+            port.write(b"")
+            state = port.receive()
+            bits = "".join(c for c in state["line"] if c in "01")
+            assert bits == mask and state["line"].strip().endswith("| " + label), state
+            assert state["led"] == (mask == "1011") and not any(state["outputs"])
+    return dict(combinations=len(expected), led_on="1011")
+
+
 def survey():
     result = {}
     with pico("survey") as port:
@@ -518,6 +535,7 @@ def run():
     prepare()
     for test in (
         startup,
+        breadboard,
         dry_soak,
         selector,
         j1_power,

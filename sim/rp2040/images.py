@@ -62,7 +62,9 @@ def flash(image, role):
     if role in ("station", "survey"):
         for name in ("encoder.py", "sensors.py"):
             install(name, (Path("firmware") / name).read_bytes())
-    if role == "survey":
+    if role == "breadboard":
+        install("main.py", Path("examples/breadboard.py").read_bytes())
+    elif role == "survey":
         install("main.py", Path("firmware/survey.py").read_bytes())
     elif role == "station":
         for name in ("main.py", "control.py", "current.py", "restart.py"):

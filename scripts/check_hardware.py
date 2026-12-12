@@ -14,7 +14,7 @@ OUT = Path("build").resolve()
 PROJECT = Path("hardware")
 
 
-def kicad_check(name, output, verify):
+def kicad_check(name, output, verify, *, export=None):
     cli = os.environ.get("KICAD_CLI") or shutil.which("kicad-cli")
     if not cli:
         raise SystemExit("Set KICAD_CLI to the KiCad 10 executable or add kicad-cli to PATH.")
@@ -84,6 +84,8 @@ def kicad_check(name, output, verify):
                 output / filename,
                 f"{name}.kicad_pcb",
             )
+        if export:
+            export(kc, cad, name, output)
 
 
 def check_trace(name, windows):
