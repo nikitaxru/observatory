@@ -5,7 +5,10 @@ import csv
 import math
 from pathlib import Path
 
-BOM = Path("build/bom.csv")
+from hardware.logic import bom
+
+from .copper import Artwork
+
 FIELDS = ("Reference", "Expected", "Unit", "Min", "Max", "Serial", "Observed", "Measured", "Visual")
 
 
@@ -42,9 +45,8 @@ def checklist(parts):
         raise ValueError("empty BOM")
 
 
-def manifest():
-    with BOM.open(newline="") as file:
-        return list(checklist(csv.DictReader(file)))
+def manifest(board=None):
+    return list(checklist(bom((board or Artwork()).root)))
 
 
 def validate(expected, rows, serial):
@@ -76,13 +78,13 @@ def validate(expected, rows, serial):
     return errors
 
 
-def inspect(path, serial):
+def inspect(path, serial, board=None):
     with path.open(encoding="utf-8-sig", newline="") as file:
-        scanner = csv.DictReader(file)
+        scanner = csv.DictReader(file, strict=True)
         if scanner.fieldnames != list(FIELDS):
             raise ValueError("unexpected inspection columns")
         rows = list(scanner)
-    errors = validate(manifest(), rows, serial)
+    errors = validate(manifest(board), rows, serial)
     if errors:
         raise ValueError("\n".join(errors))
     return rows
@@ -96,7 +98,7 @@ if __name__ == "__main__":
     if args.file and args.serial:
         try:
             print("Recorded inspection OK:", len(inspect(args.file, args.serial)), "references")
-        except (ValueError, OSError) as exc:
+        except (ValueError, OSError, csv.Error) as exc:
             raise SystemExit(str(exc)) from exc
     elif args.file or args.serial:
         parser.error("provide both serial and file")

@@ -1,4 +1,17 @@
-"""Combinational model extracted from U2–U4 in the KiCad XML export."""
+"""Shared views of the KiCad XML export and combinational model of U2–U4."""
+
+from xml.etree import ElementTree
+
+
+def schematic(xml, revision):
+    try:
+        root = ElementTree.fromstring(xml)
+    except ElementTree.ParseError as exc:
+        raise ValueError("damaged KiCad export") from exc
+    sheets = root.findall("./design/sheet")
+    if not sheets or any(s.findtext("title_block/rev") != revision for s in sheets):
+        raise ValueError(f"expected Rev {revision} KiCad export")
+    return root
 
 
 def node_map(root):
@@ -15,6 +28,25 @@ def unpopulated(root):
         for part in root.findall("./components/comp")
         if part.find("./property[@name='dnp']") is not None
     }
+
+
+def bom(root):
+    """Keep the exported parts list and inspection reference on the same schematic."""
+    nodes = node_map(root)
+    omitted = unpopulated(root)
+    for item in root.findall("./components/comp"):
+        ref = item.get("ref")
+        if ref.startswith("#"):
+            continue
+        pins = sorted((pin, n) for (key, pin), n in nodes.items() if key == ref)
+        yield {
+            "Reference": ref,
+            "Value": item.findtext("value"),
+            "Footprint": item.findtext("footprint"),
+            "Sheet": item.find("sheetpath").get("names"),
+            "DNP": "DNP" if ref in omitted else "",
+            "Pin order": " ".join(n if not n.startswith("unconnected-") else "-" for _, n in pins),
+        }
 
 
 class GateNetwork:

@@ -8,13 +8,14 @@ import json
 import math
 from collections import defaultdict
 from datetime import UTC, datetime
+from functools import cached_property
 from itertools import combinations
 from pathlib import Path
-from xml.etree import ElementTree
 
-from hardware.logic import node_map, unpopulated
+from hardware.logic import node_map, schematic, unpopulated
 
 from .bridges import neighbors
+from .service import REVISION
 
 FIELDS = ["PadA", "PadB", "NetA", "NetB", "Serial", "Ohm"]
 
@@ -109,6 +110,61 @@ def validate(pairs, source, serial, continuity, isolation, *, bridges=False):
     )
 
 
+SCOPES = {
+    "copper": "bare copper only",
+    "joints": "assembled lead continuity",
+    "bridges": "assembled adjacent pad shorts",
+}
+
+
+class Artwork:
+    """Use a single snapshot of the exported schematic for all measurements."""
+
+    def __init__(self):
+        self.xml = Path("build/station.xml").read_bytes()
+        self.root = schematic(self.xml, REVISION)
+        self.nodes = node_map(self.root)
+
+    @cached_property
+    def layout(self):
+        return Path("build/station.d356").read_bytes()
+
+    def pairs(self, kind):
+        if kind == "bridges":
+            return neighbors(self.nodes, self.layout)
+        if kind == "joints":
+            return plan(self.nodes, omitted=unpopulated(self.root))
+        if kind == "copper":
+            return plan(self.nodes)
+        raise ValueError("unknown measurement plan")
+
+    def measure(self, kind, path, serial, continuity, isolation):
+        raw = path.read_bytes()
+        result = validate(
+            self.pairs(kind),
+            io.StringIO(raw.decode("utf-8-sig")),
+            serial,
+            continuity,
+            isolation,
+            bridges=kind == "bridges",
+        )
+        result.update(
+            scope=SCOPES[kind],
+            serial=serial,
+            revision=REVISION,
+            utc=datetime.now(UTC).isoformat(),
+            continuity_max_ohm=continuity,
+            isolation_min_ohm=None if kind == "bridges" else isolation,
+            measurements_sha256=hashlib.sha256(raw).hexdigest(),
+            netlist_sha256=hashlib.sha256(self.xml).hexdigest(),
+        )
+        if kind == "bridges":
+            result.update(
+                bridge_min_ohm=isolation, layout_sha256=hashlib.sha256(self.layout).hexdigest()
+            )
+        return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("measurements", type=Path, nargs="?")
@@ -123,67 +179,49 @@ def main():
     parser.add_argument("--isolation-min", type=float, help="minimum resistance in ohms")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
-    xml = Path("build/station.xml").read_bytes()
-    root = ElementTree.fromstring(xml)
+    board = Artwork()
     options = [args.measurements, args.serial, args.report]
     if args.bridges:
         if args.continuity_max is not None or args.isolation_min is not None:
             parser.error("use --bridge-min only for assembled pad shorts")
-        layout = Path("build/station.d356").read_bytes()
-        pairs = neighbors(node_map(root), layout)
-        scope, filename = "assembled adjacent pad shorts", "bridges.csv"
+        kind = "bridges"
         options.append(args.bridge_min)
     else:
         if args.bridge_min is not None or args.assembled and args.isolation_min is not None:
             parser.error("wrong limits for the selected test")
-        pairs = plan(node_map(root), omitted=unpopulated(root) if args.assembled else None)
         options.append(args.continuity_max)
         if args.assembled:
-            scope, filename = "assembled lead continuity", "joints.csv"
+            kind = "joints"
         else:
-            scope, filename = "bare copper only", "copper.csv"
+            kind = "copper"
             options.append(args.isolation_min)
     if all(item is None for item in options):
-        template = Path("build/factory") / filename
+        pairs = board.pairs(kind)
+        template = Path("build/factory") / f"{kind}.csv"
         template.parent.mkdir(exist_ok=True)
         with template.open("w", newline="") as file:
             writer = csv.writer(file)
             writer.writerow(columns(args.assembled, args.bridges))
             writer.writerows([*pads, *nets, "", ""] for pads, nets in pairs.items())
         points = {point for pair in pairs for point in pair}
-        print(f"Blank plan, {scope}: {len(points)} points, {len(pairs)} measurements")
+        print(f"Blank plan, {SCOPES[kind]}: {len(points)} points, {len(pairs)} measurements")
         return
     if any(item is None for item in options):
         parser.error("provide measurements, serial, applicable limits and report together")
     try:
-        raw = args.measurements.read_bytes()
-        result = validate(
-            pairs,
-            io.StringIO(raw.decode("utf-8-sig")),
+        result = board.measure(
+            kind,
+            args.measurements,
             args.serial,
             args.continuity_max,
             args.bridge_min if args.bridges else args.isolation_min,
-            bridges=args.bridges,
         )
-        result.update(
-            scope=scope,
-            serial=args.serial,
-            utc=datetime.now(UTC).isoformat(),
-            continuity_max_ohm=args.continuity_max,
-            isolation_min_ohm=args.isolation_min,
-            measurements_sha256=hashlib.sha256(raw).hexdigest(),
-            netlist_sha256=hashlib.sha256(xml).hexdigest(),
-        )
-        if args.bridges:
-            result.update(
-                bridge_min_ohm=args.bridge_min, layout_sha256=hashlib.sha256(layout).hexdigest()
-            )
         with args.report.open("x") as file:
             json.dump(result, file, indent=2, allow_nan=False)
             file.write("\n")
     except (OSError, ValueError, csv.Error) as exc:
         raise SystemExit(f"INCOMPLETE: {exc}") from exc
-    print(scope, result["result"], args.report)
+    print(SCOPES[kind], result["result"], args.report)
     if result["result"] != "PASS":
         raise SystemExit("\n".join((result["errors"] + result["defects"])[:8]))
 

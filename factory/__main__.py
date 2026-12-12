@@ -1,6 +1,7 @@
 """Run the isolated Rev D assembly check and save a traceable record."""
 
 import argparse
+import csv
 import json
 from contextlib import ExitStack
 from datetime import UTC, datetime
@@ -9,30 +10,107 @@ from pathlib import Path
 import serial
 
 from . import service
+from .copper import Artwork
 from .inspection import inspect
 from .runner import Link, check
+
+
+def preflight(args, report):
+    """Re-evaluate the raw records before opening either USB port."""
+    board = Artwork()
+    path = args.assembly
+    report["inspection"] = inspect(path, args.serial, board)
+    records = report["measurements"] = {}
+    for kind, continuity, isolation in (
+        ("copper", args.continuity_max, args.isolation_min),
+        ("joints", args.joint_max, None),
+        ("bridges", None, args.bridge_min),
+    ):
+        source = path.with_name(f"{path.stem}-{kind}.csv")
+        record = board.measure(kind, source, args.serial, continuity, isolation)
+        records[kind] = record
+        if record["result"] != "PASS":
+            report["result"] = record["result"]
+            report["errors"] = [f"{kind}: {e}" for e in record["errors"] + record["defects"]]
+            return False
+    return True
+
+
+def run(args, report):
+    if args.simulate:
+        from sim.assembly import Bench
+
+        check(*Bench().links(), report)
+        return
+    if args.assembly:
+        report["scope"] = "recorded inspection and resistance measurements"
+        if not preflight(args, report):
+            return
+        if args.offline:
+            report["result"] = "PASS"
+            return
+        report["scope"] += " and functional"
+    elif args.inspection:
+        report["scope"] = "recorded inspection and functional"
+        report["inspection"] = inspect(args.inspection, args.serial)
+
+    with ExitStack() as stack:
+
+        def connect(path, role):
+            port = stack.enter_context(
+                serial.Serial(path, 115200, timeout=1, write_timeout=1, exclusive=True)
+            )
+            port.reset_input_buffer()
+            return Link(port, role)
+
+        dut = connect(args.dut, service.DUT)
+        jig = connect(args.fixture, service.JIG)
+        check(dut, jig, report)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--simulate", action="store_true")
+    mode.add_argument(
+        "--offline", action="store_true", help="validate assembly records without USB"
+    )
     mode.add_argument("--dut", help="isolated service Pico serial port")
     parser.add_argument("--fixture")
-    parser.add_argument("--inspection", type=Path, help="completed offline inspection sheet")
+    records = parser.add_mutually_exclusive_group()
+    records.add_argument("--inspection", type=Path, help="inspection sheet only")
+    records.add_argument(
+        "--assembly", type=Path, help="inspection sheet plus -copper, -joints, -bridges CSVs"
+    )
+    parser.add_argument("--continuity-max", type=float, help="bare copper continuity limit in ohms")
+    parser.add_argument("--isolation-min", type=float, help="bare copper isolation limit in ohms")
+    parser.add_argument("--joint-max", type=float, help="assembled continuity limit in ohms")
+    parser.add_argument("--bridge-min", type=float, help="assembled short test limit in ohms")
     parser.add_argument("--serial", help="assembly serial number")
     parser.add_argument("--isolated-confirmed", action="store_true")
     parser.add_argument("--report", required=True, type=Path)
     args = parser.parse_args()
+    limits = (args.continuity_max, args.isolation_min, args.joint_max, args.bridge_min)
+    if any((value is not None) != bool(args.assembly) for value in limits):
+        parser.error("provide --assembly and all four resistance limits together")
     if args.simulate:
-        if args.fixture or args.isolated_confirmed or args.serial or args.inspection:
+        if (
+            args.fixture
+            or args.isolated_confirmed
+            or args.serial
+            or args.inspection
+            or args.assembly
+        ):
             parser.error("simulated reports cannot identify physical devices")
+    elif args.offline:
+        if not args.assembly or not args.serial or args.fixture or args.isolated_confirmed:
+            parser.error("offline checks require --assembly, --serial and no hardware")
     elif not (
         args.fixture and args.fixture != args.dut and args.serial and args.isolated_confirmed
     ):
         parser.error("two distinct ports, serial and --isolated-confirmed required")
     report = dict(
-        mode="SIMULATION" if args.simulate else "BENCH",
+        mode="SIMULATION" if args.simulate else "OFFLINE" if args.offline else "BENCH",
         serial=args.serial,
         scope="functional",
         inspection=None,
@@ -52,27 +130,8 @@ def main():
             parser.error("the simulator cannot replace a physical report")
     with args.report.open("w" if args.simulate else "x") as file:
         try:
-            with ExitStack() as stack:
-                if args.simulate:
-                    from sim.assembly import Bench
-
-                    dut, jig = Bench().links()
-                else:
-                    if args.inspection:
-                        report["inspection"] = inspect(args.inspection, args.serial)
-                        report["scope"] = "recorded inspection and functional"
-
-                    def connect(path, role):
-                        port = stack.enter_context(
-                            serial.Serial(path, 115200, timeout=1, write_timeout=1, exclusive=True)
-                        )
-                        port.reset_input_buffer()
-                        return Link(port, role)
-
-                    dut = connect(args.dut, service.DUT)
-                    jig = connect(args.fixture, service.JIG)
-                check(dut, jig, report)
-        except (OSError, ValueError) as exc:
+            run(args, report)
+        except (OSError, ValueError, csv.Error) as exc:
             report.update(result="INCOMPLETE", errors=[str(exc)])
         finally:
             report["finished"] = datetime.now(UTC).isoformat()

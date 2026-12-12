@@ -32,7 +32,7 @@ dev-gate make demo
 
 - [hardware/station](hardware/station/station.kicad_sch) содержит редактируемую схему, [плату](hardware/station/station.kicad_pcb) и локальные библиотеки. Проверка работает с копией проекта. [Модели цепей](hardware/spice/mod1.cir) хранятся отдельно.
 - [firmware](firmware/main.py) управляет входами и приводами через RP2040. [Калибровка](firmware/sitecfg.example.py) по умолчанию отключает запуск на объекте.
-- [factory](factory/__main__.py) проверяет комплектовку и монтаж на изолированном стенде. Для проверки без оборудования служит `dev-gate make assembly`.
+- [factory](factory/__main__.py) проверяет комплектовку и монтаж на изолированном стенде. Для эмулятора запустите `dev-gate make assembly`. [Сверка четырёх файлов измерений](docs/assembly.md#единая-проверка-до-подачи-питания) доступна до подключения к USB.
 - [host](host/__main__.py) работает в одном из четырёх режимов. [Подключение ASCOM, Stellarium и MQTT](docs/integration.md) описывает `dome` и `follow`. Для [одного сеанса](examples/plan.json) и [расписания](docs/program.md) нужен явный `--plan`.
 - [sim](sim/demo.py) содержит модели оборудования. [tests](tests/test_control.py) проверяет поведение, [scripts](scripts/check_hardware.py) проверяет проект и экспортирует результаты.
 - `build/` целиком воспроизводится. Конфигурация площадки, журналы и FITS из `observations/` остаются локальными.

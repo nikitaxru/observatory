@@ -1,17 +1,14 @@
 """Verify hardwired interlocks in the exported netlist and derive the assembly list."""
 
 import csv
-from xml.etree import ElementTree
 
 from factory.service import REVISION
 from factory.spec import expected_mask, vectors
-from hardware.logic import GateNetwork, node_map, unpopulated
+from hardware.logic import GateNetwork, bom, node_map, schematic, unpopulated
 
 
-def check(path, bom):
-    root = ElementTree.parse(path)
-    sheets = root.findall("./design/sheet")
-    assert sheets and all(s.findtext("title_block/rev") == REVISION for s in sheets), REVISION
+def check(path, output):
+    root = schematic(path.read_bytes(), REVISION)
     omitted = unpopulated(root)
     assert omitted == {"J10", "R34", "R35", "C16"}, omitted
     print("KiCad base assembly, DNP:", sorted(omitted))
@@ -88,21 +85,8 @@ def check(path, bom):
         assert actual & 3 != 3
     print("KiCad netlist: pin map and all 256 static interlock states in both directions passed")
 
-    with bom.open("w", newline="") as file:
-        table = csv.writer(file)
-        table.writerow(["Reference", "Value", "Footprint", "Sheet", "DNP", "Pin order"])
-        for item in root.findall("./components/comp"):
-            ref = item.get("ref")
-            if ref.startswith("#"):
-                continue
-            pins = sorted((pin, n) for (key, pin), n in nodes.items() if key == ref)
-            table.writerow(
-                [
-                    ref,
-                    item.findtext("value"),
-                    item.findtext("footprint"),
-                    item.find("sheetpath").get("names"),
-                    "DNP" if ref in omitted else "",
-                    " ".join(n if not n.startswith("unconnected-") else "-" for _, n in pins),
-                ]
-            )
+    with output.open("w", newline="") as file:
+        parts = list(bom(root))
+        table = csv.DictWriter(file, fieldnames=list(parts[0]))
+        table.writeheader()
+        table.writerows(parts)
