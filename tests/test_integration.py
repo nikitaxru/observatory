@@ -24,6 +24,23 @@ class Integrated(unittest.TestCase):
             validate(site)
         validate(dict(site, **dict(SITE, simulate=False)))
 
+    @patch("host.weather.mqtt.Client")
+    def test_weather_probe_refuses_invalid_profiles_before_connecting(self, client):
+        site = json.loads(Path("examples/site.example.json").read_text())
+        for options in (
+            dict(tls=False),
+            dict(tls="false"),
+            dict(topic="weather/+"),
+            dict(topic="#"),
+            dict(topic=""),
+            dict(topic=None),
+            dict(port=True),
+            dict(port=65536),
+        ):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                Weather(dict(SITE, mqtt=dict(site["mqtt"], **options))).start()
+        client.assert_not_called()
+
     def test_calibration_bounds(self):
         for name, v in [
             ("tol", 0.0001),

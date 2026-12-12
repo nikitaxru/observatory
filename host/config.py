@@ -4,6 +4,28 @@ from .audiostar import validate_profile
 from .links import number
 
 
+def validate_weather(site):
+    for field, low, high in (
+        ("wind_max", 0, 100),
+        ("humidity_max", 0, 100),
+        ("cloud_max", 0, 100),
+        ("age_max", 1, 600),
+    ):
+        if not low <= number(site[field]) <= high:
+            raise ValueError(field)
+    conf = site["mqtt"]
+    if not isinstance(conf, dict) or not isinstance(conf["host"], str) or not conf["host"]:
+        raise ValueError("invalid MQTT host")
+    if type(conf["port"]) is not int or not 1 <= conf["port"] <= 65535:
+        raise ValueError("invalid MQTT port")
+    topic = conf["topic"]
+    if not isinstance(topic, str) or not topic or any(c in topic for c in "+#\0"):
+        raise ValueError("configure a single telemetry topic")
+    tls = conf.get("tls", True)
+    if type(tls) is not bool or (not tls and conf["host"] not in ("localhost", "127.0.0.1", "::1")):
+        raise ValueError("remote weather requires TLS")
+
+
 def validate(site):
     if site.get("commissioned") is not True or site.get("simulate", False):
         raise ValueError("uncommissioned station")
@@ -12,10 +34,6 @@ def validate(site):
         ("lon", -180, 180),
         ("height", -500, 9000),
         ("radius", 0.1, 100),
-        ("wind_max", 0, 100),
-        ("humidity_max", 0, 100),
-        ("cloud_max", 0, 100),
-        ("age_max", 1, 600),
         ("sun_max", -30, -1),
         ("client_timeout", 1, 600),
         ("max_session_s", 1, 86400),
@@ -49,12 +67,7 @@ def validate(site):
         from .ring import validate_ring
 
         validate_ring(site["ring"], site["slit_tol"], site["track_start"])
-    if site["mqtt"].get("tls", True) is not True and site["mqtt"]["host"] not in (
-        "localhost",
-        "127.0.0.1",
-        "::1",
-    ):
-        raise ValueError("remote weather requires TLS")
+    validate_weather(site)
 
 
 def validate_plan(plan):

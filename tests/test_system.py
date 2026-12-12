@@ -4,6 +4,8 @@ import threading
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from astropy.io import fits
 
@@ -31,9 +33,51 @@ class Forecast(unittest.TestCase):
     def test_duplicate_does_not_extend(self):
         self.publish()
         self.assertTrue(self.w.ok())
+        self.publish()
+        self.assertFalse(self.w.report()["telemetry_verified"])
         self.ts = 46
         self.publish()
         self.assertFalse(self.w.ok())
+
+    def test_probe_restarts_after_telemetry_interruption(self):
+        self.publish()
+        for reason in ("retained", "disconnected", "unexpected QoS"):
+            self.w.reset(reason)
+            self.now += timedelta(seconds=1)
+            self.publish(utc=self.now.isoformat())
+            self.assertFalse(self.w.report()["telemetry_verified"])
+        self.now += timedelta(seconds=1)
+        self.publish(utc=self.now.isoformat())
+        self.assertEqual(self.w.report()["interval_s"], 1)
+        self.ts = 46
+        self.assertFalse(self.w.report()["telemetry_verified"])
+
+    @patch("host.weather.mqtt.Client")
+    def test_message_requires_matching_suback_and_granted_qos(self, client):
+        cfg = dict(host="127.0.0.1", port=1883, topic="test", tls=False)
+        self.w.cfg = dict(SITE, mqtt=cfg)
+        self.w.start()
+        self.addCleanup(self.w.stop)
+        c = client.return_value
+        c.subscribe.return_value = (0, 10)
+        for mid, grant in ((10, 0), (10, 128), (11, 1), (10, 1)):
+            with self.subTest(mid=mid, grant=grant):
+                c.on_connect(c, None, None, SimpleNamespace(is_failure=False), None)
+                self.now += timedelta(seconds=1)
+                data = dict(
+                    utc=self.now.isoformat(), rain_mm_h=0, humidity_pct=60, cloud_pct=10, gust_m_s=3
+                )
+                msg = SimpleNamespace(topic="test", payload=json.dumps(data), qos=1, retain=False)
+                c.on_message(c, None, msg)
+                self.assertEqual(self.w.snapshot().fault, "unconfirmed subscription")
+                c.on_subscribe(c, None, mid, [SimpleNamespace(value=grant)], None)
+                self.now += timedelta(seconds=1)
+                msg.payload = json.dumps(dict(data, utc=self.now.isoformat()))
+                c.on_message(c, None, msg)
+                self.assertEqual(self.w.ok(), mid == 10 and grant == 1)
+                c.on_disconnect()
+                c.on_message(c, None, msg)
+                self.assertFalse(self.w.ok())
 
     def test_clock_step_cannot_restore_time_already_spent_in_transit(self):
         self.publish(utc=(self.start - timedelta(seconds=44)).isoformat())

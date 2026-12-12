@@ -1,14 +1,17 @@
 """Single-source weather packets. Broker arrival alone is not evidence of freshness."""
 
+import argparse
 import json
 import os
 import threading
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import NamedTuple
 
 import paho.mqtt.client as mqtt
 
+from .config import validate_weather
 from .links import number, unique_fields
 
 
@@ -36,11 +39,12 @@ class Weather:
 
     def _invalidate(self, reason):
         self.latest = None
+        self.interval = None
         self.fault = self.reason = reason
         self.trip += 1
         self.fault_trip = self.trip
 
-    def receive(self, payload, retained=False):
+    def receive(self, payload, retained=False, *, after=None):
         if retained:
             self.reset("retained")
             return
@@ -49,6 +53,9 @@ class Weather:
                 raise ValueError("size")
             obj = json.loads(payload, object_pairs_hook=unique_fields)
             stamp = datetime.fromisoformat(obj["utc"])
+            if after is not None and stamp <= after:
+                self.reset("pre-subscription sample")
+                return
             received = self.monotonic()
             age = (self.utc() - stamp).total_seconds()
             if not 0 <= age <= self.cfg["age_max"]:
@@ -78,6 +85,7 @@ class Weather:
             # A new valid packet can race the observer's first poll after expiry.
             # Preserve this interruption even when no consumer saw the stale value.
             self._expire()
+            self.interval = (stamp - self.last).total_seconds() if self.latest else None
             self.last = stamp
             self.latest = (obj, received, age)
             self.reason = ""
@@ -111,25 +119,76 @@ class Weather:
         status = self.snapshot()
         return not status.fault and not status.exceeded
 
+    def report(self):
+        """Two distinct valid samples on one uninterrupted subscription."""
+        with self.lock:
+            self._expire()
+            if self.latest is None:
+                return dict(telemetry_verified=False, reason=self.reason)
+            return dict(
+                telemetry_verified=self.interval is not None,
+                utc=self.last.isoformat(),
+                interval_s=self.interval,
+                delay_s=self.latest[2],
+                outside_limits=self.exceeded if self.reason else (),
+            )
+
     def start(self):
+        validate_weather(self.cfg)
         conf = self.cfg["mqtt"]
-        if any(c in conf["topic"] for c in ("+", "#")) or not conf["topic"]:
-            raise ValueError("configure a single telemetry topic")
-        c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, clean_session=True)
+        # A v3 subscriber cannot see the publisher's retain bit on a live
+        # delivery. The station itself may still use MQTT 3.1.1.
+        c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, protocol=mqtt.MQTTv5)
         if conf.get("tls", True):
             c.tls_set(ca_certs=conf.get("ca"))
         if conf.get("user"):
             c.username_pw_set(conf["user"], os.environ["OBS_MQTT_PASSWORD"])
 
+        # Paho serializes these callbacks on the client's network thread.
+        pending = live_after = None
+
         def connected(client, userdata, flags, reason, properties):
+            nonlocal pending, live_after
+            pending = live_after = None
+            if reason.is_failure:
+                self.reset("connection rejected")
+                return
             self.reset("warming up")
-            if not reason.is_failure:
-                client.subscribe(conf["topic"], qos=1)
+            options = mqtt.SubscribeOptions(qos=1, retainAsPublished=True)
+            result, mid = client.subscribe(conf["topic"], options=options)
+            if result == mqtt.MQTT_ERR_SUCCESS:
+                pending = mid
+            else:
+                self.reset("subscribe failed")
+
+        def subscribed(client, userdata, mid, reasons, properties):
+            nonlocal pending, live_after
+            if pending is not None and mid == pending and [r.value for r in reasons] == [1]:
+                live_after = self.utc()
+            else:
+                live_after = None
+                self.reset("subscription rejected")
+            pending = None
+
+        def disconnected(*_):
+            nonlocal pending, live_after
+            pending = live_after = None
+            self.reset("disconnected")
+
+        def message(client, userdata, m):
+            if live_after is None or m.topic != conf["topic"]:
+                self.reset("unconfirmed subscription")
+            elif m.qos != 1:
+                self.reset("unexpected QoS")
+            else:
+                self.receive(m.payload, m.retain, after=live_after)
 
         c.on_connect = connected
-        c.on_disconnect = lambda *_: self.reset("disconnected")
-        c.on_message = lambda client, userdata, m: self.receive(m.payload, m.retain)
-        c.connect_async(conf["host"], conf["port"], keepalive=10)
+        c.on_connect_fail = lambda *_: self.reset("connection failed")
+        c.on_subscribe = subscribed
+        c.on_disconnect = disconnected
+        c.on_message = message
+        c.connect_async(conf["host"], conf["port"], keepalive=10, clean_start=True)
         c.loop_start()
         self.client = c
 
@@ -138,3 +197,33 @@ class Weather:
             self.client.disconnect()
             self.client.loop_stop()
         self.reset("stopped")
+
+
+def probe(site, timeout):
+    station = Weather(site)
+    station.start()
+    try:
+        end = time.monotonic() + timeout
+        while True:
+            report = station.report()
+            if report["telemetry_verified"] or time.monotonic() >= end:
+                return report
+            time.sleep(0.05)
+    finally:
+        station.stop()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Check only the weather subscription")
+    parser.add_argument("--site", type=Path, default=Path("site.json"))
+    parser.add_argument("--timeout", type=int, default=90, help="seconds to wait for two samples")
+    args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error("timeout must be positive")
+    try:
+        site = json.loads(args.site.read_text(), object_pairs_hook=unique_fields)
+        result = probe(site, args.timeout)
+    except (KeyError, OSError, ValueError, TypeError, OverflowError) as exc:
+        parser.error(str(exc))
+    print(json.dumps(result, allow_nan=False))
+    raise SystemExit(0 if result["telemetry_verified"] else 1)
