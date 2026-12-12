@@ -8,6 +8,7 @@
   "client_timeout": 30, "port": 11113,
   "wind_max": null, "humidity_max": null, "cloud_max": null, "age_max": 30,
   "ring": null,
+  "audiostar": null,
   "verify_exposure_time": true,
   "usb": "/dev/serial/by-id/SET_ME",
   "telescope": "http://127.0.0.1:11111/api/v1/telescope/0",

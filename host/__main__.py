@@ -7,6 +7,7 @@ import serial
 
 from . import program
 from .api import serve
+from .audiostar import AudioStar
 from .config import validate, validate_plan
 from .links import Alpaca, Board, unique_fields
 from .ring import Camera
@@ -16,7 +17,7 @@ from .weather import Weather
 
 def main():
     parser = argparse.ArgumentParser(description="DDW observation supervisor")
-    parser.add_argument("mode", choices=("night", "dome", "program"))
+    parser.add_argument("mode", choices=("night", "dome", "program", "follow"))
     parser.add_argument("--site", default="site.json", type=Path)
     parser.add_argument("--plan", type=Path)
     args = parser.parse_args()
@@ -40,11 +41,13 @@ def main():
     with serial.Serial(site["usb"], 115200, timeout=0.5, write_timeout=0.5, exclusive=True) as usb:
         usb.reset_input_buffer()
         b = Board(usb)
-        devices = (Alpaca(site["telescope"]), Alpaca(site["camera"]), None, weather)
+        imager = Alpaca(site["camera"]) if args.mode in ("night", "program") else None
+        devices = (Alpaca(site["telescope"]), imager, None, weather)
+        audio = AudioStar.for_site(devices[0], site)
         camera = Camera(site["ring"]) if site.get("ring") else None
 
         def factory():
-            return Session(b, devices, site, "observations", ring=camera)
+            return Session(b, devices, site, "observations", ring=camera, audiostar=audio)
 
         weather.start()
         try:
@@ -52,6 +55,8 @@ def main():
                 camera.thread.start()
             if args.mode == "night":
                 factory().observe(plan)
+            elif args.mode == "follow":
+                factory().follow_external()
             elif args.mode == "program":
                 program.run(plan, "observations", factory, time.sleep)
             else:

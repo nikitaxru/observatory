@@ -82,6 +82,31 @@ def pending(program, root):
     return todo
 
 
+def wait_for_window(s, start, sleep):
+    s.shutdown(require_resume=True)
+    try:
+        # Recheck after the final sleep, including the hand-off into a window.
+        while True:
+            board = s.board.exchange(False)
+            if not secured(board) or board.get("position", {}).get("review"):
+                raise RuntimeError("dome not secure before observing window")
+            if not s.at_rest():
+                raise RuntimeError("no verified mount standby or driver restarted")
+            delay = (start - s.clock.utc()).total_seconds()
+            if delay <= 0:
+                return
+            sleep(min(delay, 60.0))
+    except BaseException as exc:
+        # Another client could have set tracking again. Re-secure both devices,
+        # then fail this window even if recovery succeeded.
+        try:
+            s.shutdown(require_resume=True)
+        except Exception as cleanup:
+            if isinstance(exc, Exception):
+                raise RuntimeError(f"{exc}, standby recovery failed: {cleanup}") from exc
+        raise
+
+
 def run(program, root, factory, sleep):
     todo = pending(program, root)
     if not todo:
@@ -99,20 +124,7 @@ def run(program, root, factory, sleep):
             continue
         write_record(path, record, creating=True)
         try:
-            # Close and confirm both devices before the first long wait. Subsequent
-            # windows check both again; they never carry the previous night's lease.
-            s.shutdown()
-            # Recheck after the final sleep, including the hand-off into a window.
-            while True:
-                board = s.board.exchange(False)
-                if not secured(board) or board.get("position", {}).get("review"):
-                    raise RuntimeError("dome not secure before observing window")
-                if s.telescope.get("slewing") is not False or s.telescope.get("atpark") is not True:
-                    raise RuntimeError("mount left park during standby")
-                delay = (start - clock.utc()).total_seconds()
-                if delay <= 0:
-                    break
-                sleep(min(delay, 60.0))
+            wait_for_window(s, start, sleep)
             if clock.utc() >= end:
                 record["state"] = "expired"
             else:
@@ -129,7 +141,7 @@ def run(program, root, factory, sleep):
                         raise
                     record["state"] = "unavailable"
                 if not s.shutdown_ok:
-                    raise RuntimeError("closure or park not verified")
+                    raise RuntimeError("closure or mount standby not verified")
                 final = s.board.exchange(False)
                 if not secured(final):
                     s.shutdown_ok = False

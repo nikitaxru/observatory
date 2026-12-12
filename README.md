@@ -2,7 +2,7 @@
 
 Контроллер купола, синхронизация щели с телескопом и программа наблюдений по погоде. **Rev C для стенда.** Нужна проверка штатных разъёмов, датчиков, силовой части и зазоров. До приёмки подключать приводы и оставлять установку без присмотра нельзя.
 
-[Архитектура](docs/architecture.md) · [Проект KiCad](hardware/station/station.kicad_pro) · [Разбор электроники](docs/electronics.md) · [Самопроверка и качество сборки](docs/assembly.md) · [Приёмка на месте](docs/commissioning.md)
+[Архитектура](docs/architecture.md) · [LX90 и AudioStar](docs/audiostar.md) · [Проект KiCad](hardware/station/station.kicad_pro) · [Разбор электроники](docs/electronics.md) · [Самопроверка и качество сборки](docs/assembly.md) · [Приёмка на месте](docs/commissioning.md)
 
 ## Запуск без оборудования
 
@@ -19,7 +19,7 @@ dev-gate make demo
 | Что проверить | Где смотреть |
 |---|---|
 | Тесты и компиляция MicroPython | `build/tests.log`, `build/mpy/` |
-| Слежение, восстановление, две виртуальные ночи | `build/tracking.html`, `build/recovery.csv`, `build/alpaca.json` |
+| Слежение, восстановление, две виртуальные ночи | `build/tracking.html`, `build/recovery.csv`, `build/alpaca.json`, `build/audiostar.json` |
 | Четыре листа схемы, карта монтажа и комплектовка | `build/schematic.pdf`, `build/layout.pdf`, `build/bom.csv` |
 | Оснастка и приёмка | `build/fixture.pdf`, `build/station.d356`, `build/factory/copper.csv`, `build/factory/joints.csv`, `build/factory/inspection.csv`, `build/factory/simulation.json`, `build/factory/faults.csv` |
 | ERC, DRC, паритет, 256 комбинаций логики и ngspice | `build/erc.txt`, `build/drc.txt`, `build/mod1.csv`, `build/slider.csv`, вывод `make hardware` |
@@ -31,12 +31,12 @@ dev-gate make demo
 - [hardware/station](hardware/station/station.kicad_sch) содержит редактируемую схему, [плату](hardware/station/station.kicad_pcb) и локальные библиотеки. Проверка работает с копией проекта. [Модели цепей](hardware/spice/mod1.cir) хранятся отдельно.
 - [firmware](firmware/main.py) управляет входами и приводами через RP2040. [Калибровка](firmware/sitecfg.example.py) по умолчанию отключает запуск на объекте.
 - [factory](factory/__main__.py) проверяет комплектовку и монтаж на изолированном стенде. Для проверки без оборудования служит `dev-gate make assembly`.
-- [host](host/__main__.py) обслуживает Alpaca Dome либо выполняет [один сеанс](examples/plan.json) или [расписание](docs/program.md). Для обоих режимов наблюдений нужен явный `--plan`. [Подключение ASCOM, Stellarium и MQTT](docs/integration.md).
+- [host](host/__main__.py) работает в одном из четырёх режимов. [Подключение ASCOM, Stellarium и MQTT](docs/integration.md) описывает `dome` и `follow`. Для [одного сеанса](examples/plan.json) и [расписания](docs/program.md) нужен явный `--plan`.
 - [sim](sim/demo.py) содержит модели оборудования. [tests](tests/test_control.py) проверяет поведение, [scripts](scripts/check_hardware.py) проверяет проект и экспортирует результаты.
 - `build/` целиком воспроизводится. Конфигурация площадки, журналы и FITS из `observations/` остаются локальными.
 
 ## С чего начать на объекте
 
-Сначала [пассивно измерить штатное колесо и пластины](docs/commissioning.md#штатные-пластины). Для этого достаточно штатных деталей. Наличие независимых INDEX, OPEN и CLOSED для управления приводами ещё нужно установить. [Проверка смещения и калибровка](docs/calibration.md) опирается на проход HOME. Между проходами общее проскальзывание колеса может остаться незамеченным.
+До подключения приводов [проверить пульт по ASCOM](docs/audiostar.md) и [пассивно измерить штатное колесо и пластины](docs/commissioning.md#штатные-пластины). Наличие независимых INDEX, OPEN и CLOSED для управления приводами ещё нужно установить. [Проверка смещения и калибровка](docs/calibration.md) опирается на проход HOME. Между проходами общее проскальзывание колеса может остаться незамеченным.
 
 В базовой комплектации J10, R34, R35 и C16 пропускаются. [Дополнительные метки](docs/night.md) и камера отключены. [Сравнение вариантов позиционирования](docs/position-comparison.html) открывается локально в браузере. [Возврат после watchdog](docs/recovery.md) требует отдельного допуска.

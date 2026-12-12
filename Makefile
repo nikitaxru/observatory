@@ -46,6 +46,7 @@ simulate:
 	$(PY) -m sim.marker_compare
 	$(PY) -m sim.ring_demo
 	$(PY) -m sim.network_demo
+	$(PY) -m sim.audiostar
 	$(PY) -m sim.report
 
 hardware:

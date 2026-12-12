@@ -14,6 +14,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 from astropy.io import fits
 
+from host.audiostar import AudioStar
 from host.links import Alpaca
 from host.program import run
 from host.session import Session
@@ -199,7 +200,7 @@ def loopback(lab, root, overrides=None):
                     response.update(Type=2, Rank=2)
             except Exception as exc:
                 response.update(ErrorNumber=1280, ErrorMessage=str(exc))
-            if name in lab.lose_ack:
+            if write and name in lab.lose_ack:
                 self.close_connection = True
                 return
             payload = json.dumps(response, allow_nan=False).encode()
@@ -228,13 +229,17 @@ def loopback(lab, root, overrides=None):
             t = Alpaca(base + "telescope/0")
             cam = Alpaca(base + "camera/0")
 
+            cfg = dict(SITE, **(overrides or {}))
+            audio = AudioStar.for_site(t, cfg)
+
             def factory():
                 return Session(
                     lab.board,
                     (t, cam, None, lab.weather),
-                    dict(SITE, **(overrides or {})),
+                    cfg.copy(),
                     root,
                     lab,
+                    audiostar=audio,
                 )
 
             yield factory

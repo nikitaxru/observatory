@@ -37,6 +37,15 @@ class Sky:
     def horizontal(self, now):
         return AltAz(obstime=Time(now), location=self.location)
 
+    def topocentric(self, ra, dec, now):
+        """Apparent equatorial coordinates reported by Meade Generic, in hours/degrees."""
+        if not (0 <= number(ra) < 24 and -90 <= number(dec) <= 90):
+            raise ValueError("invalid mount coordinates")
+        pointing = SkyCoord(
+            ra * u.hourangle, dec * u.deg, frame=TETE(obstime=Time(now), location=self.location)
+        ).transform_to(self.horizontal(now))
+        return float(pointing.az.deg), float(pointing.alt.deg)
+
     def dark(self, now, threshold):
         return get_sun(Time(now)).transform_to(self.horizontal(now)).alt.deg < threshold
 

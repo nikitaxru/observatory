@@ -14,7 +14,8 @@ from .config import validate_plan
 from .imaging import readout
 from .links import number, safe_weather, secured
 from .ring import Check
-from .sky import Sky
+from .sky import Sky, slit
+from .standby import MountStop
 from .tracking import Tracker
 
 
@@ -44,13 +45,19 @@ class Clock:
 
 
 class Session:
-    def __init__(self, board, devices, cfg, out, clock=None, ring=None):
+    def __init__(self, board, devices, cfg, out, clock=None, ring=None, audiostar=None):
         if (cfg.get("ring") is None) != (ring is None):
             raise ValueError("missing independent optical source or configuration")
         self.ring = Check(cfg["ring"], ring) if ring is not None else None
         self.position_event = None
         self.board = board
         self.telescope, self.camera, self.safety, self.weather = devices
+        if (cfg.get("audiostar") is None) != (audiostar is None) or (
+            audiostar and audiostar.telescope is not self.telescope
+        ):
+            raise ValueError("inconsistent AudioStar configuration")
+        self.audiostar = audiostar
+        self.slew_started = None
         self.cfg = cfg
         self.tracker = Tracker(cfg)
         self.last_trip = 0
@@ -164,15 +171,17 @@ class Session:
             if test():
                 return
 
-    def check_mount(self):
+    def check_site(self):
         mode = self.telescope.get("alignmentmode")
         if type(mode) is not int or mode not in (0, 1):
             raise ValueError("only LX90 forks supported")
-        if (
-            self.telescope.get("canpark") is not True
-            or self.telescope.get("canslewasync") is not True
-        ):
-            raise ValueError("mount must support park and async slew")
+        if self.audiostar:
+            self.audiostar.capabilities()
+            system = self.telescope.get("equatorialsystem")
+            if type(system) is not int or system != 1:
+                raise ValueError("AudioStar requires topocentric coordinates")
+            if mode != int(self.audiostar.mode == "P"):
+                raise ValueError("AudioStar mount type mismatch")
         if (
             abs(number(self.telescope.get("sitelatitude")) - self.cfg["lat"]) > 0.02
             or abs(delta(number(self.telescope.get("sitelongitude")) - self.cfg["lon"])) > 0.02
@@ -181,6 +190,13 @@ class Session:
         mount_time = ascom_utc(self.telescope.get("utcdate"))
         if abs((mount_time - self.clock.utc()).total_seconds()) > 30:
             raise ValueError("mount clock mismatch")
+
+    def check_mount(self):
+        self.check_site()
+        if not self.audiostar and self.telescope.get("canpark") is not True:
+            raise ValueError("mount must support park")
+        if self.telescope.get("canslewasync") is not True:
+            raise ValueError("mount must support async slew")
         self.beat()
         if self.telescope.get("slewing") is not False:
             raise RuntimeError("mount moving at startup")
@@ -188,7 +204,7 @@ class Session:
         if type(parked) is not bool:
             raise RuntimeError("mount park state unavailable")
         if parked:
-            if self.telescope.get("canunpark") is not True:
+            if self.audiostar or self.telescope.get("canunpark") is not True:
                 raise RuntimeError("manual unpark required")
             self.beat()
             self.telescope.put("unpark")
@@ -199,12 +215,19 @@ class Session:
                 self.cfg["slew_timeout"],
             )
         tracking = self.telescope.get("tracking")
+        if self.audiostar and self.audiostar.can_resume and tracking is not False:
+            raise RuntimeError("AudioStar left standby without a resume command")
         if tracking is False and self.telescope.get("cansettracking") is True:
             self.beat()
-            self.telescope.put("tracking", Tracking="true")
+            if self.audiostar:
+                self.audiostar.resume()
+            else:
+                self.telescope.put("tracking", Tracking="true")
             self.until(lambda: self.telescope.get("tracking") is True, self.cfg["slew_timeout"])
         if self.telescope.get("atpark") is not False or self.telescope.get("tracking") is not True:
             raise RuntimeError("alignment and tracking required")
+        if self.audiostar:
+            self.audiostar.verify(True)
         self.beat()
 
     def check_camera(self):
@@ -232,17 +255,55 @@ class Session:
             raise RuntimeError("invalid ImageReady reply")
         return ready
 
-    def follow(self, target=None):
-        if self.telescope.get("slewing") is not False:
+    def moving(self):
+        moving = self.telescope.get("slewing")
+        if type(moving) is not bool:
+            raise RuntimeError("invalid mount motion status")
+        if moving:
             if self.exposing:
                 raise RuntimeError("slew during exposure")
-            return False
-        if self.telescope.get("tracking") is not True or self.telescope.get("atpark") is not False:
+            now = self.clock.seconds()
+            if self.slew_started is None:
+                self.slew_started = now
+                self.tracker = Tracker(self.cfg)
+            if now - self.slew_started >= self.cfg["slew_timeout"]:
+                raise TimeoutError("mount did not finish slewing")
+            if self.status.get("mode") == "rotate" and not self.status.get("protect"):
+                self.beat("STOP")
+        return moving
+
+    def pointing(self):
+        if self.moving():
+            return None
+        if self.telescope.get("atpark") is not False:
             raise RuntimeError("lost telescope tracking")
-        az = number(self.telescope.get("azimuth"))
-        alt = number(self.telescope.get("altitude"))
+        if self.audiostar:
+            self.audiostar.verify(True)
+            # Meade Generic computes each horizontal property separately using
+            # several serial requests. Use one RA/Dec pair and one timestamp.
+            az, alt = self.sky.topocentric(
+                self.telescope.get("rightascension"),
+                self.telescope.get("declination"),
+                self.clock.utc(),
+            )
+        else:
+            if self.telescope.get("tracking") is not True:
+                raise RuntimeError("lost telescope tracking")
+            az = number(self.telescope.get("azimuth"))
+            alt = number(self.telescope.get("altitude"))
+        # An independent client (e.g. Stellarium) can start a GoTo between reads.
+        if self.moving():
+            return None
+        self.slew_started = None
         if not self.cfg["alt_min"] <= alt <= self.cfg["alt_max"]:
             raise RuntimeError("outside observable elevation")
+        return az, alt
+
+    def follow(self, target=None):
+        position = self.pointing()
+        if position is None:
+            return False
+        az, alt = position
         if target:
             _, _, h, a = self.sky.coordinates(target, self.clock.utc(), 2)
             if abs(h - alt) > self.cfg["point_tol"] or abs(delta(a - az)) > self.cfg["point_tol"]:
@@ -331,6 +392,66 @@ class Session:
         self.written.append(path)
         self.log("saved", file=path.name)
 
+    def wait_conditions(self):
+        wait_until = self.clock.seconds() + self.cfg["wait_s"]
+        while True:
+            if self.remaining() <= 0.25 or self.clock.seconds() >= wait_until:
+                if (
+                    self.status.get("position", {}).get("review")
+                    or self.status.get("busy")
+                    or not self.ready()
+                ):
+                    raise RuntimeError("unresolved position or interlock")
+                raise NoConditions("no observing conditions")
+            self.clock.wait()
+            self.beat()
+            if self.ready() and self.status["permit"] and not self.status["busy"]:
+                break
+        self.active = True
+
+    def open_shutter(self):
+        if self.status["shutter"] != "open":
+            if self.ring and not self.ready():
+                self.until(self.ready, self.cfg["slew_timeout"])
+
+            def opening():
+                if self.telescope.get("connected") is not True:
+                    raise RuntimeError("telescope offline while opening")
+                if self.audiostar:
+                    self.audiostar.verify(True)
+                return not self.status["busy"] and self.status["shutter"] == "open"
+
+            self.beat("OPEN")
+            self.until(opening, 260)
+
+    def follow_external(self):
+        """Stellarium owns GoTo. The host controls the slit and end-of-session shutdown."""
+        try:
+            if self.telescope.get("connected") is not True:
+                raise RuntimeError("telescope offline")
+            if not self.audiostar and self.telescope.get("canpark") is not True:
+                raise RuntimeError("cannot park telescope")
+            self.wait_conditions()
+            self.check_site()
+            self.beat()
+
+            # No automatic unpark, tracking enable or telescope slew in this mode.
+            def pointing_ready():
+                position = self.pointing()
+                if position is None:
+                    return False
+                slit(*position, self.cfg)
+                return True
+
+            self.until(pointing_ready, self.cfg["slew_timeout"])
+            self.open_shutter()
+            while self.remaining() > 0.25:
+                self.clock.wait()
+                self.beat()
+                self.follow()
+        finally:
+            self.shutdown()
+
     def observe(self, plan, end=None):
         try:
             validate_plan(plan)
@@ -343,21 +464,7 @@ class Session:
             ):
                 if device.get("connected") is not True:
                     raise RuntimeError("device offline")
-            wait_until = self.clock.seconds() + self.cfg["wait_s"]
-            while True:
-                if self.remaining() <= 0.25 or self.clock.seconds() >= wait_until:
-                    if (
-                        self.status.get("position", {}).get("review")
-                        or self.status.get("busy")
-                        or not self.ready()
-                    ):
-                        raise RuntimeError("unresolved position or interlock")
-                    raise NoConditions("no observing conditions")
-                self.clock.wait()
-                self.beat()
-                if self.ready() and self.status["permit"] and not self.status["busy"]:
-                    break
-            self.active = True
+            self.wait_conditions()
             self.check_camera()
             system = self.telescope.get("equatorialsystem")
             if type(system) is not int or system not in (1, 2):
@@ -381,19 +488,15 @@ class Session:
                     self.check_mount()
                     self.prepared = True
                 self.beat()
-                if self.status["shutter"] != "open":
-                    if self.ring and not self.ready():
-                        self.until(self.ready, self.cfg["slew_timeout"])
-                    self.beat("OPEN")
-                    self.until(
-                        lambda: not self.status["busy"] and self.status["shutter"] == "open", 260
-                    )
+                self.open_shutter()
                 self.beat()
                 # Opening and unparking take real time. Re-evaluate just before motion.
                 ra, dec, alt, _ = self.sky.coordinates(target, self.clock.utc(), system)
                 if not self.cfg["alt_min"] <= alt <= self.cfg["alt_max"]:
                     self.log("skipped", target=target["name"], reason="outside elevation")
                     continue
+                if self.audiostar:
+                    self.audiostar.verify(True)
                 self.telescope.put("slewtocoordinatesasync", RightAscension=ra, Declination=dec)
                 self.log("slew", ra=ra, dec=dec)
                 for _ in range(target["frames"]):
@@ -402,7 +505,14 @@ class Session:
             self.shutdown()
         return self.written
 
-    def shutdown(self):
+    def at_rest(self):
+        if self.telescope.get("slewing") is not False:
+            return False
+        if self.audiostar:
+            return self.audiostar.can_resume and self.audiostar.resting()
+        return self.telescope.get("atpark") is True
+
+    def shutdown(self, *, require_resume=False):
         """Verify enclosure and mount independently. Never retry a lost motion PUT."""
         self.active = False
         self.shutdown_ok = False
@@ -422,6 +532,14 @@ class Session:
             self.board.exchange(False, "CLOSE")
         except Exception as exc:
             errors.append("close: " + str(exc))
+        mount = MountStop(self.telescope, self.audiostar)
+        blocked = False
+        if require_resume:
+            try:
+                mount.check_schedule()
+            except Exception as exc:
+                blocked = True
+                errors.append(f"{exc}, mount untouched, check tracking manually")
         if self.exposing:
             try:
                 self.camera.put("abortexposure")
@@ -430,30 +548,18 @@ class Session:
             except Exception as exc:
                 errors.append("abort camera: " + str(exc))
 
-        closed = parked = False
-        abort_sent = park_sent = False
+        closed = resting = False
         settled = 0
         mount_error = dome_error = ""
         while self.clock.seconds() < deadline:
             try:
-                moving = self.telescope.get("slewing")
-                if type(moving) is not bool:
-                    raise ValueError("invalid Slewing reply")
-                at_park = self.telescope.get("atpark") if not moving else None
-                if not moving and type(at_park) is not bool:
-                    raise ValueError("invalid AtPark reply")
-                if moving and not (abort_sent or park_sent):
-                    abort_sent = True
-                    self.telescope.put("abortslew")
-                elif not moving and not at_park and not park_sent:
-                    park_sent = True
-                    self.telescope.put("park")
-                settled = settled + 1 if at_park is True and not moving else 0
-                parked = settled >= 2
+                ready = not blocked and mount.poll()
+                settled = settled + 1 if ready else 0
+                resting = settled >= 2
                 mount_error = ""
             except Exception as exc:
                 settled = 0
-                parked = False
+                resting = False
                 if not mount_error:
                     record("mount_shutdown_problem", reason=str(exc))
                 mount_error = str(exc)
@@ -465,7 +571,7 @@ class Session:
             except Exception as exc:
                 closed = False
                 dome_error = str(exc)
-            if closed and parked:
+            if closed and (resting or blocked):
                 if self.clock.seconds() > deadline:
                     errors.append("shutdown confirmation overdue")
                 break
@@ -474,7 +580,17 @@ class Session:
             errors.append("dome: " + dome_error)
         if mount_error:
             errors.append("mount: " + mount_error)
-        record("shutdown", closed=closed, parked=parked, errors=errors)
-        if not (closed and parked) or errors:
-            raise RuntimeError(f"closure={closed}, park={parked}, errors={errors}")
-        self.shutdown_ok = True
+        if mount.stop_error:
+            errors.append(mount.stop_error)
+        state = "tracking_off" if self.audiostar else "park"
+        record(
+            "shutdown",
+            closed=closed,
+            parked=resting and not self.audiostar,
+            tracking_off=resting if self.audiostar else None,
+            errors=errors,
+        )
+        self.shutdown_ok = closed and resting and not errors
+        mount.finish(self.shutdown_ok)
+        if not self.shutdown_ok:
+            raise RuntimeError(f"closure={closed}, {state}={resting}, errors={errors}")

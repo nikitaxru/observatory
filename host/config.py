@@ -1,5 +1,6 @@
 """Reject partially specified site profiles before touching equipment."""
 
+from .audiostar import validate_profile
 from .links import number
 
 
@@ -43,6 +44,7 @@ def validate(site):
         raise ValueError("lookahead")
     if type(site.get("verify_exposure_time", True)) is not bool:
         raise ValueError("verify_exposure_time must be a boolean")
+    validate_profile(site.get("audiostar"))
     if site.get("ring") is not None:
         from .ring import validate_ring
 

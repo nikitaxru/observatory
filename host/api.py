@@ -217,6 +217,14 @@ class Dome:
             desired = params["slaved"].lower() == "true"
             if desired and (not st.get("permit") or st.get("shutter") != "open"):
                 raise RuntimeError("open in safe conditions first")
+            if desired and not self.slaved:
+                if s.audiostar:
+                    s.check_site()
+                    s.audiostar.verify(True)
+                    s.beat()
+                    if not s.status["permit"] or s.status["shutter"] != "open":
+                        raise RuntimeError("conditions changed while enabling slaving")
+                s.slew_started = None
             self.slaved = desired
             return
         elif key in ("slewtoazimuth", "findhome", "abortslew", "openshutter", "closeshutter"):
