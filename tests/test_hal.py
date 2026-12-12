@@ -26,6 +26,9 @@ class HAL(unittest.TestCase):
     def test_serial_interrupt_discards_frame_and_closes(self):
         self.run_entry(phase="interrupt")
 
+    def test_blocked_reader_without_watchdog_recovery(self):
+        self.run_entry(phase="stalled")
+
     def test_trip_between_samples_without_recovery(self):
         for pin in (7, 8, 9):
             for phase in ("between", "write"):
@@ -50,6 +53,7 @@ class HAL(unittest.TestCase):
         interrupt_chars = []
         source = io.StringIO()
         sink = io.StringIO()
+        sink.buffer = SimpleNamespace(write=lambda data, i, n: sink.write(data[i : i + n].decode()))
         commands = []
         irq = {}
         tripped = False
@@ -114,6 +118,14 @@ class HAL(unittest.TestCase):
         def advance(ms):
             nonlocal elapsed, source
             elapsed += ms
+            if phase == "stalled":
+                if elapsed == 3010:
+                    self.assertTrue(duty and states[17])
+                if elapsed == 3210:
+                    self.assertFalse(duty)
+                if elapsed == 5790:
+                    self.assertEqual(p.position, 0)
+                    self.assertFalse(duty)
             if fixture:
                 self.assertFalse(duty or states[18] or states[19])
                 if elapsed == 100:
@@ -132,6 +144,9 @@ class HAL(unittest.TestCase):
                 msg = "OPEN" if elapsed == 2200 else ""
                 commands.append(msg)
                 raw = wire.frame(f"deadbeef,{seq},{int(seq > 0)},{msg}").decode()
+                if phase == "stalled" and elapsed >= 6000:
+                    seq = (elapsed - 6000) // 200
+                    raw = wire.frame(f"deadbead,{seq},0,").decode()
                 if phase == "interrupt" and elapsed == 3200:
                     # The suffix looks like a valid command and must be discarded.
                     raw = "broken\x03" + wire.frame("deadbeef,900,1,OPEN").decode() + raw
@@ -143,7 +158,11 @@ class HAL(unittest.TestCase):
             ticks_ms=lambda: elapsed, ticks_diff=lambda a, b: a - b, sleep_ms=advance
         )
         poll = SimpleNamespace(
-            register=lambda *args: None, poll=lambda ms: source.tell() < len(source.getvalue())
+            register=lambda *args: None,
+            poll=lambda ms: source.tell() < len(source.getvalue()),
+            ipoll=lambda ms: (
+                [] if phase == "stalled" and 3010 <= elapsed < 5800 else [(sink.buffer, 4)]
+            ),
         )
         modules = dict(
             machine=SimpleNamespace(
@@ -163,7 +182,7 @@ class HAL(unittest.TestCase):
             encoder=encoder,
             wire=wire,
             sitecfg=SimpleNamespace(config=dict(SIM, bench_verified=True)),
-            select=SimpleNamespace(poll=lambda: poll, POLLIN=1),
+            select=SimpleNamespace(poll=lambda: poll, POLLIN=1, POLLOUT=4),
             time=clock,
         )
         stdin = SimpleNamespace(read=lambda n: source.read(n))
@@ -174,8 +193,18 @@ class HAL(unittest.TestCase):
         ):
             with self.assertRaises(EndOfBench):
                 runpy.run_path("firmware/main.py")
-        packets = [json.loads(wire.decode(line.encode())) for line in sink.getvalue().splitlines()]
-        self.assertEqual(len(packets), len(commands))
+        lines = sink.getvalue().encode().splitlines(keepends=True)
+        if phase == "stalled":
+            self.assertTrue(lines[14].endswith(wire.ABORT))
+            self.assertEqual(len(lines.pop(14)), 128 + len(wire.ABORT))
+        packets = [json.loads(wire.decode(line)) for line in lines]
+        if phase == "stalled":
+            self.assertEqual([p["seq"] for p in packets], [*range(14), *range(11)])
+            self.assertTrue(all(p["session"] == "deadbead" for p in packets[14:]))
+            self.assertTrue(packets[-1]["shutter_confirmed"])
+            self.assertEqual(packets[-1]["shutter"], "closed")
+        else:
+            self.assertEqual(len(packets), len(commands))
         self.assertEqual(interrupt_chars, [3] if service else [-1, 3])
         if service:
             self.assertFalse(wdt)
@@ -197,7 +226,7 @@ class HAL(unittest.TestCase):
             self.assertEqual(packets[-1]["fault"], "interlock_edge")
             self.assertFalse(packets[-1]["shutter_confirmed"])
             self.assertTrue(0 < p.position < 1)
-        else:
+        elif phase != "stalled":
             self.assertEqual(packets[-1]["shutter"], "open")
             self.assertEqual(p.position, 0)
         self.assertFalse(states[19] or states[18] or duty)

@@ -2,12 +2,13 @@ import itertools
 import json
 import math
 import secrets
+import time
 import urllib.parse
 from io import BytesIO
 
 import pycurl
 
-from firmware.wire import decode, frame
+from firmware.wire import ABORT, decode, frame
 
 
 def unique_fields(pairs):
@@ -39,7 +40,14 @@ class Board:
         request = frame(f"{self.session},{seq},{int(good)},{command}")
         if self.port.write(request) != len(request):
             raise IOError("incomplete controller request")
+        if seq == 0:
+            deadline = time.monotonic() + self.STARTUP_S
         raw = self.port.read_until(size=2048)
+        if seq == 0 and raw.endswith(ABORT):
+            # The previous session may have left one cancelled line in flight.
+            # Do not retry a write or extend the disarmed handshake deadline.
+            self.port.timeout = max(0, deadline - time.monotonic())
+            raw = self.port.read_until(size=2048)
         if not raw.endswith(b"\n"):
             raise TimeoutError("incomplete controller response")
         packet = json.loads(decode(raw), object_pairs_hook=unique_fields)

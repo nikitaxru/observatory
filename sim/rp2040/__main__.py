@@ -12,6 +12,7 @@ from factory import service as factory_service
 from factory.runner import Link
 from factory.spec import supply_errors
 from firmware.restart import MAGIC
+from firmware.wire import ABORT, decode, frame
 from host.encoder import capture, diagnose
 from host.links import Board, secured
 
@@ -27,6 +28,7 @@ class Port:
         self.delay = 0
         self.event = ""
         self.samples = []
+        self.buffered = None
 
     def write(self, data):
         cmd = dict(data=data.decode(), delay=self.delay, event=self.event)
@@ -45,6 +47,9 @@ class Port:
         return json.loads(line)
 
     def read_until(self, size):
+        if self.buffered is not None:
+            line, self.buffered = self.buffered, None
+            return line[:size]
         state = self.receive()
         self.samples.append(state)
         if state["latency"] > self.timeout * 1000:
@@ -158,6 +163,63 @@ def interrupted_open(event):
         wait(board, secured)
         assert port.samples[-1]["position"] == 0
         return dict(**port.metrics(), closed=True)
+
+
+def blocked_usb():
+    result = {}
+    for event in ("blocked_tx", "blocked_rain"):
+        with pico() as port:
+            board = Board(port)
+            wait(board, lambda s: s["permit"])
+            board.exchange(True, "OPEN")
+            if event == "blocked_tx":
+                wait(board, lambda s: s["shutter"] == "open" and not s["busy"])
+                board.exchange(True, "AZ 35")
+                wait(board, lambda s: s["az"] > 4)
+                port.event = "pause_tx"
+                brief = board.exchange(True)
+                resumed = port.samples[-1]
+                assert brief["permit"] and not brief["protect"] and brief["mode"] == "rotate"
+                assert resumed["outage"]["txHoldMs"] > 30 and resumed["latency"] < 200
+                result["pause_tx"] = dict(
+                    hold_ms=round(resumed["outage"]["txHoldMs"], 2),
+                    reply_ms=round(resumed["latency"], 2),
+                )
+            else:
+                wait(board, lambda s: s["mode"] == "travel")
+            port.event = event
+            # Leave a second old-session permit in the OUT queue during the fault.
+            port.write(b"".join(frame(f"{board.session},{next(board.seq)},1,") for _ in range(2)))
+            partial = port.receive()
+            outage = partial["outage"]
+            stopped = outage["beforeRead"]
+            assert outage["txHoldMs"] > 9900 and 0 < outage["stopMs"] < 250
+            if event == "blocked_rain":
+                assert 0 <= outage["rainMs"] < 100
+            assert not any(stopped["outputs"]) and stopped["maxGap"] < 100
+            assert stopped["position"] == 0 and abs(stopped["angle"]) <= 1.2
+            assert partial["line"].encode().endswith(ABORT)
+            try:
+                decode(partial["line"].encode())
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("truncated response passed CRC")
+            # On reconnect the driver first drains the cancelled prefix. Any
+            # response to the old permit would precede the new handshake.
+            port.buffered = partial["line"].encode()
+            fresh = Board(port)
+            status = fresh.exchange(False)
+            assert secured(status) and not status["permit"]
+            result[event] = dict(
+                closed=True,
+                stop_ms=round(outage["stopMs"], 2),
+                rain_to_stop_ms=None if outage["rainMs"] is None else round(outage["rainMs"], 2),
+                hold_ms=round(outage["txHoldMs"], 2),
+                sample_gap_max_ms=round(stopped["maxGap"], 2),
+                discarded_bytes=len(partial["line"]),
+            )
+    return result
 
 
 def expect_fault(operation, error):
@@ -322,6 +384,7 @@ def run():
         fixture,
         maintenance,
         service,
+        blocked_usb,
         interlock,
         watchdog,
     ):

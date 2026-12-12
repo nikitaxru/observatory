@@ -151,7 +151,9 @@ def replay(read_mv, position=1, trip=False, offset=0, fixture=False):
         wire=wire,
         sitecfg=SimpleNamespace(config=dict(SEARCH, bench_verified=True)),
         select=SimpleNamespace(
-            poll=lambda: SimpleNamespace(register=lambda *_: None, poll=lambda _: False), POLLIN=1
+            poll=lambda: SimpleNamespace(register=lambda *_: None, poll=lambda _: False),
+            POLLIN=1,
+            POLLOUT=4,
         ),
         time=SimpleNamespace(ticks_ms=lambda: ms, ticks_diff=lambda a, b: a - b, sleep_ms=advance),
     )

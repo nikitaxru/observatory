@@ -10,7 +10,7 @@ from control import Core
 from current import PWM_HZ, AzimuthCurrent
 from encoder import connect
 from machine import ADC, PWM, WDT, Pin, disable_irq, enable_irq
-from wire import Receiver, frame
+from wire import ABORT, Receiver, Reply, frame
 
 arm = Pin(19, Pin.OUT, value=0)
 select_k = Pin(18, Pin.OUT, value=0)
@@ -84,13 +84,14 @@ def run():
     poll = select.poll()
     poll.register(sys.stdin, select.POLLIN)
     rx = Receiver()
+    tx = Reply(sys.stdout.buffer, select)
     partial = ""
     now = time.ticks_ms()
     wdt = None if service else WDT(timeout=1000)
     while True:
         weather, cmd = None, ""
         for _ in range(72):
-            if not poll.poll(0):
+            if tx.data is not None or not poll.poll(0):
                 break
             ch = sys.stdin.read(1)
             if ch == "\x03":
@@ -135,13 +136,19 @@ def run():
         if edge_pending:
             sample["weather_edge"] = True
         t = time.ticks_ms()
+        tx_lost = tx.started is not None and time.ticks_diff(t, tx.started) >= 200
+        if tx_lost:
+            # Terminate the incomplete line when the reader returns. Discard
+            # permits queued under the old session and require a new handshake.
+            tx.queue(ABORT, None)
+            rx = Receiver()
         # The production image must not arm in an installed test fixture.
         # Check the service strap during POST only. It is not an E-stop.
         if c.self_test == "pending" and not test():
             c.fail("fixture_present")
         if interlock_lost and not c.error:
             c.fail("interlock_edge")
-        c.step(time.ticks_diff(t, now), sample, cmd, weather)
+        c.step(time.ticks_diff(t, now), sample, cmd, False if tx_lost else weather)
         now = t
         if not c.duty:
             arm(0)
@@ -171,10 +178,12 @@ def run():
         if weather is not None:
             packet = c.snapshot()
             packet.update(seq=rx.last, session=rx.session, inputs=sample)
-            sys.stdout.write(frame(json.dumps(packet)).decode())
+            tx.queue(frame(json.dumps(packet)), t)
+        tx.pump()
         if wdt is not None:
             wdt.feed()
-        time.sleep_ms(10)
+        # Account for time spent transmitting instead of adding it to the delay.
+        time.sleep_ms(max(1, 10 - time.ticks_diff(time.ticks_ms(), t)))
 
 
 try:

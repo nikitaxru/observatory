@@ -11,6 +11,8 @@ def _entry(byte):
 # Compute the CCITT-FALSE table once, before any drive can be armed. A bit
 # loop per telemetry byte delays sampling of the motor and contact inputs.
 _TABLE = tuple(_entry(i) for i in range(256))
+# Even if only the newline is missing, never complete a stale valid CRC.
+ABORT = b"!\n"
 
 
 def crc(data):
@@ -30,6 +32,45 @@ def decode(raw):
     if len(number) != 4 or crc(data) != int(number, 16):
         raise ValueError("CRC")
     return data.decode()
+
+
+class Reply:
+    """One paced RP2 CDC response. The control loop must never wait for the host."""
+
+    def __init__(self, output, select):
+        self.output = output
+        self.poll = select.poll()
+        self.writable = select.POLLOUT
+        self.poll.register(output, self.writable)
+        self.data = None
+        self.started = None
+        self.offset = 0
+
+    def queue(self, data, now):
+        self.data = data
+        self.started = now
+        self.offset = 0
+
+    def pump(self):
+        if self.data is None:
+            return
+        # POLLOUT on RP2 guarantees only ONE free byte. A larger write can
+        # block in TinyUSB even if the previous poll reported writable.
+        end = min(len(self.data), self.offset + 128)
+        try:
+            for i in range(self.offset, end):
+                for event in self.poll.ipoll(0):
+                    if event[1] != self.writable or self.output.write(self.data, i, 1) != 1:
+                        return
+                    break
+                else:
+                    return
+                self.offset += 1
+        except OSError:
+            # A disconnected reader gets the same finite timeout as a full FIFO.
+            return
+        if self.offset == len(self.data):
+            self.data = self.started = None
 
 
 class Receiver:

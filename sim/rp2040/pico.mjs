@@ -167,7 +167,45 @@ watchdog.onWatchdogTrigger = () => {
   process.exit(0);
 };
 
-let sent, line = "";
+let sent, line = "", outage = null;
+
+function stallReader(event) {
+  // Withhold host IN transactions. Dropping bytes in onSerialData is too
+  // late: rp2040js has already completed the transfer and freed the FIFO.
+  const ctrl = chip.usbCtrl;
+  const update = ctrl.DPRAMUpdated.bind(ctrl);
+  const address = 0x80 + 8 * usb.inEndpoint;
+  const brief = event === "pause_tx";
+  let blocked = null, off = null, rain = null;
+  ctrl.DPRAMUpdated = (offset, value) => {
+    if (offset === address && (value & (1 << 10))) {
+      blocked ??= now();
+      return;
+    }
+    update(offset, value);
+  };
+  chip.gpio[19].addListener(() => {
+    if (blocked !== null && !high(19)) off ??= now();
+  });
+  if (event === "blocked_rain") {
+    after(90, () => {
+      rain = now();
+      input(5, false);
+      after(1, () => input(5, true));
+    });
+  }
+  after(brief ? 75 : 10000, () => {
+    assert(blocked !== null && (brief || off !== null), "missing blocked endpoint or brake");
+    // Capture the independent plant before allowing even one more IN packet.
+    outage = {
+      beforeRead: state(), txHoldMs: now() - blocked, stopMs: off === null ? null : off - blocked,
+      rainMs: rain === null ? null : off - rain,
+    };
+    ctrl.DPRAMUpdated = update;
+    update(address, chip.usbDPRAMView.getUint32(address, true));
+  });
+}
+
 function next() {
   // Virtual time is paused while the Python host chooses the next stimulus.
   const byte = Buffer.alloc(1);
@@ -240,6 +278,10 @@ function next() {
   }
   after(delay, () => {
     sent = now();
+    if (["pause_tx", "blocked_tx", "blocked_rain"].includes(event)) {
+      assert(high(19), "expected active drive before stalled host");
+      stallReader(event);
+    }
     for (const byte of Buffer.from(data)) usb.sendSerialByte(byte);
   });
 }
@@ -248,8 +290,9 @@ usb.onDeviceConnected = next;
 usb.onSerialData = (bytes) => {
   line += Buffer.from(bytes).toString();
   if (!line.endsWith("\n")) return;
-  report({ ...state(), latency: now() - sent, line });
+  report({ ...state(), latency: now() - sent, line, outage });
   line = "";
+  outage = null;
   next();
 };
 after(45000, () => { throw new Error("virtual time limit"); });
