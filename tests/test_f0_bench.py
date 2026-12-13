@@ -33,11 +33,12 @@ class LogicPins:
         self.board[self.name] = bit
 
 
-def simulate(mode, state="ZERO", fault=None):
+def simulate(mode, state="ZERO", fault=None, profile="F0"):
     d = {"AZ_OK": int(not state.startswith("AZ")), "SH_OK": int(not state.startswith("SH"))}
+    gpio_map = fixture.M1_GPIO if profile == "M1" else fixture.GPIO
     pins = {
         gpio: LogicPins(name, d)
-        for gpio, name in zip(fixture.GPIO, fixture.DRIVE + fixture.READ, strict=True)
+        for gpio, name in zip(gpio_map, fixture.DRIVE + fixture.READ, strict=True)
     }
 
     def pin(gpio, direction, pull=None, value=None):
@@ -79,7 +80,7 @@ def simulate(mode, state="ZERO", fault=None):
         redirect_stdout(log),
     ):
         try:
-            fixture.run()
+            fixture.run(profile)
         finally:
             if any(p.mode != pin.IN for p in pins.values()):
                 raise AssertionError("Driven pins after test")
@@ -87,6 +88,27 @@ def simulate(mode, state="ZERO", fault=None):
 
 
 class BenchTest(unittest.TestCase):
+    def test_m1_octal_psram(self):
+        self.assertFalse(set(fixture.M1_GPIO) & {35, 36, 37, 48})
+        self.assertEqual(fixture.M1_GPIO[10:13], (47, 42, 38))
+        self.assertIn("2198", simulate("L ONLY", profile="M1"))
+        for state in ("ZERO", "AZ+", "AZ-", "SH+", "SH-"):
+            self.assertIn("CHAIN OK", simulate("CHAIN", state, profile="M1"))
+        with self.assertRaisesRegex(ValueError, "Unknown fixture"):
+            fixture.run("bad")
+
+    def test_m1_dip_and_analog_ports(self):
+        boards = placement(modular=True)
+        self.assertEqual(set(boards), {"L", "AZ", "SH"})
+        self.assertEqual(boards["L"][1]["U11"][-1], "H4")
+        for name in ("AZ", "SH"):
+            ports = boards[name][2]
+            self.assertEqual(ports["B3"], "V5")
+            self.assertEqual(ports["B6"], name + "_SIM")
+            self.assertEqual(ports["B7"], name + "_RAW")
+            self.assertEqual(ports["B8"], name + "_TEST")
+            self.assertNotIn("Y8", ports)
+
     def test_logic_and_trips(self):
         self.assertIn("2198", simulate("L ONLY"))
         for state in ("ZERO", "AZ+", "AZ-", "SH+", "SH-"):

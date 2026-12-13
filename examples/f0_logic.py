@@ -4,6 +4,8 @@
 DRIVE = ("SAFE", "KEY", "INDEX", "PROOF", "MIRROR", "AZ_OK", "SH_OK", "SELECT", "DIR", "PWM", "ARM")
 READ = ("AZ_PWM", "SH_PWM", "DIR_Q", "COIL_EN", "DRIVES_OK")
 GPIO = (4, 5, 6, 7, 8, 9, 14, 15, 16, 21, 35, 36, 37, 39, 40, 41)
+# WeAct N8R8, RGB on IO48. IO35..37 are reserved by Octal PSRAM.
+M1_GPIO = GPIO[:10] + (47, 42, 38) + GPIO[13:]
 
 
 def exercise(sample):
@@ -157,7 +159,10 @@ def coupled(sample, healthy):
         sample(s)
 
 
-def run():
+def run(profile="F0"):
+    if profile not in ("F0", "M1"):
+        raise ValueError("Unknown fixture")
+    pins = M1_GPIO if profile == "M1" else GPIO
     from time import sleep_ms
 
     from machine import Pin
@@ -168,7 +173,7 @@ def run():
     outputs = {}
     sense = {}
     try:
-        for name, pin in zip(DRIVE + READ, GPIO):
+        for name, pin in zip(DRIVE + READ, pins):
             if name in READ or (mode == "CHAIN" and name in ("AZ_OK", "SH_OK")):
                 sense[name] = Pin(pin, Pin.IN, Pin.PULL_DOWN if name in READ else None)
             else:

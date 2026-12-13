@@ -8,13 +8,13 @@
 
 **[DDW-F0 для штатного синего корпуса](docs/retrofit.md)** заменяет центральную плату. Питание от DIRECT существующего блока Technical Innovations. На основании размещены три съёмных модуля. Два управляют приводами, третий объединяет ESP32-S3, Ethernet, USB-C и [гнездо 4P4C для AudioStar](docs/retrofit.md#audiostar-и-j6). Windows-сервер остаётся отдельно.
 
-[Сборка и проверка макета F0](docs/bench.md) · [Проект KiCad](hardware/retrofit/retrofit.kicad_pro) · [Сеть и GPIO](docs/lan.md) · [Проверка блокировок](hardware/retrofit/check.py) · [Обмер и крепления](docs/ddw-fit.md) · [Модель для примерки](hardware/retrofit/assembly.py)
+[Что купить для стенда](docs/purchase.md) · [Схема стенда M1](docs/modules.md) · [Сборка и проверка макета F0](docs/bench.md) · [Проект KiCad](hardware/retrofit/retrofit.kicad_pro) · [Сеть и GPIO](docs/lan.md) · [Проверка блокировок](hardware/retrofit/check.py) · [Обмер и крепления](docs/ddw-fit.md) · [Модель для примерки](hardware/retrofit/assembly.py)
 
 В F0 готовы функциональная схема, схемы логики и измерения тока и 3D-макет. Разводки, допуска к установке и прошивки ESP32 пока нет. Старый шкаф и заводские архивы Station E относятся к другой версии.
 
 ### Прежний шкаф 01 со встроенным компьютером
 
-[Ethernet и USB](docs/controller.md) · [Комплектование в Москве](docs/purchase.md) · [Профиль двух COM-портов](examples/cabinet.example.json) · [Компоновка](hardware/cabinet/layout.py) · [Жгуты](hardware/cabinet/wiring.py)
+[Ethernet и USB](docs/controller.md) · [Архив варианта 01](docs/cabinet-01-archive.md) · [Профиль двух COM-портов](examples/cabinet.example.json) · [Компоновка](hardware/cabinet/layout.py) · [Жгуты](hardware/cabinet/wiring.py)
 
 Пульт остаётся на HBX монтировки. На малый порт AudioStar подключается #505. Пульт и Pico видит один выбранный компьютер через общий хаб. В режиме Ethernet им служит встроенный мини-ПК, в режиме USB — внешний. Перестановка кабеля допустима только после штатной остановки. Для инвентаризации на Windows выполните `python -m host.cabinet` в окружении проекта. Профиль добавляется в локальный `site.json` под ключом `cabinet`.
 

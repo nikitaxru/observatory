@@ -128,7 +128,7 @@ demo:
 conform:
 	$(PY) -m sim.conform
 
-.PHONY: retrofit retrofit-bench retrofit-fit
+.PHONY: retrofit retrofit-bench retrofit-fit retrofit-modules
 KICAD_CLI ?= kicad-cli
 F0 := build/retrofit
 FIT := $(F0)/4p4c/DDW-F0
@@ -139,7 +139,14 @@ retrofit:
 	$(PY) -m hardware.retrofit.check $(F0)/retrofit.xml
 	"$(KICAD_CLI)" sch export pdf --exclude-pdf-property-popups -o $(F0)/retrofit.pdf hardware/retrofit/retrofit.kicad_sch
 
-retrofit-bench: retrofit
+M1_SCH := hardware/retrofit/modules/modules.kicad_sch
+retrofit-modules:
+	@mkdir -p $(F0)/modules
+	"$(KICAD_CLI)" sch erc --exit-code-violations -o $(F0)/modules/erc.txt $(M1_SCH)
+	"$(KICAD_CLI)" sch export netlist --format kicadxml -o $(F0)/modules/modules.xml $(M1_SCH)
+	"$(KICAD_CLI)" sch export pdf --exclude-pdf-property-popups -o $(F0)/modules/modules.pdf $(M1_SCH)
+
+retrofit-bench: retrofit retrofit-modules
 	$(PY) -m hardware.retrofit.bench $(F0)/retrofit.xml
 	.venv/bin/mpy-cross -march=xtensawin -o $(F0)/bench/f0_logic.mpy examples/f0_logic.py
 

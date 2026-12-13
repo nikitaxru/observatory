@@ -8,8 +8,10 @@ from pathlib import Path
 from string import ascii_uppercase
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from examples.f0_logic import DRIVE, GPIO, READ, check_adc, coupled, exercise
-from hardware.logic import node_map, schematic
+import markdown
+
+from examples.f0_logic import DRIVE, GPIO, M1_GPIO, READ, check_adc, coupled, exercise
+from hardware.logic import node_map, schematic, unpopulated
 from hardware.retrofit.check import check, gate_model
 
 TITLES = {"L": "Блокировки", "AZ": "Ток вращения", "SH": "Ток заслонки", "RS": "AudioStar"}
@@ -35,7 +37,7 @@ REVIEW = {
 }
 
 
-def verify_fixture(root):
+def verify_fixture(root, modular=False):
     """Run the exact test program against gates wired by KiCad, including both flip-flops."""
     settle = gate_model(root)
     q = (0, 0)
@@ -56,9 +58,9 @@ def verify_fixture(root):
 
     count = exercise(sample)
     for mode in ("ZERO", "AZ+", "AZ-", "SH+", "SH-"):
-        mv = 3300 * 4.7 / (2200 + 4.7)
-        diff = [mv if mode == a + "+" else -mv if mode == a + "-" else 0 for a in ("AZ", "SH")]
-        values = [1650 + 20 * x for x in diff]
+        # M1 biases a 10k / 10k divider via 51k. F0 injects mV into a gain-20 INA.
+        delta = 1650 * 5 / (51 + 5) if modular else 20 * 3300 * 4.7 / (2200 + 4.7)
+        values = [1650 + delta * ((mode == a + "+") - (mode == a + "-")) for a in ("AZ", "SH")]
         lo = 3300 * 10 / (10 + 1 + 10)
         az, sh = [int(lo < value < 3300 - lo) for value in values]
         check_adc(mode, values)
@@ -66,31 +68,67 @@ def verify_fixture(root):
     return count
 
 
-def dip(column, row, count):
-    """Pin 1 top left. 0.6 inch row spacing on a 0.1 inch grid."""
-    right = ascii_uppercase[ascii_uppercase.index(column) + 6]
+def dip(column, row, count, pitch=6):
+    """Pin 1 top left. Row spacing in holes on a 0.1 inch grid."""
+    right = ascii_uppercase[ascii_uppercase.index(column) + pitch]
     return [f"{column}{r}" for r in range(row, row + count // 2)] + [
         f"{right}{r}" for r in reversed(range(row, row + count // 2))
     ]
 
 
-def placement():
+def placement(modular=False):
     result = {}
+    pitch, step, caps = (3, 10, ("HI", "ST")) if modular else (6, 11, ("KL", "VW"))
     for i in range(7):
         x = "EP"[i % 2]
-        y = 4 + (i // 2) * 11
-        result[f"U{11 + i}"] = dip(x, y, 14)
-        result[f"C{11 + i}"] = [c + str(y - 2) for c in ("KL", "VW")[i % 2]]
+        y = 4 + (i // 2) * step
+        result[f"U{11 + i}"] = dip(x, y, 14, pitch)
+        result[f"C{11 + i}"] = [c + str(y - 2) for c in caps[i % 2]]
     for i in range(12):
-        result[f"R{10 + i}"] = [c + str(37 + i % 6) for c in ("PS", "UX")[i // 6]]
+        result[f"R{10 + i}"] = [c + str(4 + 3 * step + i % 6) for c in ("PS", "UX")[i // 6]]
     boards = {
         "L": (
-            44,
+            40 if modular else 44,
             result,
             {"B1": "V33", "B2": "GND", **{f"B{4 + i}": n for i, n in enumerate(DRIVE + READ)}},
         )
     }
     for i, code in enumerate(("AZ", "SH")):
+        if modular:
+            parts = {
+                f"U{22 + 2 * i}": dip("P", 6, 8, 3),
+                f"C{22 + 3 * i}": ["S4", "T4"],
+                f"C{21 + 3 * i}": ["U17", "V17"],
+            }
+            for j, pair in enumerate(
+                (
+                    "I5 L5",
+                    "I8 L8",
+                    "I11 L11",
+                    "U6 X6",
+                    "U9 X9",
+                    "P17 S17",
+                    "D5 G5",
+                    "D8 G8",
+                    "D11 G11",
+                )
+            ):
+                parts[f"R{40 + 10 * i + j}"] = pair.split()
+            boards[code] = (
+                20,
+                parts,
+                {
+                    "B1": "V33",
+                    "B2": "GND",
+                    "B3": "V5",
+                    "B8": code + "_TEST",
+                    "B6": code + "_SIM",
+                    "B7": code + "_RAW",
+                    "Y6": code + "_OK",
+                    "Y7": code + "_I",
+                },
+            )
+            continue
         # The two differential terminals are for millivolt injection or Kelvin sense only.
         first = "ROT_A" if not i else "K1_A"
         pins = {
@@ -110,6 +148,8 @@ def placement():
         ):
             parts[f"R{40 + 10 * i + j}"] = pair.split()
         boards[code] = (20, parts, pins)
+    if modular:
+        return boards
     boards["RS"] = (
         20,
         {
@@ -133,12 +173,121 @@ def placement():
     return boards
 
 
-def boards_for(root):
-    nodes = node_map(root)
+DIP = {"SN74HCS08D": "SN74HC08N", "SN74HCS00D": "SN74HC00N", "SN74HCS74D": "74HC74N"}
+
+
+def check_modules(root, layout):
+    """Verify M1 against the tester, including the 5 V island and both collectors."""
+    pins = node_map(root)
     values = {c.get("ref"): c.findtext("value") for c in root.findall("./components/comp")}
+    if unpopulated(root):
+        raise ValueError("DNP on M1")
+
+    def expect(ref, *names):
+        actual = [pins[ref, i] for i in range(1, len(names) + 1)]
+        if actual != list(names):
+            raise ValueError(f"M1 {ref} {actual}")
+
+    if set(M1_GPIO) & {35, 36, 37, 48}:
+        raise ValueError("WeAct PSRAM or LED")
+    for j, (name, gpio) in enumerate(zip(DRIVE + READ, M1_GPIO, strict=True)):
+        r = f"R{101 + j}"
+        net = pins["A3", gpio]
+        expect(r, net, name)
+        if (
+            values[r] != "1k"
+            or pins["X1", 4 + j] != name
+            or sum(v == net for v in pins.values()) != 2
+        ):
+            raise ValueError(r)
+    if any(pins["X1", int(h[1:])] != n for h, n in layout["L"][2].items()):
+        raise ValueError("Logic header")
+    for gpio, name in {
+        1: "AZ_I",
+        2: "SH_I",
+        10: "CS",
+        11: "MOSI",
+        12: "SCK",
+        13: "MISO",
+        17: "TX",
+        18: "RX",
+        99: "GND",
+    }.items():
+        if pins["A3", gpio] != name:
+            raise ValueError(f"IO{gpio}")
+    for ref, expected in {
+        "A3": "WeAct N8R8",
+        "A5": "W5500 + RESET",
+        "A6": "MAX3232",
+        "J6": "4P4C",
+    }.items():
+        if values[ref] != expected:
+            raise ValueError(ref)
+    expect("A5", "CS", "MOSI", "SCK", "MISO", "V33", "GND")
+    expect("A6", "TX", "RX", "V33", "GND", "AS_TX", "AS_RX")
+    expect("J9", "V33", "GND", "V5")
+    if not pins["J6", 2].startswith("unconnected-"):
+        raise ValueError("J6.2")
+    expect("J6", "GND", pins["J6", 2], "AS_TX", "AS_RX")
+    for i, axis in enumerate(("AZ", "SH")):
+        expect(f"X{2 + i}", *layout[axis][2].values())
+        u = f"U{22 + 2 * i}"
+        ok, raw, hi, lo, adc, sim, test = (
+            axis + "_" + n for n in ("OK", "RAW", "HI", "LO", "I", "SIM", "TEST")
+        )
+        expect(u, ok, raw, hi, "GND", raw, lo, ok, "V5")
+        if values[u] != "LM393N":
+            raise ValueError(u)
+        for j, (val, a, b) in enumerate(
+            (
+                ("10k", "V33", hi),
+                ("1k", hi, lo),
+                ("10k", lo, "GND"),
+                ("2k2", "V33", ok),
+                ("47k", ok, "GND"),
+                ("1k", raw, adc),
+                ("10k", "V33", sim),
+                ("10k", sim, "GND"),
+                ("51k", sim, test),
+            )
+        ):
+            r = f"R{40 + 10 * i + j}"
+            expect(r, a, b)
+            if values[r] != val:
+                raise ValueError(r)
+        for j, name in enumerate((adc, "V5")):
+            c = f"C{21 + 3 * i + j}"
+            expect(c, name, "GND")
+            if values[c] != "100n":
+                raise ValueError(c)
+    if {key for key, v in pins.items() if v == "V5"} != {
+        ("J9", 3),
+        ("X2", 3),
+        ("X3", 3),
+        ("U22", 8),
+        ("U24", 8),
+        ("C22", 1),
+        ("C25", 1),
+    }:
+        raise ValueError("5 V escaped comparator supply")
+
+
+def boards_for(root, modules=None):
     doc = {}
     used = set()
-    for code, (height, parts, ports) in placement().items():
+    layout = placement(modules is not None)
+    if modules is not None:
+        check_modules(modules, layout)
+    for code, (height, parts, ports) in layout.items():
+        source = root if modules is None or code == "L" else modules
+        nodes = node_map(source)
+        values = {c.get("ref"): c.findtext("value") for c in source.findall("./components/comp")}
+        if modules is not None and code == "L":
+            for ref in parts:
+                if ref.startswith("U"):
+                    values[ref] = DIP[values[ref]]
+        if modules is None:
+            values.update(R41="1k 0.1% (стенд)", R51="1k 0.1% (стенд)")
         pins = {}
         for ref, holes in parts.items():
             if ref in used or {i for r, i in nodes if r == ref} != set(range(1, len(holes) + 1)):
@@ -174,10 +323,20 @@ def boards_for(root):
             pins=pins,
             nets=groups,
             ports=ports,
-            values={r: "1k 0.1% (стенд)" if r in {"R41", "R51"} else values[r] for r in parts},
+            values={r: values[r] for r in parts},
         )
-    if used | set(REVIEW) | {r for r, v in values.items() if "TBD" in v} != set(values):
+    source = root if modules is None else modules
+    values = {c.get("ref"): c.findtext("value") for c in source.findall("./components/comp")}
+    if modules is None and used | set(REVIEW) | {r for r, v in values.items() if "TBD" in v} != set(
+        values
+    ):
         raise ValueError("Unclassified parts in F0")
+    if modules is not None and set(values) != (
+        (used - set(layout["L"][1]))
+        | {"A3", "A5", "A6", "J6", "J9", "X1", "X2", "X3"}
+        | {f"R{i}" for i in range(101, 117)}
+    ):
+        raise ValueError("Unclassified parts in M1")
     return doc
 
 
@@ -188,21 +347,40 @@ def save_csv(dest, header, rows):
         writer.writerows(rows)
 
 
-def generate(path):
-    check(path)
-    root = schematic(path.read_bytes(), "F0")
-    steps = verify_fixture(root)
-    boards = boards_for(root)
-    nodes = node_map(root)
-    values = {c.get("ref"): c.findtext("value") for c in root.findall("./components/comp")}
+def guide(dest, name, title):
+    """Render the same sources used in Git, with links local to the unpacked kit."""
+    source = Path("docs", name + ".md")
+    html = markdown.markdown(source.read_text(), extensions=["tables", "fenced_code"])
+    for page in ("modules", "purchase"):
+        html = html.replace(f'href="{page}.md"', f'href="{page}.html"')
+    template = Path(__file__).with_name("guide.html").read_text()
+    target = dest / (name + ".html")
+    target.write_text(template.replace("__TITLE__", title).replace("__CONTENT__", html))
+    return target
+
+
+def generate(path, root, modules=None):
+    modular = modules is not None
+    rev = "M1" if modular else "F0"
+    gpio = M1_GPIO if modular else GPIO
+    boards = boards_for(root, modules)
+    steps = verify_fixture(root, modular)
+    circuit = modules if modular else root
+    nodes = node_map(circuit)
+    values = {c.get("ref"): c.findtext("value") for c in circuit.findall("./components/comp")}
+    if modular:
+        # Include the reused L block, with the actual stand part numbers.
+        logic = boards["L"]["values"]
+        nodes.update({key: n for key, n in node_map(root).items() if key[0] in logic})
+        values.update(logic)
     owned = {r: b for b, d in boards.items() for r in d["parts"]}
-    dest = path.parent / "bench"
+    dest = path.parent / ("modules" if modular else "bench")
     dest.mkdir(exist_ok=True)
     harness = [
         [i, name, pin, "→" if name in DRIVE else "←"]
-        for i, (name, pin) in enumerate(zip(DRIVE + READ, GPIO, strict=True), 4)
+        for i, (name, pin) in enumerate(zip(DRIVE + READ, gpio, strict=True), 4)
     ]
-    if len(set(GPIO)) != len(GPIO) or set(GPIO) & {1, 2, 10, 11, 12, 13, 17, 18, 19, 20}:
+    if len(set(gpio)) != len(gpio) or set(gpio) & {1, 2, 10, 11, 12, 13, 17, 18, 19, 20}:
         raise ValueError("Duplicate fixture GPIO")
     save_csv(
         dest / "fixture.csv",
@@ -228,13 +406,15 @@ def generate(path):
     )
     save_csv(
         dest / "schematic.csv",
-        ["Код", "Значение F0", "Макет", "Примечание", "Условные выводы KiCad"],
+        ["Код", "Значение " + rev, "Макет", "Примечание", "Условные выводы KiCad"],
         (
             (
                 r,
                 v,
                 owned.get(r, "вне макеток"),
-                REVIEW.get(r, "требует расчёта" if "TBD" in v else ""),
+                "Условные номера, см. modules.md"
+                if modular
+                else REVIEW.get(r, "требует расчёта" if "TBD" in v else ""),
                 " ".join(f"{i}={n}" for (ref, i), n in sorted(nodes.items()) if ref == r),
             )
             for r, v in values.items()
@@ -251,6 +431,11 @@ def generate(path):
     )
     with Path(__file__).with_name("acceptance.csv").open(encoding="utf-8") as source:
         header, *stages = csv.reader(source, delimiter=";")
+    if modular:
+        stages = [row for row in stages if row[0] == "Макетки"]
+        stages[0][2] = (
+            "V33 и GND проверены. V5 приходит только на LM393N и их развязку. Нет обратной подпитки."
+        )
     if any(len(row) != 3 for row in [header, *stages]):
         raise ValueError("Expected three columns in acceptance protocol")
     save_csv(
@@ -260,12 +445,13 @@ def generate(path):
     )
     template = Path(__file__).with_name("bench.html").read_text()
     payload = json.dumps(
-        dict(boards=boards, harness=harness, count=steps, stages=stages), ensure_ascii=False
+        dict(boards=boards, harness=harness, count=steps, stages=stages, rev=rev),
+        ensure_ascii=False,
     )
     (dest / "index.html").write_text(
-        template.replace("__FIXTURE__", payload.replace("<", r"\u003c"))
+        template.replace("__REV__", rev).replace("__FIXTURE__", payload.replace("<", r"\u003c"))
     )
-    with ZipFile(path.parent / "DDW-F0-bench.zip", "w", ZIP_DEFLATED) as archive:
+    with ZipFile(path.parent / f"DDW-{rev}-bench.zip", "w", ZIP_DEFLATED) as archive:
         for file in (
             "index.html",
             "pads.csv",
@@ -276,13 +462,31 @@ def generate(path):
             "schematic.csv",
         ):
             archive.write(dest / file, file)
-        for file in (Path("docs/bench.md"), Path("examples/f0_logic.py"), path.with_suffix(".pdf")):
+        (dest / "f0_logic.py").write_bytes(Path("examples/f0_logic.py").read_bytes())
+        for file in (dest / "f0_logic.py", path.with_suffix(".pdf")):
             archive.write(file, file.name)
+        if not modular:
+            archive.write("docs/bench.md", "bench.md")
+        else:
+            for file in (
+                guide(dest, "modules", "Инструкция"),
+                guide(dest, "purchase", "Покупки"),
+                dest / "modules.pdf",
+                Path("docs/modules.md"),
+                Path("docs/purchase.md"),
+            ):
+                archive.write(file, file.name)
+            for name in ("modules.kicad_pro", "modules.kicad_sch", "M1.kicad_sym", "sym-lib-table"):
+                archive.write(Path(__file__).with_name("modules") / name, "kicad/" + name)
     print(
-        f"F0 bench: {len(owned)}/{len(values)} parts on perfboards, {len(nodes)} pins in XML, "
+        f"{rev} bench: {len(owned)} parts on perfboards, {len(nodes)} pins in XML, "
         f"{steps} simulated readings. No physical hardware tested."
     )
 
 
 if __name__ == "__main__":
-    generate(Path(sys.argv[1]))
+    path = Path(sys.argv[1])
+    check(path)
+    root = schematic(path.read_bytes(), "F0")
+    generate(path, root)
+    generate(path, root, schematic((path.parent / "modules/modules.xml").read_bytes(), "M1"))

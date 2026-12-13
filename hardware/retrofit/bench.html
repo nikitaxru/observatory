@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
-<title>Макетный стенд DDW-F0</title>
+<title>Макетный стенд DDW-__REV__</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#1b303a;background:#f0f2ee;font:16px/1.44 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 header{background:#142f38;color:white}header div,main{width:min(1160px,95%);margin:auto}header div,nav,.line{display:flex;align-items:center;flex-wrap:wrap;gap:10px}header div{padding:18px 0;justify-content:space-between}header b{letter-spacing:.06em}header span{font-size:14px;color:#d7ece9}
 h1,h2,p{margin:0}h1{font-size:clamp(23px,3.6vw,38px);line-height:1.14;letter-spacing:-.035em;margin:24px 0 12px}h2{font-size:21px;line-height:1.18;letter-spacing:-.02em}p{margin:7px 0 12px;color:#42555b}
-.warn{background:#fce9c7;border-left:4px solid #b56419;color:#623d1d;padding:10px 16px;font-size:15px}
+#files a{color:#096961;text-underline-offset:3px} .warn{background:#fce9c7;border-left:4px solid #b56419;color:#623d1d;padding:10px 16px;font-size:15px}
 [hidden]{display:none!important}#all{margin-bottom:14px}#all td:first-child{font:600 14px system-ui;color:#105d56}#all td{vertical-align:top;padding:11px 7px}#all p{max-width:83ch}.diagram{padding:15px;background:#e4f3ed;color:#144941;border-radius:5px;margin:12px 0;font-size:15px}.diagram div+div{margin-top:8px}nav{margin:20px 0 14px;gap:6px}button,select{font:inherit;font-weight:560;color:inherit;border:1px solid #bbc8c8;border-radius:6px;background:white;padding:9px 14px;cursor:pointer}button:hover,select:hover{border-color:#09716b}
 button[aria-pressed=true]{background:#135f5a;color:white;border-color:#135f5a}button:focus-visible,select:focus-visible{outline:3px solid #bb5d18}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:start;gap:18px}figure,article{border-radius:10px;background:white;padding:20px;margin:0}figure{position:sticky;top:6px;background:#123d39;color:white}figure div{justify-content:space-between;font-size:14px}figure button{background:#20574e;border-color:#69928a;padding:6px 10px}
@@ -19,16 +19,17 @@ small{color:#546369}article+article{margin-top:14px}.scroll{overflow:auto}footer
 @media(max-width:780px){header div{padding:12px 0}nav button{font-size:14px;flex:1 0 43%;padding:9px 4px}.grid{grid-template-columns:100%;gap:12px}figure{position:static;padding:10px}article{padding:15px}svg{min-height:230px;max-height:none}td,th{padding:7px 3px}header span{font-size:12px}}
 @media print{body{background:white;font-size:11pt}nav,header,figure button,footer{display:none}figure{position:static;print-color-adjust:exact}article{padding:8px}table{font-size:9pt}svg{min-height:0}article,figure{break-inside:avoid}}
 </style>
-<header><div><b>DDW · F0</b><span>Стенд 3,3 В  /  без силового питания</span></div></header>
+<header><div><b>DDW · __REV__</b><span id="supply">Стенд 3,3 В  /  без силового питания</span></div></header>
 <main>
 <h1>Монтажная карта стенда</h1>
 <p class="warn"><b>Только логика и имитация сигналов.</b> Отключите DIRECT, мосты, катушки, пульт и двигатели. Перед изменением соединений снимите всё питание, включая USB.</p>
+<div id="files" hidden><a href="purchase.html">Список покупок</a> · <a href="modules.pdf">Схема M1</a> · <a href="modules.html">Инструкция</a> · <a href="parts.csv">Детали макеток</a> · <a href="f0_logic.py" download>Тестер</a></div>
 <nav aria-label="Модули"></nav>
 <article id="all" hidden>
 <h2>Как проверять всю сборку</h2>
 <div class="diagram"><div><b>На столе</b> · ESP32-S3 ↔ BB830 ↔ L &nbsp; · &nbsp; AZ и SH → L и АЦП &nbsp; · &nbsp; ESP32-S3 ↔ W5500 и RS ↔ петля J6</div>
 <div><b>После доработки схемы</b> · DIRECT → K0 → две ветви с предохранителями → мосты → шунты → эквиваленты нагрузок. В ветви заслонки дополнительно K1. Питание логики через F1 и PS1.</div></div>
-<p>Сначала выполните восемь проверок макеток по bench.md. Остальные строки показывают, что ещё предстоит проверить на рабочем контроллере и объекте. Запишите фактические результаты в копию protocol.csv.</p>
+<p id="overview">Сначала выполните восемь проверок макеток по bench.md. Остальные строки показывают, что ещё предстоит проверить на рабочем контроллере и объекте. Запишите фактические результаты в копию protocol.csv.</p>
 <div class="scroll" id="stages"></div>
 </article>
 <div class="grid">
@@ -44,17 +45,17 @@ small{color:#546369}article+article{margin-top:14px}.scroll{overflow:auto}footer
 </article>
 <article>
 <h2>Подключение тестера</h2>
-<p>ESP32-S3 с Quad PSRAM. После сборки и прозвонки запустите <code>f0_logic.run()</code> вручную. Файл и протокол <code>bench.md</code> входят в комплект.</p>
+<p id="program">ESP32-S3 с Quad PSRAM. После сборки и прозвонки запустите <code>f0_logic.run()</code> вручную. Файл и протокол <code>bench.md</code> входят в комплект.</p>
 <details><summary>BB830 и ESP32-S3</summary>
 <p>Один резистор 1 кОм между E и F в каждой строке. Слева в A вставьте провод от GPIO, справа в J провод к плате L. Номера строк совпадают. B1 и B2 платы L идут к питанию 3,3 В и GND отдельно.</p>
 <div id="harness" class="scroll"></div>
 </details>
-<details><summary>Полная связка четырёх макеток</summary>
+<details><summary>Подключение CHAIN</summary>
 <p>В CHAIN подключите AZ.Y6 к L.B9 и SH.Y6 к L.B10. Два выхода через резисторы попадают на GPIO9 и GPIO14, настроенные как входы. В режиме L ONLY снимите обе аналоговые платы целиком.</p>
-<p>Установите лабораторные R41 и R51 по 1 кОм. Подавайте только ноль или ±7,04 мВ по инструкции. W5500 проверяется через SPI. Вместо пульта замкните линию TX на RX только на конце RS-232.</p></details>
+<p id="stimulus">Установите лабораторные R41 и R51 по 1 кОм. Подавайте только ноль или ±7,04 мВ по инструкции. W5500 проверяется через SPI. Вместо пульта замкните линию TX на RX только на конце RS-232.</p></details>
 <details><summary>Границы проверки</summary><p id="coverage"></p><p>Испытания A1, A2, A4, питания, K0, K1, мостов и проводки требуют отдельной программы приёмки. Фактические результаты вносятся вручную.</p></details>
 </article></div></div>
-<footer>Данные из KiCad F0 · Цепи с одинаковым именем на разных макетках соединяйте только по инструкции для выбранного режима. Вид со стороны пайки сохраняет исходные адреса отверстий.</footer>
+<footer>Данные из KiCad __REV__ · Цепи с одинаковым именем на разных макетках соединяйте только по инструкции для выбранного режима. Вид со стороны пайки сохраняет исходные адреса отверстий.</footer>
 </main>
 <script>
 const data=__FIXTURE__;
@@ -66,6 +67,16 @@ const hints={
  SH:'Заслонка. Стендовая уставка R51 равна 1 кОм. Измерительный вход B6–B7 подключён к делителю, силовой шунт R31 отсутствует.',
  RS:'Подключите B6 к GPIO17 и B7 к GPIO18. Y6 идёт к J6.1, Y8 к J6.3, Y9 к J6.4. Внешний J6.2 оставить свободным. RS-232 не подключают к GPIO напрямую.'
 };
+if(data.rev==='M1'){
+ document.title='DDW · M1 · Монтажная карта';
+ el('supply').textContent='3,3 В   /   5 В только для LM393N';
+ el('program').innerHTML='WeAct N8R8 с RGB на GPIO48. Запуск <code>f0_logic.run("M1")</code>. Сначала проверьте распиновку по modules.md. GPIO35–37 не используются.';
+ el('overview').textContent='Три паяемые макетки и два готовых модуля. Проверьте восемь строк по modules.md. Запишите результаты в protocol.csv. Для испытаний на куполе нужен отдельный комплект F0.';
+ el('stimulus').textContent='На каждой плате соедините B6–B7. B8 свободен для ZERO, на V33 для плюса или на GND для минуса. Менять соединения без питания. Плата MAX3232 работает с петлёй J6.3–J6.4 без пульта.';
+ el('files').hidden=false;
+ hints.L='DIP-14, ширина 7,62 мм. L ONLY требует отключить AZ и SH. В режиме CHAIN подключаются два LM393N. Только для стенда.';
+ for(const id of ['AZ','SH'])hints[id]='B1 = 3,3 В, B2 = GND, B3 = 5 В только для LM393N. Для имитации установить B6–B7. Подавать сигнал внешнего модуля на B7 можно только со снятой перемычкой.';
+}
 function table(head,rows){
  return '<table><thead><tr>'+head.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 }
@@ -92,7 +103,7 @@ function draw(){
   let [x,y]=point(holes[0]),[a,b]=point(holes.at(-1));
   if(holes.length>2){
    let height=16*(holes.length/2-1)+14;
-   svg+='<rect class="part" x="'+(Math.min(a,x)-7)+'" y="'+(y-7)+'" width="110" height="'+height+'" rx="4"/><circle cx="'+(x+(back?-14:14))+'" cy="'+(y+2)+'" r="3.6" fill="#fff"/><text x="'+((x+a)/2)+'" y="'+(y+height/2-3)+'">'+r+'</text>';
+   svg+='<rect class="part" x="'+(Math.min(a,x)-7)+'" y="'+(y-7)+'" width="'+(Math.abs(a-x)+14)+'" height="'+height+'" rx="4"/><circle cx="'+(x+(back?-14:14))+'" cy="'+(y+2)+'" r="3.6" fill="#fff"/><text x="'+((x+a)/2)+'" y="'+(y+height/2-3)+'">'+r+'</text>';
   }else{
    svg+='<line class="passive '+(r.startsWith('C')?'cap':'')+'" x1="'+x+'" y1="'+y+'" x2="'+a+'" y2="'+b+'"/><text class="label" x="'+((x+a)/2+(a===x?(back?18:-18):0))+'" y="'+((b+y)/2+(b===y?-5:2))+'">'+r+'</text>';
   }

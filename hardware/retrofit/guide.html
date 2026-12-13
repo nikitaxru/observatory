@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>DDW · M1 · __TITLE__</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f2;color:#183139;font:16px/1.5 system-ui,sans-serif}
+main,nav,.bar{width:min(94%,1050px);margin:auto}
+header{background:#132f38;color:white}
+nav,.bar{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:16px 0}
+nav b{letter-spacing:.08em;margin-right:auto}
+nav a{color:#dcf4f0}
+a{color:#06665e;text-underline-offset:3px;text-decoration-thickness:1px}
+main{padding:20px 0 64px}
+h1,h2{line-height:1.22;letter-spacing:-.028em}
+h1{font-size:clamp(24px,3.5vw,36px);margin:8px 0 20px}
+h2{margin:32px 0 14px;font-size:23px}
+p,li{max-width:92ch}
+table{background:white;border-collapse:collapse;width:100%;font-size:15px}
+td,th{padding:12px 14px;text-align:left;border-bottom:1px solid #d2dcdc;vertical-align:top}
+th{background:#deebe7}
+td:first-child{min-width:175px;font-weight:560}
+tr:has(input:not(:checked)){background:#e9edeb;color:#5e696d}
+tr:has(input:not(:checked)) a{color:#55666e}
+input{width:19px;height:19px;vertical-align:middle;margin:0 9px 3px 0;accent-color:#007970;cursor:pointer}
+.pick td:last-child,.pick td:nth-child(2){white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.pick td:first-child{width:26%}
+.pick td:last-child{font-weight:650}
+aside{position:sticky;top:0;background:#deeee9;border-bottom:1px solid #b5cdc5;z-index:1}
+[hidden]{display:none}
+.bar{gap:8px 16px;padding:10px 0}
+.bar span{font-size:14px;color:#31564f}
+output{min-width:94px;font-size:21px;font-weight:730;color:#09564f}
+button{font:inherit;background:white;border:1px solid #b2c8c1;color:inherit;border-radius:6px;padding:5px 10px;cursor:pointer}
+#reset{margin-left:auto}
+pre,code{background:#e0ebe6;overflow-wrap:anywhere}
+pre{padding:14px;white-space:pre-wrap}
+@media(max-width:690px){
+ nav{gap:10px;font-size:14px}
+ .bar{gap:4px 10px;font-size:14px}
+ .bar span{order:4;width:100%;font-size:12px}
+ .bar output{font-size:18px}
+ table,tbody,td,th,tr{display:block}
+ tr{border-bottom:1px solid #d2dcdc;padding:8px}
+ td{padding:4px 6px;border:none}
+ thead{display:none}
+ .pick td:first-child{width:auto}
+ .pick td:nth-child(2),.pick td:last-child{text-align:left}
+ td:before{display:block;font-size:12px;color:#53706c;content:attr(data-title)}
+ .pick td:first-child:before{display:none}
+ .pick td:last-child:before,.pick td:nth-child(2):before{display:inline;margin-right:6px}
+}
+@media print{header,button,.bar span,.pick tr:has(input:not(:checked)){display:none}aside{position:static}tr{break-inside:avoid}body,table{font-size:10pt}}
+</style>
+<header><nav><b>DDW · M1</b><a href="purchase.html">Покупки</a><a href="modules.html">Инструкция</a><a href="index.html">Монтаж</a><a href="modules.pdf">Схема</a></nav></header>
+<aside hidden><div class="bar"><b>Выбрано</b><output aria-live="polite"></output><span>Без резисторов, расходников и доставки. Снимите галочки с того, что уже есть.</span><button id="reset">Сначала</button><button id="print">Печать</button></div></aside>
+<main>__CONTENT__</main>
+<script>
+const picks=[];
+for(const table of document.querySelectorAll('table')){
+ const titles=Array.from(table.querySelectorAll('th'),t=>t.textContent);
+ const priced=titles.at(-1)==='₽';
+ if(priced)table.classList.add('pick');
+ for(const row of table.tBodies[0].rows){
+  Array.from(row.cells).forEach((td,i)=>td.dataset.title=titles[i]==='₽'?'Сумма, ₽':titles[i]);
+  if(!priced)continue;
+  const check=document.createElement('input');
+  check.type='checkbox';
+  check.defaultChecked=titles[0]==='Купить';
+  check.setAttribute('aria-label',row.cells[0].textContent);
+  row.cells[0].prepend(check);
+  picks.push([check,Number(row.cells[3].textContent)]);
+ }
+}
+function total(){
+ const sum=picks.reduce((n,[box,cost])=>box.checked?n+cost:n,0);
+ document.querySelector('output').textContent=sum.toLocaleString('ru-RU')+' ₽';
+}
+if(picks.length){
+ document.querySelector('aside').hidden=false;
+ document.addEventListener('change',total);
+ document.getElementById('reset').onclick=()=>{for(const [box] of picks)box.checked=box.defaultChecked;total()};
+ document.getElementById('print').onclick=()=>window.print();
+ total();
+}
+</script>
+</html>

@@ -56,7 +56,7 @@ def guide(page):
         return '<img src="data:image/png;base64,' + data + '">'
 
     main, ports, modes, setup, drives, panel = sections("controller")
-    intro, order, lead, options, cable = sections("purchase")
+    intro, order, lead, options, cable = sections("cabinet-01-archive")
     overview = """
     <div class="path">LAN → Мини-ПК <b>или</b> Внешний ПК → USB-B</div>
     <div class="paths"><div><b>H1 · USB 1</b><br>Station E → мосты → купол</div>
@@ -129,7 +129,7 @@ def package():
             "examples/cabinet.example.json",
             "examples/site.example.json",
             "docs/controller.md",
-            "docs/purchase.md",
+            "docs/cabinet-01-archive.md",
         ):
             z.write(name, name)
         for board in ("station", "guard"):

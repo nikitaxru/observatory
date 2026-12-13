@@ -19,6 +19,7 @@ pico = [
 
 [dependency-groups]
 dev = [
+    "markdown==3.10.2",
     "mpy-cross==1.29.0.post2",
     "ruff==0.17.7",
 ]

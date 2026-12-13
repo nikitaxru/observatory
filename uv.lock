@@ -56,6 +56,7 @@ vision = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "markdown" },
     { name = "mpy-cross" },
     { name = "ruff" },
 ]
@@ -74,6 +75,7 @@ provides-extras = ["vision", "pico"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "markdown", specifier = "==3.10.2" },
     { name = "mpy-cross", specifier = "==1.29.0.post2" },
     { name = "ruff", specifier = "==0.17.7" },
 ]
@@ -94,6 +96,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/f2/ac/3904a51b8df1d828fb104dd189453b1961d942137dee9737d0cc69ceea41/littlefs_python-0.19.2-cp313-cp313-win32.whl", hash = "sha256:4c6a3339a5095ae01fdc965a7397612956f79e8892dea9d1918bb3d3869e4ea7", size = 102754, upload-time = "2026-12-06T14:48:01.178Z" },
     { url = "https://files.pythonhosted.org/packages/00/65/b363b27d3fa29bf770600eb05a721bf678fb8b83030f5453931aa519b101/littlefs_python-0.19.2-cp313-cp313-win_amd64.whl", hash = "sha256:62afe15011a2386e63026e45c71167424a901dd89ecb3b9ecafb9876e93efd88", size = 123464, upload-time = "2026-12-06T14:48:02.308Z" },
     { url = "https://files.pythonhosted.org/packages/23/66/0d1ae6ab656f58af689e64b9c2ff4d5123aece1e170c6636d4481bfd73a8/littlefs_python-0.19.2-cp313-cp313-win_arm64.whl", hash = "sha256:b304bc786d04191afe899ee0eb8e249fdc39b73dbfd0caef24ab44ceb7212af9", size = 111239, upload-time = "2026-12-06T14:48:03.224Z" },
+]
+
+[[package]]
+name = "markdown"
+version = "3.10.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/2b/f4/69fa6ed85ae003c2378ffa8f6d2e3234662abd02c10d216c0ba96081a238/markdown-3.10.2.tar.gz", hash = "sha256:994d51325d25ad8aa7ce4ebaec003febcce822c3f8c911e3b17c52f7f589f950", size = 368805, upload-time = "2026-02-09T14:57:26.942Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/de/1f/77fa3081e4f66ca3576c896ae5d31c3002ac6607f9747d2e3aa49227e464/markdown-3.10.2-py3-none-any.whl", hash = "sha256:e91464b71ae3ee7afd3017d9f358ef0baf158fd9a298db92f1d4761133824c36", size = 108180, upload-time = "2026-02-09T14:57:25.787Z" },
 ]
 
 [[package]]
