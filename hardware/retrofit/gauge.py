@@ -53,7 +53,9 @@ def print_gauge(dest, parts):
         teal,
     )
     text(0, -20, "Посадка в штатный корпус", 6.6)
-    text(0, -12, "Печать на А4 в масштабе 100%. Лицевая сторона, кабели двигателей справа.", 3.2)
+    text(
+        0, -12, "Печать А4, 100%. Вид спереди. Ввод БП слева, клеммы питания J1 справа внизу.", 3.2
+    )
     text(0, -6, "Оранжевые окружности оценены по фото. Не сверлить по этому листу.", 3.2, rust)
     rect(0, 0, W, H)
     for card in CARDS:
@@ -61,7 +63,7 @@ def print_gauge(dest, parts):
         for x, y in card.posts:
             c.circle(x, -y, 1.6)
     for ref in ["PS1", "Q0", "Q1", "A1", "A2", "A4", "ENC", "DOCK", "FIELD", "F1", "F2", "F3"]:
-        outline(ref, ref, ink)
+        outline(ref, "PS1 · DC/DC" if ref == "PS1" else ref, ink)
     for ref, _, title in TERMINALS:
         outline(ref, ref + " " + title)
     for ref, title in [("RJ", "LAN"), ("USB", "USB"), ("J6", "4P4C")]:
@@ -71,14 +73,22 @@ def print_gauge(dest, parts):
         c.circle(x, -y, 5)
         line(x - 2, y, x + 2, y, rust)
         line(x, y - 2, x, y + 2, rust)
-    # 2-D print calibration checks both printer axes independently.
-    line(-8, 23, -8, 123)
-    for y in range(23, 124, 10):
-        line(-10, y, -6, y)
+    # The side is known, the entry height is not. Let the owner mark it on the scale.
+    line(-7, 0, -7, H)
+    for y in range(0, H + 1):
+        tick = 2 if y % 10 == 0 else 1.3 if y % 5 == 0 else 0.6
+        line(-7, y, -7 + tick, y)
+        if y % 10 == 0:
+            text(-11, y + 0.9, str(y), 2.6, ink, True)
+    # Keep a second 100 mm reference perpendicular to the horizontal one.
+    line(-15, 0, -15, 100, teal)
+    for y in (0, 100):
+        line(-16, y, -14, y, teal)
     c.saveState()
-    c.translate(-12, -73)
+    c.translate(-17, -50)
     c.rotate(90)
-    text(0, 0, "100 мм", 3, ink, True)
+    text(0, 0, "100 мм", 3, teal, True)
+    text(-73, 0, "Ввод БП слева", 3, teal, True)
     c.restoreState()
     line(0, 154, 100, 154)
     for x in range(0, 101, 10):
@@ -93,19 +103,22 @@ def print_gauge(dest, parts):
         f"Основание {W} × {H} мм. Проверьте обе шкалы, затем вырежьте по внешней линии.",
         3.1,
     )
-    text(0, 173, "Примерять при снятом питании. Перенесите на бумагу оси реальных стоек.", 3.1)
+    text(
+        0, 173, "До вырезания отметьте высоту ввода БП на шкале слева. Примеряйте без питания.", 3.1
+    )
     text(0, 184, "Проверить до изготовления", 4.5)
     for i, txt in enumerate(
         [
             "Шаг стоек по X  __________  мм       по Y  __________  мм       резьба  __________",
             f"От торца стойки до крышки  ______  мм. По модели нужно от {depth:.1f} мм с запасом {LID} мм.",
             f"Под платой выступы до {below:.1f} мм. При стойках {GAP} мм остаётся {GAP - below:.1f} мм.",
-            "Отметьте ход ALL STOP и места под кабели. Проверьте доступ отвёртки и защёлок.",
-            "Контур рассчитан без вилок и изгибов проводов. J6 выступает за левый край на 1,5 мм.",
+            "Ввод БП от верха платы ______ мм. Обе жилы до J1 по месту ______ / ______ мм.",
+            "Проверьте ход петли ALL STOP, натяжение пары БП, доступ к винтам и защёлкам.",
+            "Габариты без вилок и изгибов кабеля. J6 выступает за левый край на 1,5 мм.",
         ]
     ):
-        text(0, 193 + i * 7, txt, 3.1)
-    line(0, 229, 160, 229, teal)
+        text(0, 192 + i * 6.5, txt, 3.1)
+    line(0, 230, 160, 230, teal)
     text(
         0,
         236,

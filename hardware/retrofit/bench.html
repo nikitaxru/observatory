@@ -195,7 +195,7 @@ if(data.rev==='F0'){
   model.insertAdjacentHTML('beforeend','<p><a href="'+base+'-fit.pdf">Шаблон 1:1</a> · <a href="'+base+'.step">Модель STEP</a></p>');
  };
  photo.src=base+'.png';
- el('overview').textContent='Протокол приёмки. Все строки требуют фактической проверки. Положения опор оценены по фотографии.';
+ el('overview').textContent='Кабель внешнего БП входит слева, J1 находится справа внизу. При снятом питании проверьте длину обеих жил и ход дверцы с отдельной петлёй J2. Положения опор оценены по фото. Все строки протокола требуют проверки.';
  el('program').previousElementSibling.textContent='Плата управления CTRL';
  el('program').textContent='Только единый профиль N8R8 с RGB на GPIO48. Не запускать тестеры M1, M2 и f0_logic.py. Это оснастка для отключённых узлов.';
  el('jig').textContent='GPIO устройства';
