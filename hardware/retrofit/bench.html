@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file:; base-uri 'none'">
 <title>Макетный стенд DDW-__REV__</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#1b303a;background:#f0f2ee;font:16px/1.44 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -18,6 +18,8 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{p
 small{color:#546369}article+article{margin-top:14px}.scroll{overflow:auto}footer{padding:18px 1px 24px;color:#43595a;font-size:14px}
 @media(max-width:780px){header div{padding:12px 0}nav button{font-size:14px;flex:1 0 43%;padding:9px 4px}.grid{grid-template-columns:100%;gap:12px}figure{position:static;padding:10px}article{padding:15px}svg{min-height:230px;max-height:none}td,th{padding:7px 3px}header span{font-size:12px}}
 @media print{body{background:white;font-size:11pt}nav,header,figure button,footer{display:none}figure{position:static;print-color-adjust:exact}article{padding:8px}table{font-size:9pt}svg{min-height:0}article,figure{break-inside:avoid}}
+.f0-view{display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:18px;margin:10px 0 16px}.f0-view img{width:100%;display:block;border-radius:6px}.f0-view button{font-size:14px;margin:3px}.f0-view div{min-width:0}.f0-view h2{margin-top:14px}.f0-view p{margin-bottom:12px}.f0-view a,#all a{color:#096961}
+@media(max-width:780px){.f0-view{grid-template-columns:1fr;gap:4px}}
 </style>
 <header><div><b>DDW · __REV__</b><span id="supply">Стенд 3,3 В  /  без силового питания</span></div></header>
 <main>
@@ -166,5 +168,48 @@ if(data.rev==='M2'){
  hints.K='U30 управляет K1. Входы PULSE, P12, M12 принимают только стабилизированные 12 В стенда. Проверить делители перед соединением с L.';
  for(const id of ['AZ','SH'])hints[id]='Усилитель INA240A1D на переходнике 15,24 мм. B6 и B7 идут к отдельным отводам R100. Подача питания G2 на макетку запрещена. Y8 только от 3V3 OUT своего моста.';
 }
-choose(data.rev==='M2'?'all':'L');
+if(data.rev==='F0'){
+ document.title='DDW · Единая сборка F0';
+ document.querySelector('h1').textContent='От макетки до штатного корпуса';
+ el('supply').textContent='Model 4   /   Примерка без питания';
+ document.querySelector('.warn').textContent='Проверяем габариты и соединения. Силовой пуск не разрешён. Номиналы с пометкой TBD, электронная отсечка и рабочая прошивка ещё не готовы.';
+ el('files').hidden=false;
+ el('files').innerHTML='<a href="../retrofit.pdf">Схема</a> · <a href="carrier.csv">Все точки в мм</a> · <a href="connectors.csv">Разъёмы</a> · <a href="control.csv">GPIO</a> · <a href="schematic.csv">Состав F0</a> · <a href="continuity.csv">Прозвонка</a> · <a href="protocol.csv">Протокол</a>';
+ document.querySelector('[data-module=all]').textContent='Вся сборка';
+ el('all').querySelector('h2').textContent='Один контроллер, две нагрузки';
+ const main=el('all').querySelector('.diagram');
+ main.className='f0-view';
+ main.innerHTML='<div id="model"></div><div><h2>На столе</h2><p>На J7 и J8 сначала эквиваленты, затем малые моторы с внешним ограничением тока. Установлены штатные для проекта мосты и шунты 1 мОм.</p><h2>В синем Model 4</h2><p>Переносим весь узел. Меняются только внешние подключения. Повторно проверяем ALL STOP, датчики и стыковку заслонки до испытания приводов.</p><h2>Что остаётся тем же</h2><p>Серийный номер, три модуля, измерение тока, пороги, GPIO и версия прошивки. После доработки заново проходим затронутые проверки.</p></div>';
+ const model=el('model'),base='../4p4c/DDW-F0';
+ const photo=new Image();
+ photo.alt='Модель контроллера в KiCad';
+ photo.onerror=()=>{model.textContent='Для примерки и рендеров выполните dev-gate make retrofit-fit.'};
+ photo.onload=()=>{
+  if(model.contains(photo))return;
+  model.append(photo);
+  for(const [name,suffix] of [['Сборка',''],['Снятые модули','-lift']]){
+   const b=document.createElement('button');b.textContent=name;
+   b.onclick=()=>{photo.src=base+suffix+'.png';model.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))};
+   b.setAttribute('aria-pressed',String(!suffix));model.append(b);
+  }
+  model.insertAdjacentHTML('beforeend','<p><a href="'+base+'-fit.pdf">Шаблон 1:1</a> · <a href="'+base+'.step">Модель STEP</a></p>');
+ };
+ photo.src=base+'.png';
+ el('overview').textContent='Протокол приёмки. Все строки требуют фактической проверки. Положения опор оценены по фотографии.';
+ el('program').previousElementSibling.textContent='Плата управления CTRL';
+ el('program').textContent='Только единый профиль N8R8 с RGB на GPIO48. Не запускать тестеры M1, M2 и f0_logic.py. Это оснастка для отключённых узлов.';
+ el('jig').textContent='GPIO устройства';
+ el('resistors').textContent='Номера пинов ESP32-S3. Физический разъём 2 × 16 — в connectors.csv.';
+ el('harness').innerHTML=table(['Сигнал','GPIO'],Object.entries(data.product));
+ el('connections').remove();
+ el('coverage').textContent='Карта построена по связям F0. Контур макеток и проверка уровней на модели не подтверждают работу железа.';
+ el('boundary').textContent='Шунты на силовых модулях, к AZ и SH идут только отдельные измерительные отводы.';
+ hints.L='Логика под CTRL. Питание B21 и B22. Не подключать стендовый жгут, который имитирует разрешения.';
+ hints.RS='Верхний модуль CTRL. U31 и гнездо AudioStar остаются в сборке с ESP32-S3.';
+ for(const a of ['AZ','SH'])hints[a]='Зона основания под модулем '+(a==='AZ'?'ROT':'SHUT')+'. B6 и B7 — измерительные отводы. Y7 — выход для контроля. Y8 связан только со своим мостом.';
+}
+if(data.rev==='M1'||data.rev==='M2'){
+ document.querySelector('.warn').prepend('Архив. Этот комплект и тестер нельзя подключать к F0. ');
+}
+choose(data.rev==='M1'?'L':'all');
 </script></html>

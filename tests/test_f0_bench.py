@@ -132,5 +132,5 @@ class BenchTest(unittest.TestCase):
         layout = placement()
         for name, hole in (("AZ", "B9"), ("SH", "B10")):
             self.assertEqual(layout[name][2]["Y6"], layout["L"][2][hole])
-        self.assertEqual(layout["RS"][2]["Y8"], "AS_TX")
-        self.assertEqual(layout["RS"][2]["Y9"], "AS_RX")
+        self.assertEqual(layout["RS"][2]["J10"], "AS_TX")
+        self.assertEqual(layout["RS"][2]["J11"], "AS_RX")

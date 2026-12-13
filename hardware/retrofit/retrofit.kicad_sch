@@ -234,7 +234,7 @@
 				(pin passive line
 					(at 26.67 5.08 180)
 					(length 3.81)
-					(name "K0"
+					(name "Q0"
 						(effects
 							(font
 								(size 1.11 1.11)
@@ -2419,7 +2419,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Retrofit:K0_block"
+		(symbol "Retrofit:Q0_block"
 			(pin_names
 				(offset 1.016)
 			)
@@ -2438,7 +2438,7 @@
 					)
 				)
 			)
-			(property "Value" "K0_block"
+			(property "Value" "Q0_block"
 				(at 0 12.002 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2481,7 +2481,7 @@
 					)
 				)
 			)
-			(symbol "K0_block_0_1"
+			(symbol "Q0_block_0_1"
 				(rectangle
 					(start -11.43 8.89)
 					(end 11.43 -8.89)
@@ -2494,7 +2494,7 @@
 					)
 				)
 			)
-			(symbol "K0_block_1_1"
+			(symbol "Q0_block_1_1"
 				(pin passive line
 					(at -15.24 5.08 0)
 					(length 3.81)
@@ -2606,7 +2606,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Retrofit:K1_block"
+		(symbol "Retrofit:Q1_block"
 			(pin_names
 				(offset 1.016)
 			)
@@ -2625,7 +2625,7 @@
 					)
 				)
 			)
-			(property "Value" "K1_block"
+			(property "Value" "Q1_block"
 				(at 0 15.811 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2668,7 +2668,7 @@
 					)
 				)
 			)
-			(symbol "K1_block_0_1"
+			(symbol "Q1_block_0_1"
 				(rectangle
 					(start -15.24 12.7)
 					(end 15.24 -12.7)
@@ -2681,7 +2681,7 @@
 					)
 				)
 			)
-			(symbol "K1_block_1_1"
+			(symbol "Q1_block_1_1"
 				(pin passive line
 					(at -19.05 10.16 0)
 					(length 3.81)
@@ -2829,7 +2829,7 @@
 				(pin passive line
 					(at 19.05 -2.54 180)
 					(length 3.81)
-					(name "NO"
+					(name "ON_OK"
 						(effects
 							(font
 								(size 1.11 1.11)
@@ -2847,7 +2847,7 @@
 				(pin passive line
 					(at 19.05 -5.08 180)
 					(length 3.81)
-					(name "NC"
+					(name "OFF_OK"
 						(effects
 							(font
 								(size 1.11 1.11)
@@ -3289,7 +3289,7 @@
 		)
 		(uuid "154badc0-eaed-514c-bacc-b3b5aa92f778")
 	)
-	(text "На A1 предусмотрены внешний таймер и контроль K0."
+	(text "На A1 предусмотрены внешний таймер и контроль Q0."
 		(exclude_from_sim no)
 		(at 19.05 182.88 0)
 		(effects
@@ -3327,7 +3327,7 @@
 		)
 		(uuid "3b257ca9-43db-5c72-b4a7-17017ac4b8d0")
 	)
-	(text "Разрыв SW1–SW2 снимает питание катушки K0."
+	(text "Разрыв SW1–SW2 снимает разрешение Q0."
 		(exclude_from_sim no)
 		(at 19.05 190.5 0)
 		(effects
@@ -5095,7 +5095,7 @@
 		)
 		(uuid "0bb0c182-bf0c-5152-b762-a93595b8deaa")
 	)
-	(label "K1_A"
+	(label "Q1_A"
 		(at 304.8 196.85 0)
 		(effects
 			(font
@@ -5445,7 +5445,7 @@
 		)
 		(uuid "5a895a00-6259-55c0-97a0-b71cdc9bcc50")
 	)
-	(label "K1_A"
+	(label "Q1_A"
 		(at 227.33 205.74 0)
 		(effects
 			(font
@@ -5605,7 +5605,7 @@
 		)
 		(uuid "7316c1d3-57c1-5612-a5a3-7e74befd95af")
 	)
-	(label "K0_AUX"
+	(label "Q0_AUX"
 		(at 130.81 168.91 180)
 		(effects
 			(font
@@ -5705,7 +5705,7 @@
 		)
 		(uuid "7f7ada06-d54a-52de-94d8-1adf0a458412")
 	)
-	(label "K0_AUX"
+	(label "Q0_AUX"
 		(at 123.19 133.35 180)
 		(effects
 			(font
@@ -5875,7 +5875,7 @@
 		)
 		(uuid "9aa6c56c-1018-5b17-a874-63873862893c")
 	)
-	(label "K0_DRV"
+	(label "Q0_DRV"
 		(at 74.93 163.83 0)
 		(effects
 			(font
@@ -6165,7 +6165,7 @@
 		)
 		(uuid "cc834420-71eb-5902-9407-c7c80fd7459e")
 	)
-	(label "K0_DRV"
+	(label "Q0_DRV"
 		(at 123.19 125.73 180)
 		(effects
 			(font
@@ -7302,7 +7302,7 @@
 				)
 			)
 		)
-		(property "Value" "ESP32-S3  •  W5500"
+		(property "Value" "S3 N8R8  •  WIZ850io"
 			(at 212.09 58.738 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7500,7 +7500,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Retrofit:K0_block")
+		(lib_id "Retrofit:Q0_block")
 		(at 102.87 166.37 0)
 		(unit 1)
 		(body_style 1)
@@ -7510,7 +7510,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "65c8241a-87a8-5948-973d-8c5c5e3e821b")
-		(property "Reference" "K0"
+		(property "Reference" "Q0"
 			(at 102.87 151.257 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7520,7 +7520,7 @@
 				)
 			)
 		)
-		(property "Value" "Отсечка DC"
+		(property "Value" "DC MOSFET • TBD"
 			(at 102.87 154.369 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7581,7 +7581,7 @@
 		(instances
 			(project "retrofit"
 				(path "/8616e894-43a8-5366-b2da-0d2ccbd7ea7a"
-					(reference "K0")
+					(reference "Q0")
 					(unit 1)
 				)
 			)
@@ -7973,7 +7973,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Retrofit:K1_block")
+		(lib_id "Retrofit:Q1_block")
 		(at 345.44 207.01 0)
 		(unit 1)
 		(body_style 1)
@@ -7983,7 +7983,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "a83f696f-ecc9-539b-8227-5964e2e9504c")
-		(property "Reference" "K1"
+		(property "Reference" "Q1"
 			(at 345.44 188.087 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7993,7 +7993,7 @@
 				)
 			)
 		)
-		(property "Value" "2 NO  +  AUX  +  MIRROR"
+		(property "Value" "2 poles DC  •  TBD"
 			(at 345.44 191.199 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8066,7 +8066,7 @@
 		(instances
 			(project "retrofit"
 				(path "/8616e894-43a8-5366-b2da-0d2ccbd7ea7a"
-					(reference "K1")
+					(reference "Q1")
 					(unit 1)
 				)
 			)
@@ -8905,7 +8905,7 @@
 				(justify left)
 			)
 		)
-		(pin "K1_A" bidirectional
+		(pin "Q1_A" bidirectional
 			(at 242.57 205.74 180)
 			(uuid "30910cfe-0336-5e12-97c7-a625d318c95b")
 			(effects

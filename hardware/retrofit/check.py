@@ -53,9 +53,9 @@ def check(path):
     expect("PS1", "CTRL GND V33 PGOOD")
     expect("J2", "CTRL STOP_RET")
     expect("SW1", "V33 RESET_NO")
-    expect("A1", "STOP_RET PGOOD KEY WDI ARM RESET_NO GND V33 K0_DRV SAFE K0_AUX DRIVES_OK")
-    expect("K0", "IN_DC K0_DRV STOP_RET GND BUS K0_AUX")
-    expect("K1", "K1_A SH_B COIL_EN STOP_RET GND V33 PLATE_A PLATE_B PROOF MIRROR")
+    expect("A1", "STOP_RET PGOOD KEY WDI ARM RESET_NO GND V33 Q0_DRV SAFE Q0_AUX DRIVES_OK")
+    expect("Q0", "IN_DC Q0_DRV STOP_RET GND BUS Q0_AUX")
+    expect("Q1", "Q1_A SH_B COIL_EN STOP_RET GND V33 PLATE_A PLATE_B PROOF MIRROR")
     expect("A2", "V33 GND INDEX KEY ENC_A ENC_B DRY MAINS")
     expect(
         "A3",
@@ -88,7 +88,7 @@ def check(path):
     expect("A4", "PLATE_A PLATE_B COIL_EN MIRROR V33 GND PROBE")
     expect("J7", "ROT_A AZ_B")
     expect("J8", "PLATE_A PLATE_B")
-    for i, (a, out) in enumerate([("AZ", "ROT_A"), ("SH", "K1_A")]):
+    for i, (a, out) in enumerate([("AZ", "ROT_A"), ("SH", "Q1_A")]):
         expect(f"G{i + 1}", f"{a}_VIN GND {a}_PWM DIR_Q {a}_SET {a}_A {a}_B {a}_OK {a}_3V {a}_VM")
         expect(f"F{i + 2}", f"BUS {a}_VIN")
         expect(f"C{i + 1}", f"{a}_VM GND")

@@ -225,7 +225,7 @@
 			(pin passive line
 				(at 26.67 5.08 180)
 				(length 3.81)
-				(name "K0"
+				(name "Q0"
 					(effects
 						(font
 							(size 1.11 1.11)
@@ -2784,7 +2784,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(symbol "K0_block"
+	(symbol "Q0_block"
 		(pin_names
 			(offset 1.016)
 		)
@@ -2803,7 +2803,7 @@
 				)
 			)
 		)
-		(property "Value" "K0_block"
+		(property "Value" "Q0_block"
 			(at 0 12.002 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2846,7 +2846,7 @@
 				)
 			)
 		)
-		(symbol "K0_block_0_1"
+		(symbol "Q0_block_0_1"
 			(rectangle
 				(start -11.43 8.89)
 				(end 11.43 -8.89)
@@ -2859,7 +2859,7 @@
 				)
 			)
 		)
-		(symbol "K0_block_1_1"
+		(symbol "Q0_block_1_1"
 			(pin passive line
 				(at -15.24 5.08 0)
 				(length 3.81)
@@ -2971,7 +2971,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(symbol "K1_block"
+	(symbol "Q1_block"
 		(pin_names
 			(offset 1.016)
 		)
@@ -2990,7 +2990,7 @@
 				)
 			)
 		)
-		(property "Value" "K1_block"
+		(property "Value" "Q1_block"
 			(at 0 15.811 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3033,7 +3033,7 @@
 				)
 			)
 		)
-		(symbol "K1_block_0_1"
+		(symbol "Q1_block_0_1"
 			(rectangle
 				(start -15.24 12.7)
 				(end 15.24 -12.7)
@@ -3046,7 +3046,7 @@
 				)
 			)
 		)
-		(symbol "K1_block_1_1"
+		(symbol "Q1_block_1_1"
 			(pin passive line
 				(at -19.05 10.16 0)
 				(length 3.81)
@@ -3194,7 +3194,7 @@
 			(pin passive line
 				(at 19.05 -2.54 180)
 				(length 3.81)
-				(name "NO"
+				(name "ON_OK"
 					(effects
 						(font
 							(size 1.11 1.11)
@@ -3212,7 +3212,7 @@
 			(pin passive line
 				(at 19.05 -5.08 180)
 				(length 3.81)
-				(name "NC"
+				(name "OFF_OK"
 					(effects
 						(font
 							(size 1.11 1.11)

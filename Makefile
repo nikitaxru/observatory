@@ -21,7 +21,7 @@ help:
 	    'viewer    Embed the exported models into an offline 3D viewer' \
 	    'kit       Export both boards, viewer, breadboard and complete prototype kit' \
 	    'retrofit     Check DDW-F0 schematic, exercise interlocks and export PDF' \
-	    'retrofit-bench Export isolated perfboard maps, tester and bench protocol' \
+	    'retrofit-bench Export the shared insert layout and acceptance protocol' \
 	    'retrofit-fit Render the DDW-F0 mechanical mock-up after cabinet-setup' \
 	    'cabinet-setup  Install the isolated CAD tools and fetch the Pololu STEP' \
 	    'cabinet   Build the enclosure, wiring and guide after boards and cabinet-setup' \
@@ -45,7 +45,7 @@ kit: boards
 
 cabinet-setup:
 	uv venv --allow-existing --python 3.12 build/cadenv
-	uv pip install --python build/cadenv/bin/python cadquery==2.6.1 ezdxf==1.4.3 playwright==1.58.0 Markdown==3.10.2
+	uv pip install --python build/cadenv/bin/python cadquery==2.6.1 ezdxf==1.4.3 playwright==1.58.0 Markdown==3.10.2 reportlab==4.4.10
 	build/cadenv/bin/python -m playwright install chromium --only-shell
 	mkdir -p build/enclosure
 	curl -fsSL https://www.pololu.com/file/0J1277/g2-high-power-motor-driver-md31b.step -o build/enclosure/g2.step
@@ -128,7 +128,7 @@ demo:
 conform:
 	$(PY) -m sim.conform
 
-.PHONY: retrofit retrofit-bench retrofit-fit retrofit-modules retrofit-motors retrofit-bench-zip
+.PHONY: retrofit retrofit-bench retrofit-fit retrofit-modules retrofit-motors retrofit-bench-zip retrofit-legacy
 KICAD_CLI ?= kicad-cli
 F0 := build/retrofit
 FIT := $(F0)/4p4c/DDW-F0
@@ -153,17 +153,20 @@ retrofit-motors:
 	"$(KICAD_CLI)" sch export netlist --format kicadxml -o $(F0)/motors/motors.xml $(M2_SCH)
 	"$(KICAD_CLI)" sch export pdf --exclude-pdf-property-popups -o $(F0)/motors/motors.pdf $(M2_SCH)
 
-retrofit-bench: retrofit retrofit-modules retrofit-motors
+retrofit-bench: retrofit
 	$(PY) -m hardware.retrofit.bench $(F0)/retrofit.xml
-	.venv/bin/mpy-cross -march=xtensawin -o $(F0)/bench/f0_logic.mpy examples/f0_logic.py
+
+retrofit-legacy: retrofit retrofit-modules retrofit-motors
+	$(PY) -m hardware.retrofit.bench $(F0)/retrofit.xml --legacy
+	.venv/bin/mpy-cross -march=xtensawin -o $(F0)/modules/f0_logic.mpy examples/f0_logic.py
 	.venv/bin/mpy-cross -march=xtensawin -o $(F0)/motors/bench_ports.mpy examples/bench_ports.py
 	.venv/bin/mpy-cross -march=xtensawin -o $(F0)/motors/motors.mpy examples/motors.py
 	$(PY) -m hardware.retrofit.power $(F0)
 
-retrofit-bench-zip: retrofit-bench
+retrofit-bench-zip: retrofit-legacy
 	$(PY) -m hardware.retrofit.bench --zip $(F0)
 
-retrofit-fit:
+retrofit-fit: retrofit-bench
 	build/cadenv/bin/python -m hardware.retrofit.assembly
 	"$(KICAD_CLI)" pcb render --quality basic --background opaque --width 1900 --height 1600 --zoom 0.89 --rotate "-12,0,-6" -o $(FIT).png $(FIT).kicad_pcb
 	"$(KICAD_CLI)" pcb render --quality high --background opaque --width 1680 --height 1360 --zoom 2.45 --pivot "-6.6,2.3,1.25" --rotate "-6,76,2" --light-camera 0.55 -o $(FIT)-ports.png $(FIT).kicad_pcb

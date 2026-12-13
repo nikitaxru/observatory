@@ -1,20 +1,28 @@
 # DDW · Meade LX90 AudioStar
 
-Контроллер купола, синхронизация щели с телескопом и программа наблюдений по погоде. **Station E и Guard C для стенда.** Нужна проверка штатных разъёмов, датчиков, силовой части и зазоров. До приёмки подключать приводы и оставлять установку без присмотра нельзя.
+Для синего корпуса Technical Innovations Model 4 проектируется **один контроллер F0**. На столе подключаем имитаторы и малые моторы, в обсерватории меняем только внешние соединения. Та же сборка остаётся в корпусе. Сейчас доступна механическая примерка без питания.
 
-[Архитектура](docs/architecture.md) · [LX90 и AudioStar](docs/audiostar.md) · [Station E](hardware/station/station.kicad_pro) · [Guard C](hardware/guard/guard.kicad_pro) · [Разбор электроники](docs/electronics.md) · [Самопроверка и качество сборки](docs/assembly.md) · [Приёмка на месте](docs/commissioning.md)
+[Монтаж и этапы приёмки](docs/bench.md) · [Схема F0](hardware/retrofit/retrofit.kicad_pro) · [Электрика DDW](docs/retrofit.md) · [Крепление и размеры](docs/ddw-fit.md) · [Сеть и GPIO](docs/lan.md)
 
-## Контроллер в сборе
+**У F0 ещё нет производственных файлов и допуска к пуску.** Ведомости и программы M1/M2 для этой сборки не применять.
 
-**[DDW-F0 для штатного синего корпуса](docs/retrofit.md)** заменяет центральную плату. Питание от DIRECT существующего блока Technical Innovations. На основании размещены три съёмных модуля. Два управляют приводами, третий объединяет ESP32-S3, Ethernet, USB-C и [гнездо 4P4C для AudioStar](docs/retrofit.md#audiostar-и-j6). Windows-сервер остаётся отдельно.
+### Как посмотреть сборку F0 после клонирования
 
-**[M2 · Два моста, измерение тока и испытания с моторами](docs/motors.md)** · [Схема M2 в KiCad](hardware/retrofit/motors/motors.kicad_pro)
+Нужны uv, Make, KiCad 10 с библиотеками 3D-моделей и доступ в интернет для загрузки зависимостей и модели Pololu. В репозитории хранятся исходники. Команды ниже создают локальные файлы в `build/`. Пример для Mac с локальной обёрткой `dev-gate`.
 
-Открыть `build/retrofit/motors/index.html`. Для обновления из исходников выполнить `dev-gate make retrofit-bench`. M2 рассчитан только на два настольных N20 с балластами.
+```sh
+dev-gate make setup
+dev-gate make cabinet-setup
+dev-gate make retrofit-fit KICAD_CLI=/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli
+```
 
-[Что купить для стенда](docs/purchase.md) · [Схема стенда M1](docs/modules.md) · [Сборка и проверка макета F0](docs/bench.md) · [Проект KiCad](hardware/retrofit/retrofit.kicad_pro) · [Сеть и GPIO](docs/lan.md) · [Проверка блокировок](hardware/retrofit/check.py) · [Обмер и крепления](docs/ddw-fit.md) · [Модель для примерки](hardware/retrofit/assembly.py)
+На отдельной машине сборки без `dev-gate` используйте те же цели Make. Если `kicad-cli` доступен через PATH, параметр `KICAD_CLI` можно опустить. Для других путей к моделям задайте `KICAD10_3DMODEL_DIR`. В Linux для шаблона нужен DejaVu Sans.
 
-В F0 готовы функциональная схема, схемы логики и измерения тока и 3D-макет. Разводки, допуска к установке и прошивки ESP32 пока нет. Старый шкаф и заводские архивы Station E относятся к другой версии.
+Откройте `build/retrofit/bench/index.html` в браузере или `build/retrofit/4p4c/DDW-F0.kicad_pro` в KiCad. Рядом с 3D-моделью находятся `DDW-F0-fit.pdf` для примерки в масштабе 1:1 и `DDW-F0.step` для проверки габаритов.
+
+## Предыдущие конструкции и стендовые программы
+
+[Архитектура](docs/architecture.md) · [LX90 и AudioStar](docs/audiostar.md) · [Station E](hardware/station/station.kicad_pro) · [Guard C](hardware/guard/guard.kicad_pro) · [Разбор электроники](docs/electronics.md) · [Самопроверка](docs/assembly.md) · [Приёмка](docs/commissioning.md)
 
 ### Прежний шкаф 01 со встроенным компьютером
 
@@ -24,7 +32,7 @@
 
 После `make kit` из следующего раздела один раз выполните `dev-gate make cabinet-setup`, затем `dev-gate make cabinet`. Нужны uv с Python 3.12 для отдельного окружения САПР и доступ к GitHub/CDN пакетных менеджеров на этапе установки. Просмотрщик `build/cabinet/controller.html` открывается локально. В `build/DDW-controller.zip` находятся STEP, DXF для примерки, таблица подключений, документация и обе схемы. Для пересборки после изменения печатных плат обновите `make boards`.
 
-## Платы и макет
+### Платы и макет предыдущей версии Station E
 
 [Заказ прототипов](docs/fabrication.md) · [Сравнение с платой Германа](docs/comparison.md) · [Макет четырёх входов](docs/breadboard.html) · [Программа для макета](examples/breadboard.py)
 

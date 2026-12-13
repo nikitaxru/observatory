@@ -13,6 +13,14 @@ import markdown
 
 from examples.f0_logic import DRIVE, GPIO, M1_GPIO, READ, check_adc, coupled, exercise
 from hardware.logic import node_map, schematic, unpopulated
+from hardware.retrofit.carrier import (
+    CONTROL,
+    check_clearance,
+    check_pins,
+    connectors,
+    point,
+)
+from hardware.retrofit.carrier import GPIO as DEVICE_GPIO
 from hardware.retrofit.check import check, gate_model
 
 TITLES = {
@@ -24,7 +32,7 @@ TITLES = {
 }
 # Functional terminals only. Never use the abstract symbol pin numbers as connector numbers.
 REVIEW = {
-    "A1": "Аппаратный таймер, защёлка, взвод и управление K0",
+    "A1": "Аппаратный таймер, защёлка, взвод и управление Q0",
     "A2": "Тип и уровни полевых входов, обрывы и согласование",
     "A3": "ESP32-S3, W5500, USB, SERVICE и прошивка",
     "A4": "Адаптация Guard C к F0, DSR и задержка после снятия напряжения",
@@ -35,8 +43,8 @@ REVIEW = {
     "J6": "Внешняя колодка 4P4C с проверенной нумерацией",
     "J7": "Выход вращения",
     "J8": "Выход на пластины",
-    "K0": "Отключение питания мостов и обратный контакт",
-    "K1": "Два силовых полюса, подтверждение и зеркальный контакт",
+    "Q0": "Отключение питания мостов и контроль шины",
+    "Q1": "Два силовых полюса, контроль включения и отключения",
     "PS1": "Регулятор, контроль питания и блокировка просадки",
     "SW1": "Местный взвод, отдельный от SERVICE",
     "R30": "Внешний шунт вращения",
@@ -85,7 +93,7 @@ def dip(column, row, count, pitch=6):
 
 def placement(modular=False):
     result = {}
-    pitch, step, caps = (3, 10, ("HI", "ST")) if modular else (6, 11, ("KL", "VW"))
+    pitch, step, caps = (3, 10, ("HI", "ST")) if modular else (6, 10, ("KL", "VW"))
     for i in range(7):
         x = "EP"[i % 2]
         y = 4 + (i // 2) * step
@@ -95,11 +103,17 @@ def placement(modular=False):
         result[f"R{10 + i}"] = [c + str(4 + 3 * step + i % 6) for c in ("PS", "UX")[i // 6]]
     boards = {
         "L": (
-            40 if modular else 44,
+            40,
             result,
             {"B1": "V33", "B2": "GND", **{f"B{4 + i}": n for i, n in enumerate(DRIVE + READ)}},
         )
     }
+    if not modular:
+        ports = boards["L"][2]
+        ports["B21"] = ports.pop("B1")
+        ports["B22"] = ports.pop("B2")
+        for i in range(6):
+            result[f"R{16 + i}"] = [letter + str(34 + i) for letter in "TW"]
     for i, code in enumerate(("AZ", "SH")):
         if modular:
             parts = {
@@ -137,10 +151,10 @@ def placement(modular=False):
             )
             continue
         # The two differential terminals are for millivolt injection or Kelvin sense only.
-        first = "ROT_A" if not i else "K1_A"
+        first = "ROT_A" if not i else "Q1_A"
         pins = {
-            "B1": "V33",
-            "B2": "GND",
+            "D14": "V33",
+            "D15": "GND",
             "B6": f"{code}_A",
             "B7": first,
             "Y6": f"{code}_OK",
@@ -158,23 +172,23 @@ def placement(modular=False):
     if modular:
         return boards
     boards["RS"] = (
-        20,
+        16,
         {
-            "U31": dip("J", 6, 16),
-            "C31": ["G6", "G8"],
-            "C32": ["G9", "G10"],
-            "C33": ["E7", "E8"],
-            "C34": ["G11", "G12"],
-            "C35": ["P4", "Q4"],
+            "U31": dip("O", 4, 16),
+            "C31": ["L4", "L6"],
+            "C32": ["L7", "L8"],
+            "C33": ["J5", "J6"],
+            "C34": ["L9", "L10"],
+            "C35": ["U2", "V2"],
         },
         {
-            "B1": "V33",
-            "B2": "GND",
-            "B6": "UART_TX",
-            "B7": "UART_RX",
-            "Y6": "GND",
-            "Y8": "AS_TX",
-            "Y9": "AS_RX",
+            "J12": "V33",
+            "J13": "GND",
+            "L12": "UART_TX",
+            "L13": "UART_RX",
+            "J9": "GND",
+            "J10": "AS_TX",
+            "J11": "AS_RX",
         },
     )
     return boards
@@ -331,8 +345,6 @@ def boards_for(root, modules=None):
             for ref in parts:
                 if ref.startswith("U"):
                     values[ref] = DIP[values[ref]]
-        if modules is None:
-            values.update(R41="1k 0.1% (стенд)", R51="1k 0.1% (стенд)")
         doc[code] = board_document(code, height, parts, ports, nodes, values, used)
     source = root if modules is None else modules
     values = {c.get("ref"): c.findtext("value") for c in source.findall("./components/comp")}
@@ -414,20 +426,50 @@ def generate(path, root, modules=None):
     owned = {r: b for b, d in boards.items() for r in d["parts"]}
     dest = path.parent / ("modules" if modular else "bench")
     dest.mkdir(exist_ok=True)
+    if not modular:
+        check_clearance(boards)
+        save_csv(
+            dest / "connectors.csv",
+            ["Модуль", "Группа", "Позиция", "Цепь", "X, мм", "Y, мм"],
+            connectors(nodes),
+        )
+        check_pins([nodes["A3", i] for i in range(1, 25)])
+        save_csv(
+            dest / "carrier.csv",
+            ["Зона", "Точка", "Вывод", "Цепь", "X, мм", "Y, мм", "Слой"],
+            (
+                (z, h, ref, net, *point(z, h), "CTRL" if z == "RS" else "BASE")
+                for z, d in boards.items()
+                for h, (ref, net) in d["pins"].items()
+            ),
+        )
+        save_csv(
+            dest / "control.csv",
+            ["Цепь", "GPIO устройства", "CTRL 2×16"],
+            (
+                (
+                    net,
+                    DEVICE_GPIO.get(net, ""),
+                    " ".join(str(i) for i, s in enumerate(CONTROL, 1) if net == s),
+                )
+                for net in dict.fromkeys((*CONTROL, *DEVICE_GPIO))
+            ),
+        )
     harness = [
         [i, name, pin, "→" if name in DRIVE else "←"]
         for i, (name, pin) in enumerate(zip(DRIVE + READ, gpio, strict=True), 4)
     ]
     if len(set(gpio)) != len(gpio) or set(gpio) & {1, 2, 10, 11, 12, 13, 17, 18, 19, 20}:
         raise ValueError("Duplicate fixture GPIO")
-    save_csv(
-        dest / "fixture.csv",
-        ["Сигнал", "DevKit GPIO", "L ONLY", "CHAIN", "BB830, через 1 кОм", "L"],
-        (
-            (n, p, d, "←" if n in ("AZ_OK", "SH_OK") else d, f"A{i}–E{i} / F{i}–J{i}", f"B{i}")
-            for i, n, p, d in harness
-        ),
-    )
+    if modular:
+        save_csv(
+            dest / "fixture.csv",
+            ["Сигнал", "DevKit GPIO", "L ONLY", "CHAIN", "BB830, через 1 кОм", "L"],
+            (
+                (n, p, d, "←" if n in ("AZ_OK", "SH_OK") else d, f"A{i}–E{i} / F{i}–J{i}", f"B{i}")
+                for i, n, p, d in harness
+            ),
+        )
     export_maps(dest, boards)
     save_csv(
         dest / "schematic.csv",
@@ -452,6 +494,8 @@ def generate(path, root, modules=None):
         stages[0][2] = (
             "V33 и GND проверены. V5 приходит только на LM393N и их развязку. Нет обратной подпитки."
         )
+    else:
+        stages = [row for row in stages if row[0] != "Макетки"]
     if any(len(row) != 3 for row in [header, *stages]):
         raise ValueError("Expected three columns in acceptance protocol")
     save_csv(
@@ -461,15 +505,22 @@ def generate(path, root, modules=None):
     )
     template = Path(__file__).with_name("bench.html").read_text()
     payload = json.dumps(
-        dict(boards=boards, harness=harness, count=steps, stages=stages, rev=rev),
+        dict(
+            boards=boards,
+            harness=harness if modular else [],
+            count=steps,
+            stages=stages,
+            rev=rev,
+            product=DEVICE_GPIO if not modular else {},
+        ),
         ensure_ascii=False,
     )
     (dest / "index.html").write_text(
         template.replace("__REV__", rev).replace("__FIXTURE__", payload.replace("<", r"\u003c"))
     )
-    for name in ("f0_logic.py", "bench_ports.py"):
-        shutil.copyfile(Path("examples", name), dest / name)
     if modular:
+        for name in ("f0_logic.py", "bench_ports.py"):
+            shutil.copyfile(Path("examples", name), dest / name)
         guide(dest, "modules", "Инструкция")
         guide(dest, "purchase", "Покупки")
     else:
@@ -482,11 +533,11 @@ def generate(path, root, modules=None):
 
 def package(base):
     """Optional export. Do not include local logs or previously exported archives."""
-    common = "index.html parts.csv pads.csv continuity.csv protocol.csv fixture.csv schematic.csv bench_ports.py"
+    common = "index.html parts.csv pads.csv continuity.csv protocol.csv schematic.csv"
     extra = {
-        "bench": "f0_logic.py bench.md",
-        "modules": "f0_logic.py modules.pdf modules.html purchase.html",
-        "motors": "motors.py motors.pdf motors.html purchase.html wiring.csv",
+        "bench": "carrier.csv connectors.csv control.csv bench.md",
+        "modules": "fixture.csv bench_ports.py f0_logic.py modules.pdf modules.html purchase.html",
+        "motors": "fixture.csv bench_ports.py motors.py motors.pdf motors.html purchase.html wiring.csv",
     }
     with ZipFile(base / "DDW-bench.zip", "w", ZIP_DEFLATED) as archive:
         archive.write(base / "retrofit.pdf", "retrofit.pdf")
@@ -511,4 +562,5 @@ if __name__ == "__main__":
     check(path)
     root = schematic(path.read_bytes(), "F0")
     generate(path, root)
-    generate(path, root, schematic((path.parent / "modules/modules.xml").read_bytes(), "M1"))
+    if "--legacy" in sys.argv:
+        generate(path, root, schematic((path.parent / "modules/modules.xml").read_bytes(), "M1"))

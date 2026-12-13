@@ -1,5 +1,6 @@
 """DDW replacement insert. Generate a KiCad mechanical scene, never a fabrication PCB."""
 
+import csv
 import hashlib
 import json
 import os
@@ -11,6 +12,7 @@ from pathlib import Path
 import cadquery as cq
 
 from hardware.cabinet.layout import G2_SHA
+from hardware.retrofit.carrier import CARDS, GAP, LID, RISE, SUPPORTS, TERMINALS, THICK, H, W, point
 
 OUT = Path("build/retrofit/4p4c")
 MODELS = Path(
@@ -18,15 +20,11 @@ MODELS = Path(
         "KICAD10_3DMODEL_DIR", "/Applications/KiCad/KiCad.app/Contents/SharedSupport/3dmodels"
     )
 )
-W, H = 160, 146  # trial carrier envelope, NOT a dimension of the DDW enclosure
 SO = {8: "8_3.9x4.9", 14: "14_3.9x8.7", 16: "16_3.9x9.9"}
 parts = {}
 drawing = []
 moving = {}
-supports = ((9, 8), (154, 7), (154, 141), (9, 141))  # keepouts only, not drills
-THICK = 1.6
-LOGIC_Z, DRIVE_Z = 12, 7
-GAP = 8  # trial height under the carrier
+LOGIC_Z = DRIVE_Z = RISE
 LIFT = 40
 METAL = (0.73, 0.76, 0.8)
 JACK_DEPTH = 18.05
@@ -36,11 +34,20 @@ JACK_LIP = 1.5  # projection beyond the control module edge for plug access
 def solid(name, w, h, z, color):
     item = cq.Assembly()
     item.add(
-        cq.Workplane("XY").box(w, h, z, centered=(True, True, False)).edges("|Z").fillet(1),
+        cq.Workplane("XY")
+        .box(w, h, z, centered=(True, True, False))
+        .edges("|Z")
+        .fillet(min(w, h, 3) * 0.29),
         color=cq.Color(*color),
     )
-    if name in {"CUT", "DOCK", "DC"}:
-        mark = {"CUT": "K0   /   STOP", "DOCK": "K1   /   SHUT", "DC": "DC / DC"}[name]
+    if name in {"Q0", "Q1", "A1", "A2", "A4", "DC", "LAN", "S3", "R30", "R31"}:
+        mark = {
+            "Q0": "Q0 / DC",
+            "Q1": "Q1 / SH",
+            "DC": "DC / DC",
+            "S3": "ESP32-S3   /   N8R8",
+            "LAN": "WIZ850io",
+        }.get(name, name)
         item.add(
             cq.Workplane("XY").workplane(offset=z).text(mark, 2.6, 0.08, font="Arial"),
             color=cq.Color(0.92, 0.96, 1),
@@ -109,7 +116,7 @@ def hardware():
         part = cq.Assembly()
         part.add(body, color=cq.Color(*METAL))
         part.export(str(OUT / f"{name}.step"))
-    for kind, n, pitch, h in [("CPU", 16, 2.54, LOGIC_Z), ("DRV", 5, 2, DRIVE_Z)]:
+    for kind, n, pitch, h in [("CPU", 16, 2.54, LOGIC_Z), ("DRV", 5, 2.54, DRIVE_Z)]:
         # Reserved mating space. Not a claim about the fit of a specific header pair.
         for side, height in [("SOCKET", h - 2.5), ("PLUG", 2.5)]:
             solid(kind + side, 2 * pitch, n * pitch, height, (0.15, 0.16, 0.18))
@@ -185,21 +192,11 @@ def shield(name, x, y, w, h, z, fasteners, header, title):
         pad = cq.Workplane("XY", origin=(*pt, THICK)).circle(3.8).circle(1.7).extrude(0.005)
         board.add(pad, color=cq.Color(0.87, 0.67, 0.25))
     board.add(body, color=cq.Color(*((0.09, 0.24, 0.5) if logic else (0.11, 0.22, 0.25))))
-    marks = (
-        [(14, 30, "USB"), (33, 10, "LAN"), (11, 56, "J6   AUDIOSTAR"), (49, 52, "ESP32-S3")]
-        if logic
-        else [(31, 6, "18V25   /   G2")]
-    )
-    for mx, my, mark in marks:
-        board.add(
-            cq.Workplane("XY", origin=(mx - w / 2, h / 2 - my, THICK)).text(
-                mark, 1.6, 0.005, font="Arial"
-            ),
-            color=cq.Color(0.96, 0.96, 1),
-        )
-    tx, ty = (4, -h / 2 + 5) if logic else (0, -h / 2 + 6)
+    mx, my = (44, 19) if logic else (32, 6)
     board.add(
-        cq.Workplane("XY", origin=(tx, ty, THICK)).text(title, 2.3, 0.005, font="Arial"),
+        cq.Workplane("XY", origin=(mx - w / 2, h / 2 - my, THICK)).text(
+            title, 2.6, 0.005, font="Arial"
+        ),
         color=cq.Color(0.96, 0.96, 1),
     )
     board.export(str(OUT / f"{name}.step"))
@@ -213,52 +210,41 @@ def shield(name, x, y, w, h, z, fasteners, header, title):
     return top
 
 
+def mount(card):
+    x, y, w, h = card.outline
+    hx, hy = tuple((u + v) / 2 for u, v in zip(card.header[0], card.header[-1], strict=True))
+    posts = [(u - x, v - y) for u, v in card.posts]
+    return shield(card.ref, x, y, w, h, RISE, posts, (hx - x, hy - y), card.title)
+
+
 def controller():
-    top = shield(
-        "CPU",
-        0,
-        16,
-        70,
-        72,
-        LOGIC_Z,
-        [(5, 4), (65, 4), (23, 68), (65, 68)],
-        (63, 37),
-        "F0   /   CTRL",
+    top = mount(CARDS[0])
+    # Outer dimensions include headers. Confirm actual modules against the gauge.
+    # Keep the antenna end and USB connector accessible from above and the left.
+    place("A3", 31.5, 65, solid("S3", 63, 26, 13, (0.07, 0.18, 0.24)), top, group="CPU")
+    place("A3_ETH", 13, 37, solid("LAN", 26, 25, 7, (0.12, 0.26, 0.55)), top, group="CPU")
+    place(
+        "RJ", 13, 37, "Connector_RJ.3dshapes/RJ45_Molex_9346520x_Horizontal", top + 10.5, -90, "CPU"
     )
-
-    def port(ref, x, y, model):
-        place(ref, x, y, model, top, -90, "CPU")
-
-    port("RJ", 13, 32, "Connector_RJ.3dshapes/RJ45_Molex_9346520x_Horizontal")
-    port(
+    place(
         "USB",
         3.5,
-        45.8,
+        65,
         "Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+        top + 14.1,
+        -90,
+        "CPU",
     )
     audiostar_jack()
-    port("J6", JACK_DEPTH / 2 - JACK_LIP, 62, "5301-4P4C")
-    place("UETH", 33, 33, "Package_QFP.3dshapes/LQFP-48_7x7mm_P0.5mm", top, group="CPU")
-    place("MCU", 49, 51, "RF_Module.3dshapes/ESP32-S3-WROOM-1", top, group="CPU")
-    ic("U31", 28, 62, 16, top, "CPU")
-    for n, (x, y) in enumerate([(22, 59), (22, 64), (22, 55), (22, 68), (34, 57)], 31):
-        place(f"C{n}", x, y, "Capacitor_SMD.3dshapes/C_0805_2012Metric", top, group="CPU")
+    place("J6", JACK_DEPTH / 2 - JACK_LIP, 95, "5301-4P4C", top, -90, "CPU")
+    place("SW1", 46, 42, "Button_Switch_SMD.3dshapes/SW_Push_1P1T_NO_CK_KMR2", top, group="CPU")
 
 
-def driver(i, x, y):
-    name = ("ROT", "SHUT")[i]
-    # Four asymmetric, independent M3 power joints. No motor conductor on signal header.
-    top = shield(
-        name,
-        x,
-        y,
-        62,
-        46,
-        DRIVE_Z,
-        [(6, 6), (56, 6), (6, 40), (50, 40)],
-        (4, 23),
-        "G" + str(i + 1) + "   /   " + name,
-    )
+def driver(i):
+    card = CARDS[1 if i else 2]
+    x, y, _, _ = card.outline
+    name = card.ref
+    top = mount(card)
     place(f"G{i + 1}", x + 25, y + 23, "G2", top + 4, group=name)
     links = bounds(OUT / "LINKS.step")
     place(
@@ -277,53 +263,87 @@ def driver(i, x, y):
         top,
         group=name,
     )
-    # Sensing stays on the base, under the removable module.
-    place(f"R{30 + i}", x + 52, y + 30, "Resistor_SMD.3dshapes/R_2512_6332Metric")
-    for j in range(2):
-        ic("U" + str(21 + 2 * i + j), x + 32 + j * 10, y + 30, 8)
+    # Bus shunt and motor paths stay off the perforated signal grid.
+    r = f"R{30 + i}"
+    place(r, x + 32, y + 42, solid(r, 17, 6, 4, METAL), top, group=name)
+
+
+def adapters():
+    # Do not display a bare SOIC where a 0.6 inch adapter will actually go.
+    positions = {}
+    with Path("build/retrofit/bench/carrier.csv").open(encoding="utf-8-sig") as source:
+        for row in list(csv.reader(source, delimiter=";"))[1:]:
+            zone, pad, ref, net, xx, yy, layer = row
+            if point(zone, pad) != (float(xx), float(yy)):
+                raise ValueError("Regenerate the carrier coordinates")
+            if ref.startswith("Х"):
+                continue
+            positions.setdefault(ref.split(".")[0], []).append((float(xx), float(yy), layer))
+    created = set()
+    for ref, points in positions.items():
+        first, last = points[0], points[-1]
+        x = sum(p[0] for p in points) / len(points)
+        y = sum(p[1] for p in points) / len(points)
+        upper = first[2] == "CTRL"
+        z = RISE + THICK if upper else 0
+        group = "CPU" if upper else ""
+        if ref.startswith("U"):
+            count = len(points)
+            model = "SOIC" + str(count)
+            if model not in created:
+                created.add(model)
+                solid(model, 18, (count // 2 - 1) * 2.54 + 4, 4, (0.08, 0.32, 0.22))
+            place("ADP" + ref, x, y, model, z, group=group)
+            ic(ref, x, y, count, z + 4, group)
+        else:
+            model = "RC" if ref.startswith("C") else "RES"
+            if model not in created:
+                created.add(model)
+                solid(
+                    model,
+                    3.2 if model == "RC" else 7.7,
+                    1.9,
+                    3.5,
+                    (0.68, 0.39, 0.16) if model == "RC" else (0.23, 0.53, 0.74),
+                )
+            place(ref, x, y, model, z, 90 if first[0] == last[0] else 0, group)
 
 
 def base():
-    blue = (0.09, 0.33, 0.58)
-    place("PS1", 18, 103, solid("DC", 27, 21, 13, (0.13, 0.21, 0.26)))
-    place("K0", 111, 121, solid("CUT", 26, 25, 26, blue))
-    place("K1", 66, 125, solid("DOCK", 44, 38, 39, (0.12, 0.17, 0.23)))
+    for name, x, y, w, h, t in (
+        ("DC", 31, 132, 27, 21, 13),
+        ("Q0", 122, 120, 28, 27, 16),
+        ("Q1", 88, 118, 33, 24, 16),
+        ("A1", 58, 131, 22, 22, 10),
+        ("A2", 80, 138, 20, 13, 10),
+        ("A4", 99, 138, 16, 13, 10),
+    ):
+        place(
+            "PS1" if name == "DC" else name,
+            x,
+            y,
+            solid(
+                name, w, h, t, (0.14, 0.26, 0.31) if name.startswith("A") else (0.09, 0.33, 0.58)
+            ),
+        )
     fuse = "Fuse.3dshapes/Fuseholder_Blade_Mini_Keystone_3568"
-    for ref, x, y in [("F1", 111, 141), ("F2", 149, 30), ("F3", 149, 19)]:
+    for ref, x, y in [("F1", 124, 141), ("F2", 149, 30), ("F3", 149, 19)]:
         place(ref, x, y, fuse)
     # KiCad's side-pin HB9500 is a volume proxy only, not a verified KEFA land pattern.
     terminal = "TerminalBlock_Ningbo-Kagnex.3dshapes/TerminalBlock_Ningbo-Kagnex_HB9500_1x02_P9.5mm"
-    for ref, y, text in [
-        ("J8", 50, "SHUT"),
-        ("J7", 74, "ROT"),
-        ("J2", 97, "STOP"),
-        ("J1", 120, "12V"),
-    ]:
+    for ref, y, text in TERMINALS:
         place(ref, 150, y, terminal, rot=90)
         label(150, y + 11.55, ref + "  " + text, 1.05)
     for ref, x, pins, title in [
         ("ENC", 23, 4, "ENC"),
         ("DOCK", 40, 5, "DOCK"),
         ("FIELD", 60, 6, "FIELD"),
-        ("LOCAL", 57, 6, "LOCAL"),
     ]:
-        y = 96 if ref == "LOCAL" else 7
+        y = 7
         place(ref, x, y, f"Connector_JST.3dshapes/JST_XH_B{pins}B-XH-A_1x0{pins}_P2.50mm_Vertical")
         label(x, y + 5.5, title, 1.25)
-    for i in range(7):
-        x, y = 12 + (i % 4) * 13, 35 + (i // 4) * 20
-        ic(f"U{11 + i}", x, y, 14)
-        place(f"CB{i}", x + 4.6, y - 3, "Capacitor_SMD.3dshapes/C_0805_2012Metric")
-        for j in range(3):
-            place(f"RP{i}_{j}", x - 4.6, y - 3 + 3 * j, "Resistor_SMD.3dshapes/R_0805_2012Metric")
-    for i in range(2):
-        place("ISO" + str(i), 20 + i * 16, 71, "Package_DIP.3dshapes/DIP-8_W7.62mm")
-        ic("MON" + str(i), 47 + i * 8, 71, 8)
-    place("SW1", 39, 97, "Button_Switch_SMD.3dshapes/SW_Push_1P1T_NO_CK_KMR2")
-    label(39, 101, "RESET", 1.15)
-    label(23, 123, "DDW   /   F0", 2)
-    label(23, 129, "FIT ONLY", 1.35)
-    for x, y in supports:
+    adapters()
+    for x, y in SUPPORTS:
         drawing.append(
             f'(gr_circle(center {x} {y})(end {x + 5} {y})(stroke(width 0.25)(type dash))(fill none)(layer "F.SilkS"))'
         )
@@ -337,7 +357,7 @@ def overlap(a, b):
 
 def validate():
     # No drilling assumed. Allow for the screw head/tool at all four provisional mounts.
-    zones = [(x - 5, y - 5, -8, x + 5, y + 5, 65) for x, y in supports]
+    zones = [(x - 5, y - 5, -8, x + 5, y + 5, 65) for x, y in SUPPORTS]
     for ref, box in parts.items():
         x0, y0, z0, x1, y1, _ = box
         if not ((x0 >= 0 or ref in {"USB", "J6"}) and x1 <= W and 0 <= y0 < y1 <= H):
@@ -360,7 +380,7 @@ def validate():
         ):
             continue
         if overlap(p, q):
-            raise ValueError(f"Envelopes overlap: {a}, {b}")
+            raise ValueError(f"Envelopes overlap: {a}, {b} {p} {q}")
         for first, second in [(a, b), (b, a)]:
             if moving[first] and moving[first] != moving[second]:
                 box = parts[first]
@@ -382,9 +402,12 @@ def build():
     bridge_model()
     base()
     controller()
-    driver(1, 74, 3)
-    driver(0, 74, 54)
+    driver(1)
+    driver(0)
     validate()
+    from hardware.retrofit.gauge import print_gauge
+
+    print_gauge(OUT / "DDW-F0-fit.pdf", parts)
     drawing.append(
         f'(gr_rect(start 0 0)(end {W} {H})(stroke(width 0.1)(type default))(fill none)(layer "Edge.Cuts"))'
     )
@@ -404,7 +427,7 @@ def build():
     print(
         len(parts),
         "envelopes checked. Minimum inside depth with 5mm reserve:",
-        round(GAP + THICK + max(v[5] for v in parts.values()) + 5, 2),
+        round(GAP + THICK + max(v[5] for v in parts.values()) + LID, 2),
     )
 
 

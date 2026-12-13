@@ -2083,7 +2083,7 @@
 		)
 		(uuid "2f4d678d-c487-5012-9c09-b5c4a0fbe870")
 	)
-	(label "K1_A"
+	(label "Q1_A"
 		(at 143.51 172.72 180)
 		(effects
 			(font
@@ -2093,7 +2093,7 @@
 		)
 		(uuid "3556d902-ed74-55f7-b65f-1963d767bb43")
 	)
-	(label "K1_A"
+	(label "Q1_A"
 		(at 86.36 201.93 0)
 		(effects
 			(font
@@ -2533,7 +2533,7 @@
 		)
 		(uuid "bd4ae1e9-26f1-5d5e-8b7a-24855f20d21c")
 	)
-	(label "K1_A"
+	(label "Q1_A"
 		(at 69.85 102.87 180)
 		(effects
 			(font
@@ -2810,7 +2810,7 @@
 		)
 		(uuid "81b2b1a3-51ec-541d-a682-720262cb40f3")
 	)
-	(hierarchical_label "K1_A"
+	(hierarchical_label "Q1_A"
 		(shape bidirectional)
 		(at 40.64 102.87 0)
 		(effects
