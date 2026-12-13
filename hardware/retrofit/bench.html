@@ -23,14 +23,14 @@ small{color:#546369}article+article{margin-top:14px}.scroll{overflow:auto}footer
 <main>
 <h1>Монтажная карта стенда</h1>
 <p class="warn"><b>Только логика и имитация сигналов.</b> Отключите DIRECT, мосты, катушки, пульт и двигатели. Перед изменением соединений снимите всё питание, включая USB.</p>
-<div id="files" hidden><a href="purchase.html">Список покупок</a> · <a href="modules.pdf">Схема M1</a> · <a href="modules.html">Инструкция</a> · <a href="parts.csv">Детали макеток</a> · <a href="f0_logic.py" download>Тестер</a></div>
+<div id="files" hidden><a href="purchase.html">Список покупок</a> · <a href="modules.pdf">Схема M1</a> · <a href="modules.html">Инструкция</a> · <a href="parts.csv">Детали макеток</a> · <a href="f0_logic.py" download>Тестер</a> · <a href="bench_ports.py" download>Порты</a></div>
 <nav aria-label="Модули"></nav>
 <article id="all" hidden>
 <h2>Как проверять всю сборку</h2>
 <div class="diagram"><div><b>На столе</b> · ESP32-S3 ↔ BB830 ↔ L &nbsp; · &nbsp; AZ и SH → L и АЦП &nbsp; · &nbsp; ESP32-S3 ↔ W5500 и RS ↔ петля J6</div>
 <div><b>После доработки схемы</b> · DIRECT → K0 → две ветви с предохранителями → мосты → шунты → эквиваленты нагрузок. В ветви заслонки дополнительно K1. Питание логики через F1 и PS1.</div></div>
 <p id="overview">Сначала выполните восемь проверок макеток по bench.md. Остальные строки показывают, что ещё предстоит проверить на рабочем контроллере и объекте. Запишите фактические результаты в копию protocol.csv.</p>
-<div class="scroll" id="stages"></div>
+<div class="scroll" id="stages"></div><div id="routes" class="scroll"></div>
 </article>
 <div class="grid">
 <figure><div class="line"><strong id="side"></strong><button id="flip">Вид со стороны пайки</button></div>
@@ -46,14 +46,14 @@ small{color:#546369}article+article{margin-top:14px}.scroll{overflow:auto}footer
 <article>
 <h2>Подключение тестера</h2>
 <p id="program">ESP32-S3 с Quad PSRAM. После сборки и прозвонки запустите <code>f0_logic.run()</code> вручную. Файл и протокол <code>bench.md</code> входят в комплект.</p>
-<details><summary>BB830 и ESP32-S3</summary>
-<p>Один резистор 1 кОм между E и F в каждой строке. Слева в A вставьте провод от GPIO, справа в J провод к плате L. Номера строк совпадают. B1 и B2 платы L идут к питанию 3,3 В и GND отдельно.</p>
+<details><summary id="jig">BB830 и ESP32-S3</summary>
+<p id="resistors">Один резистор 1 кОм между E и F в каждой строке. Слева в A вставьте провод от GPIO, справа в J провод к плате L. Номера строк совпадают. B1 и B2 платы L идут к питанию 3,3 В и GND отдельно.</p>
 <div id="harness" class="scroll"></div>
 </details>
-<details><summary>Подключение CHAIN</summary>
+<details id="connections"><summary>Подключение CHAIN</summary>
 <p>В CHAIN подключите AZ.Y6 к L.B9 и SH.Y6 к L.B10. Два выхода через резисторы попадают на GPIO9 и GPIO14, настроенные как входы. В режиме L ONLY снимите обе аналоговые платы целиком.</p>
 <p id="stimulus">Установите лабораторные R41 и R51 по 1 кОм. Подавайте только ноль или ±7,04 мВ по инструкции. W5500 проверяется через SPI. Вместо пульта замкните линию TX на RX только на конце RS-232.</p></details>
-<details><summary>Границы проверки</summary><p id="coverage"></p><p>Испытания A1, A2, A4, питания, K0, K1, мостов и проводки требуют отдельной программы приёмки. Фактические результаты вносятся вручную.</p></details>
+<details><summary>Границы проверки</summary><p id="coverage"></p><p id="boundary">Испытания A1, A2, A4, питания, K0, K1, мостов и проводки требуют отдельной программы приёмки. Фактические результаты вносятся вручную.</p></details>
 </article></div></div>
 <footer>Данные из KiCad __REV__ · Цепи с одинаковым именем на разных макетках соединяйте только по инструкции для выбранного режима. Вид со стороны пайки сохраняет исходные адреса отверстий.</footer>
 </main>
@@ -70,8 +70,8 @@ const hints={
 if(data.rev==='M1'){
  document.title='DDW · M1 · Монтажная карта';
  el('supply').textContent='3,3 В   /   5 В только для LM393N';
- el('program').innerHTML='WeAct N8R8 с RGB на GPIO48. Запуск <code>f0_logic.run("M1")</code>. Сначала проверьте распиновку по modules.md. GPIO35–37 не используются.';
- el('overview').textContent='Три паяемые макетки и два готовых модуля. Проверьте восемь строк по modules.md. Запишите результаты в protocol.csv. Для испытаний на куполе нужен отдельный комплект F0.';
+ el('program').innerHTML='WeAct N8R8 с RGB на GPIO48. Запуск <code>f0_logic.run("M1")</code>. Сначала проверьте распиновку по modules.html. GPIO35–37 не используются.';
+ el('overview').textContent='Три паяемые макетки и два готовых модуля. Проверьте восемь строк по modules.html. Запишите результаты в protocol.csv. Для испытаний на куполе нужен отдельный комплект F0.';
  el('stimulus').textContent='На каждой плате соедините B6–B7. B8 свободен для ZERO, на V33 для плюса или на GND для минуса. Менять соединения без питания. Плата MAX3232 работает с петлёй J6.3–J6.4 без пульта.';
  el('files').hidden=false;
  hints.L='DIP-14, ширина 7,62 мм. L ONLY требует отключить AZ и SH. В режиме CHAIN подключаются два LM393N. Только для стенда.';
@@ -129,7 +129,7 @@ function choose(key){
  el('hint').textContent=hints[key];
  const names=Object.keys(d.nets).sort();
  el('net').innerHTML=names.map(n=>'<option>'+n+'</option>').join('');
- el('net').value={L:'ARM',AZ:'AZ_RAW',SH:'SH_RAW',RS:'UART_TX'}[key];
+ el('net').value={L:'ARM',AZ:'AZ_RAW',SH:'SH_RAW',RS:'UART_TX',K:'SAFE'}[key];
  el('headers').innerHTML=table(['Отверстие','Сигнал'],Object.entries(d.ports).map(([p,n])=>[p,link(n)]));
  el('parts').innerHTML=table(['Код','Деталь на стенде','Выводы 1 и последний'],Object.entries(d.parts).map(([r,a])=>[r,d.values[r],a[0]+' · '+a.at(-1)]));
  el('nets').innerHTML=table(['Цепь','Все площадки'],names.map(n=>[link(n),d.nets[n].join(' ')]));
@@ -149,5 +149,22 @@ document.addEventListener('click',e=>{
 });
 el('harness').innerHTML=table(['Ряд','GPIO','L ONLY','CHAIN','Контакт','Сигнал'],data.harness.map(([i,n,p,d])=>[i,p,d,(i===9||i===10)?'←':d,'B'+i,n]));
 el('coverage').textContent=data.count+' проверок уровней прошло на модели логики KiCad. Макет контролирует пять цифровых выходов. Короткие выбросы требуют осциллографа.';
-choose('L');
+if(data.rev==='M2'){
+ el('files').hidden=false;
+ el('files').insertAdjacentHTML('beforeend',' · <a href="../retrofit.pdf">Логика L, лист 02</a> · <a href="wiring.csv">Внешние соединения</a> · <a href="protocol.csv">Протокол</a> · <a href="../modules/index.html">Этап M1</a>');
+ document.querySelector('.diagram').innerHTML='<div><b>Питание</b> · 12 В → F1 → STOP → HOLD → K0 → D1 → отдельные F2 и F3</div><div><b>Вращение</b> · G1 Pololu 18v17 → R30 (0,1 Ом, U21 INA240A1) → R32 (39 Ом) → мотор AZ → G1</div><div><b>Заслонка</b> · G2 Pololu 18v17 → R31 (0,1 Ом, U23 INA240A1) → R33 (39 Ом) → K1 → S5 и S6 → мотор SH → K1 → G2</div>';
+ el('overview').textContent='Сначала проверить все цепи без питания. Оба моста и шунта устанавливаются отдельно на основании. Таблица внешних соединений находится под протоколом.';
+ el('routes').innerHTML='<h2>Внешние соединения</h2>'+table(['Цепь','Контакты'],data.routes.map(r=>r.slice(0,2)));
+ el('program').innerHTML='Снимите жгут M1. Запускайте только <code>motors.run()</code> с отдельным жгутом M2. Кнопку S2 нажать после запроса программы.';
+ el('jig').textContent='Жгут M2 · ESP32-S3 ↔ L';
+ el('resistors').textContent='На стрелке → ESP32 управляет цепью. На ← только считывает. Выходные резисторы 1 кОм, входные 22 кОм. Оба конца каждого резистора см. в wiring.csv.';
+ el('harness').innerHTML=table(['L','GPIO','От ESP','Цепь','Ом'],data.harness.map(([i,n,g,d,r])=>['B'+i,g,d,n,r]));
+ el('connections').innerHTML='<summary>Питание и контроль тока</summary><p>AZ и SH питаются от 3,3 В и 5 В. Каждая Y8 идёт только к 3V3 OUT своего G2. B6 и B7 — отдельная измерительная пара. Силовой ток на макетки подавать нельзя.</p>';
+ el('boundary').textContent='Энкодер, питание DIRECT, пульт и штатные приводы проверяются отдельно при приёмке F0.';
+ el('coverage').textContent='Приёмка включает два физических мотора, реле, реальные токи и концевики. Все испытания в протоколе требуют измерений.';
+ hints.L='Та же логика DIP-14. Обратные сигналы от K, AZ и SH. На стойках с мостами используйте отдельный силовой жгут.';
+ hints.K='U30 управляет K1. Входы PULSE, P12, M12 принимают только стабилизированные 12 В стенда. Проверить делители перед соединением с L.';
+ for(const id of ['AZ','SH'])hints[id]='Усилитель INA240A1D на переходнике 15,24 мм. B6 и B7 идут к отдельным отводам R100. Подача питания G2 на макетку запрещена. Y8 только от 3V3 OUT своего моста.';
+}
+choose(data.rev==='M2'?'all':'L');
 </script></html>

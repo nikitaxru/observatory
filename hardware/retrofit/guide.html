@@ -18,14 +18,14 @@ h1,h2{line-height:1.22;letter-spacing:-.028em}
 h1{font-size:clamp(24px,3.5vw,36px);margin:8px 0 20px}
 h2{margin:32px 0 14px;font-size:23px}
 p,li{max-width:92ch}
-table{background:white;border-collapse:collapse;width:100%;font-size:15px}
+table{overflow-wrap:anywhere;background:white;border-collapse:collapse;width:100%;font-size:15px}
 td,th{padding:12px 14px;text-align:left;border-bottom:1px solid #d2dcdc;vertical-align:top}
 th{background:#deebe7}
-td:first-child{min-width:175px;font-weight:560}
+td:first-child{min-width:140px;font-weight:560}
 tr:has(input:not(:checked)){background:#e9edeb;color:#5e696d}
 tr:has(input:not(:checked)) a{color:#55666e}
 input{width:19px;height:19px;vertical-align:middle;margin:0 9px 3px 0;accent-color:#007970;cursor:pointer}
-.pick td:last-child,.pick td:nth-child(2){white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.pick td:last-child,.pick td:nth-child(2),.pick th:nth-child(2){white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 .pick td:first-child{width:26%}
 .pick td:last-child{font-weight:650}
 aside{position:sticky;top:0;background:#deeee9;border-bottom:1px solid #b5cdc5;z-index:1}
@@ -55,7 +55,7 @@ pre{padding:14px;white-space:pre-wrap}
 @media print{header,button,.bar span,.pick tr:has(input:not(:checked)){display:none}aside{position:static}tr{break-inside:avoid}body,table{font-size:10pt}}
 </style>
 <header><nav><b>DDW · M1</b><a href="purchase.html">Покупки</a><a href="modules.html">Инструкция</a><a href="index.html">Монтаж</a><a href="modules.pdf">Схема</a></nav></header>
-<aside hidden><div class="bar"><b>Выбрано</b><output aria-live="polite"></output><span>Без резисторов, расходников и доставки. Снимите галочки с того, что уже есть.</span><button id="reset">Сначала</button><button id="print">Печать</button></div></aside>
+<aside hidden><div class="bar"><b>Выбрано</b><output aria-live="polite"></output><span>Только строки с ценой</span><button id="reset">Весь стенд</button><button id="power">Добавить к M1</button><button id="base">Только M1</button><button id="print">Печать</button></div></aside>
 <main>__CONTENT__</main>
 <script>
 const picks=[];
@@ -71,7 +71,7 @@ for(const table of document.querySelectorAll('table')){
   check.defaultChecked=titles[0]==='Купить';
   check.setAttribute('aria-label',row.cells[0].textContent);
   row.cells[0].prepend(check);
-  picks.push([check,Number(row.cells[3].textContent)]);
+  picks.push([check,Number(row.cells[3].textContent),table]);
  }
 }
 function total(){
@@ -81,7 +81,13 @@ function total(){
 if(picks.length){
  document.querySelector('aside').hidden=false;
  document.addEventListener('change',total);
- document.getElementById('reset').onclick=()=>{for(const [box] of picks)box.checked=box.defaultChecked;total()};
+ for(const key of ['reset','base','power']){
+  document.getElementById(key).onclick=()=>{
+   const first=picks[0][2];
+   for(const [box,,table] of picks)box.checked=box.defaultChecked&&(key==='reset'||(key==='power')===(table===first));
+   total();
+  };
+ }
  document.getElementById('print').onclick=()=>window.print();
  total();
 }

@@ -2,6 +2,7 @@
 
 import csv
 import json
+import shutil
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -14,7 +15,13 @@ from examples.f0_logic import DRIVE, GPIO, M1_GPIO, READ, check_adc, coupled, ex
 from hardware.logic import node_map, schematic, unpopulated
 from hardware.retrofit.check import check, gate_model
 
-TITLES = {"L": "Блокировки", "AZ": "Ток вращения", "SH": "Ток заслонки", "RS": "AudioStar"}
+TITLES = {
+    "K": "Реле и контроль",
+    "L": "Блокировки",
+    "AZ": "Ток вращения",
+    "SH": "Ток заслонки",
+    "RS": "AudioStar",
+}
 # Functional terminals only. Never use the abstract symbol pin numbers as connector numbers.
 REVIEW = {
     "A1": "Аппаратный таймер, защёлка, взвод и управление K0",
@@ -272,6 +279,44 @@ def check_modules(root, layout):
         raise ValueError("5 V escaped comparator supply")
 
 
+def board_document(code, height, parts, ports, nodes, values, used):
+    pins = {}
+    for ref, holes in parts.items():
+        if ref in used or {i for r, i in nodes if r == ref} != set(range(1, len(holes) + 1)):
+            raise ValueError(f"Verify footprint {ref}")
+        used.add(ref)
+        for i, hole in enumerate(holes, 1):
+            if hole in ports or hole in pins:
+                raise ValueError(f"Collision {code} {hole}")
+            pins[hole] = [f"{ref}.{i}", nodes[ref, i]]
+    nets = {n for _, n in pins.values()}
+    if set(ports.values()) - nets:
+        raise ValueError(f"Header does not match {code}")
+    for hole, net in ports.items():
+        pins[hole] = ["Х" + hole, net]
+    groups = defaultdict(list)
+    for hole, (label, net) in pins.items():
+        if hole[0] not in ascii_uppercase or not 1 <= int(hole[1:]) <= height:
+            raise ValueError(hole)
+        if not net.startswith("unconnected-"):
+            groups[net].append(hole)
+    if any(len(points) < 2 for points in groups.values()):
+        raise ValueError(f"Open on {code}")
+    # If KiCad moves a net off this island it must still have a physical terminal.
+    external = {net for (ref, _), net in nodes.items() if ref not in parts}
+    if (nets & external) != set(ports.values()):
+        raise ValueError(f"Check interconnects {code}: {(nets & external) ^ set(ports.values())}")
+    return dict(
+        title=TITLES[code],
+        rows=height,
+        parts=parts,
+        pins=pins,
+        nets=groups,
+        ports=ports,
+        values={r: values[r] for r in parts},
+    )
+
+
 def boards_for(root, modules=None):
     doc = {}
     used = set()
@@ -288,43 +333,7 @@ def boards_for(root, modules=None):
                     values[ref] = DIP[values[ref]]
         if modules is None:
             values.update(R41="1k 0.1% (стенд)", R51="1k 0.1% (стенд)")
-        pins = {}
-        for ref, holes in parts.items():
-            if ref in used or {i for r, i in nodes if r == ref} != set(range(1, len(holes) + 1)):
-                raise ValueError(f"Verify footprint {ref}")
-            used.add(ref)
-            for i, hole in enumerate(holes, 1):
-                if hole in ports or hole in pins:
-                    raise ValueError(f"Collision {code} {hole}")
-                pins[hole] = [f"{ref}.{i}", nodes[ref, i]]
-        nets = {n for _, n in pins.values()}
-        if set(ports.values()) - nets:
-            raise ValueError(f"Header does not match {code}")
-        for hole, net in ports.items():
-            pins[hole] = ["Х" + hole, net]
-        groups = defaultdict(list)
-        for hole, (label, net) in pins.items():
-            if hole[0] not in ascii_uppercase or not 1 <= int(hole[1:]) <= height:
-                raise ValueError(hole)
-            if not net.startswith("unconnected-"):
-                groups[net].append(hole)
-        if any(len(points) < 2 for points in groups.values()):
-            raise ValueError(f"Open on {code}")
-        # If KiCad moves a net off this island it must still have a physical terminal.
-        external = {net for (ref, _), net in nodes.items() if ref not in parts}
-        if (nets & external) != set(ports.values()):
-            raise ValueError(
-                f"Check interconnects {code}: {(nets & external) ^ set(ports.values())}"
-            )
-        doc[code] = dict(
-            title=TITLES[code],
-            rows=height,
-            parts=parts,
-            pins=pins,
-            nets=groups,
-            ports=ports,
-            values={r: values[r] for r in parts},
-        )
+        doc[code] = board_document(code, height, parts, ports, nodes, values, used)
     source = root if modules is None else modules
     values = {c.get("ref"): c.findtext("value") for c in source.findall("./components/comp")}
     if modules is None and used | set(REVIEW) | {r for r, v in values.items() if "TBD" in v} != set(
@@ -347,13 +356,42 @@ def save_csv(dest, header, rows):
         writer.writerows(rows)
 
 
-def guide(dest, name, title):
+def export_maps(dest, boards):
+    save_csv(
+        dest / "pads.csv",
+        ["Модуль", "Отверстие", "Контакт", "Цепь"],
+        ((b, h, ref, n) for b, data in boards.items() for h, (ref, n) in data["pins"].items()),
+    )
+    save_csv(
+        dest / "continuity.csv",
+        ["Модуль", "Цепь", "Точки одной цепи", "Факт"],
+        (
+            (b, n, " ".join(holes), "")
+            for b, data in boards.items()
+            for n, holes in data["nets"].items()
+        ),
+    )
+    save_csv(
+        dest / "parts.csv",
+        ["Модуль", "Деталь", "Количество", "Обозначения"],
+        (
+            (b, v, k, ", ".join(r for r, value in data["values"].items() if value == v))
+            for b, data in boards.items()
+            for v, k in Counter(data["values"].values()).items()
+        ),
+    )
+
+
+def guide(dest, name, title, motors=False):
     """Render the same sources used in Git, with links local to the unpacked kit."""
     source = Path("docs", name + ".md")
     html = markdown.markdown(source.read_text(), extensions=["tables", "fenced_code"])
-    for page in ("modules", "purchase"):
+    for page in ("modules", "purchase", "motors"):
         html = html.replace(f'href="{page}.md"', f'href="{page}.html"')
     template = Path(__file__).with_name("guide.html").read_text()
+    if motors:
+        template = template.replace("DDW · M1", "DDW · M2").replace("modules.", "motors.")
+        html = html.replace('href="modules.html"', 'href="../modules/modules.html"')
     target = dest / (name + ".html")
     target.write_text(template.replace("__TITLE__", title).replace("__CONTENT__", html))
     return target
@@ -390,20 +428,7 @@ def generate(path, root, modules=None):
             for i, n, p, d in harness
         ),
     )
-    save_csv(
-        dest / "pads.csv",
-        ["Модуль", "Отверстие", "Контакт", "Цепь"],
-        ((b, h, ref, n) for b, data in boards.items() for h, (ref, n) in data["pins"].items()),
-    )
-    save_csv(
-        dest / "continuity.csv",
-        ["Модуль", "Цепь", "Точки одной цепи", "Факт"],
-        (
-            (b, n, " ".join(holes), "")
-            for b, data in boards.items()
-            for n, holes in data["nets"].items()
-        ),
-    )
+    export_maps(dest, boards)
     save_csv(
         dest / "schematic.csv",
         ["Код", "Значение " + rev, "Макет", "Примечание", "Условные выводы KiCad"],
@@ -412,21 +437,12 @@ def generate(path, root, modules=None):
                 r,
                 v,
                 owned.get(r, "вне макеток"),
-                "Условные номера, см. modules.md"
+                "Условные номера, см. modules.html"
                 if modular
                 else REVIEW.get(r, "требует расчёта" if "TBD" in v else ""),
                 " ".join(f"{i}={n}" for (ref, i), n in sorted(nodes.items()) if ref == r),
             )
             for r, v in values.items()
-        ),
-    )
-    save_csv(
-        dest / "parts.csv",
-        ["Модуль", "Деталь", "Количество", "Обозначения"],
-        (
-            (b, v, k, ", ".join(r for r, value in data["values"].items() if value == v))
-            for b, data in boards.items()
-            for v, k in Counter(data["values"].values()).items()
         ),
     )
     with Path(__file__).with_name("acceptance.csv").open(encoding="utf-8") as source:
@@ -451,40 +467,46 @@ def generate(path, root, modules=None):
     (dest / "index.html").write_text(
         template.replace("__REV__", rev).replace("__FIXTURE__", payload.replace("<", r"\u003c"))
     )
-    with ZipFile(path.parent / f"DDW-{rev}-bench.zip", "w", ZIP_DEFLATED) as archive:
-        for file in (
-            "index.html",
-            "pads.csv",
-            "parts.csv",
-            "continuity.csv",
-            "fixture.csv",
-            "protocol.csv",
-            "schematic.csv",
-        ):
-            archive.write(dest / file, file)
-        (dest / "f0_logic.py").write_bytes(Path("examples/f0_logic.py").read_bytes())
-        for file in (dest / "f0_logic.py", path.with_suffix(".pdf")):
-            archive.write(file, file.name)
-        if not modular:
-            archive.write("docs/bench.md", "bench.md")
-        else:
-            for file in (
-                guide(dest, "modules", "Инструкция"),
-                guide(dest, "purchase", "Покупки"),
-                dest / "modules.pdf",
-                Path("docs/modules.md"),
-                Path("docs/purchase.md"),
-            ):
-                archive.write(file, file.name)
-            for name in ("modules.kicad_pro", "modules.kicad_sch", "M1.kicad_sym", "sym-lib-table"):
-                archive.write(Path(__file__).with_name("modules") / name, "kicad/" + name)
+    for name in ("f0_logic.py", "bench_ports.py"):
+        shutil.copyfile(Path("examples", name), dest / name)
+    if modular:
+        guide(dest, "modules", "Инструкция")
+        guide(dest, "purchase", "Покупки")
+    else:
+        shutil.copyfile("docs/bench.md", dest / "bench.md")
     print(
         f"{rev} bench: {len(owned)} parts on perfboards, {len(nodes)} pins in XML, "
         f"{steps} simulated readings. No physical hardware tested."
     )
 
 
+def package(base):
+    """Optional export. Do not include local logs or previously exported archives."""
+    common = "index.html parts.csv pads.csv continuity.csv protocol.csv fixture.csv schematic.csv bench_ports.py"
+    extra = {
+        "bench": "f0_logic.py bench.md",
+        "modules": "f0_logic.py modules.pdf modules.html purchase.html",
+        "motors": "motors.py motors.pdf motors.html purchase.html wiring.csv",
+    }
+    with ZipFile(base / "DDW-bench.zip", "w", ZIP_DEFLATED) as archive:
+        archive.write(base / "retrofit.pdf", "retrofit.pdf")
+        for folder, names in extra.items():
+            for name in (common + " " + names).split():
+                archive.write(base / folder / name, folder + "/" + name)
+        for folder, library in (("modules", "M1"), ("motors", "M2")):
+            for name in (
+                folder + ".kicad_pro",
+                folder + ".kicad_sch",
+                library + ".kicad_sym",
+                "sym-lib-table",
+            ):
+                archive.write(Path(__file__).parent / folder / name, "kicad/" + folder + "/" + name)
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "--zip":
+        package(Path(sys.argv[2]))
+        sys.exit(0)
     path = Path(sys.argv[1])
     check(path)
     root = schematic(path.read_bytes(), "F0")

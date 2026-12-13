@@ -128,7 +128,7 @@ demo:
 conform:
 	$(PY) -m sim.conform
 
-.PHONY: retrofit retrofit-bench retrofit-fit retrofit-modules
+.PHONY: retrofit retrofit-bench retrofit-fit retrofit-modules retrofit-motors retrofit-bench-zip
 KICAD_CLI ?= kicad-cli
 F0 := build/retrofit
 FIT := $(F0)/4p4c/DDW-F0
@@ -146,9 +146,22 @@ retrofit-modules:
 	"$(KICAD_CLI)" sch export netlist --format kicadxml -o $(F0)/modules/modules.xml $(M1_SCH)
 	"$(KICAD_CLI)" sch export pdf --exclude-pdf-property-popups -o $(F0)/modules/modules.pdf $(M1_SCH)
 
-retrofit-bench: retrofit retrofit-modules
+M2_SCH := hardware/retrofit/motors/motors.kicad_sch
+retrofit-motors:
+	@mkdir -p $(F0)/motors
+	"$(KICAD_CLI)" sch erc --exit-code-violations -o $(F0)/motors/erc.txt $(M2_SCH)
+	"$(KICAD_CLI)" sch export netlist --format kicadxml -o $(F0)/motors/motors.xml $(M2_SCH)
+	"$(KICAD_CLI)" sch export pdf --exclude-pdf-property-popups -o $(F0)/motors/motors.pdf $(M2_SCH)
+
+retrofit-bench: retrofit retrofit-modules retrofit-motors
 	$(PY) -m hardware.retrofit.bench $(F0)/retrofit.xml
 	.venv/bin/mpy-cross -march=xtensawin -o $(F0)/bench/f0_logic.mpy examples/f0_logic.py
+	.venv/bin/mpy-cross -march=xtensawin -o $(F0)/motors/bench_ports.mpy examples/bench_ports.py
+	.venv/bin/mpy-cross -march=xtensawin -o $(F0)/motors/motors.mpy examples/motors.py
+	$(PY) -m hardware.retrofit.power $(F0)
+
+retrofit-bench-zip: retrofit-bench
+	$(PY) -m hardware.retrofit.bench --zip $(F0)
 
 retrofit-fit:
 	build/cadenv/bin/python -m hardware.retrofit.assembly
