@@ -7,6 +7,28 @@ from pathlib import Path
 from hardware.logic import node_map, schematic
 
 
+def gate_model(root):
+    nodes = node_map(root)
+    parts = {c.get("ref"): c.findtext("value") for c in root.findall("./components/comp")}
+    gates = []
+    for ref in ("U11", "U12", "U13", "U14", "U15"):
+        if (nodes[ref, 7], nodes[ref, 14]) != ("GND", "V33") or parts[ref] not in {
+            "SN74HCS08D",
+            "SN74HCS00D",
+        }:
+            raise ValueError(ref)
+        for a, b, y in [(1, 2, 3), (4, 5, 6), (9, 10, 8), (12, 13, 11)]:
+            gates.append((nodes[ref, a], nodes[ref, b], nodes[ref, y], parts[ref] == "SN74HCS00D"))
+
+    def settle(inputs, latched):
+        state = dict(inputs, AZ_Q=latched[0], SH_Q=latched[1])
+        for a, b, y, inv in gates:
+            state[y] = (state[a] & state[b]) ^ inv
+        return state
+
+    return settle
+
+
 def check(path):
     root = schematic(path.read_bytes(), "F0")
     nets = root.findall("./nets/net")
@@ -92,21 +114,7 @@ def check(path):
         "SN74HCS74D",
     )
     expect("U17", "V33 DIR ARM V33 DIR_Q - GND - - V33 GND GND GND V33", "SN74HCS74D")
-    gates = []
-    for ref in ("U11", "U12", "U13", "U14", "U15"):
-        if (nodes[ref, 7], nodes[ref, 14]) != ("GND", "V33") or parts[ref] not in {
-            "SN74HCS08D",
-            "SN74HCS00D",
-        }:
-            raise ValueError(ref)
-        for a, b, y in [(1, 2, 3), (4, 5, 6), (9, 10, 8), (12, 13, 11)]:
-            gates.append((nodes[ref, a], nodes[ref, b], nodes[ref, y], parts[ref] == "SN74HCS00D"))
-
-    def settle(inputs, latched):
-        state = dict(inputs, AZ_Q=latched[0], SH_Q=latched[1])
-        for a, b, y, inv in gates:
-            state[y] = (state[a] & state[b]) ^ inv
-        return state
+    settle = gate_model(root)
 
     names = "SAFE KEY INDEX PROOF MIRROR AZ_OK SH_OK SELECT ARM PWM".split()
     checks = 0

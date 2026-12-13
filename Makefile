@@ -21,6 +21,7 @@ help:
 	    'viewer    Embed the exported models into an offline 3D viewer' \
 	    'kit       Export both boards, viewer, breadboard and complete prototype kit' \
 	    'retrofit     Check DDW-F0 schematic, exercise interlocks and export PDF' \
+	    'retrofit-bench Export isolated perfboard maps, tester and bench protocol' \
 	    'retrofit-fit Render the DDW-F0 mechanical mock-up after cabinet-setup' \
 	    'cabinet-setup  Install the isolated CAD tools and fetch the Pololu STEP' \
 	    'cabinet   Build the enclosure, wiring and guide after boards and cabinet-setup' \
@@ -127,7 +128,7 @@ demo:
 conform:
 	$(PY) -m sim.conform
 
-.PHONY: retrofit retrofit-fit
+.PHONY: retrofit retrofit-bench retrofit-fit
 KICAD_CLI ?= kicad-cli
 F0 := build/retrofit
 FIT := $(F0)/4p4c/DDW-F0
@@ -137,6 +138,10 @@ retrofit:
 	"$(KICAD_CLI)" sch export netlist --format kicadxml -o $(F0)/retrofit.xml hardware/retrofit/retrofit.kicad_sch
 	$(PY) -m hardware.retrofit.check $(F0)/retrofit.xml
 	"$(KICAD_CLI)" sch export pdf --exclude-pdf-property-popups -o $(F0)/retrofit.pdf hardware/retrofit/retrofit.kicad_sch
+
+retrofit-bench: retrofit
+	$(PY) -m hardware.retrofit.bench $(F0)/retrofit.xml
+	.venv/bin/mpy-cross -march=xtensawin -o $(F0)/bench/f0_logic.mpy examples/f0_logic.py
 
 retrofit-fit:
 	build/cadenv/bin/python -m hardware.retrofit.assembly

@@ -8,7 +8,7 @@
 
 **[DDW-F0 для штатного синего корпуса](docs/retrofit.md)** заменяет центральную плату. Питание от DIRECT существующего блока Technical Innovations. На основании размещены три съёмных модуля. Два управляют приводами, третий объединяет ESP32-S3, Ethernet, USB-C и [гнездо 4P4C для AudioStar](docs/retrofit.md#audiostar-и-j6). Windows-сервер остаётся отдельно.
 
-[Проект KiCad](hardware/retrofit/retrofit.kicad_pro) · [Сеть и GPIO](docs/lan.md) · [Проверка блокировок](hardware/retrofit/check.py) · [Обмер и крепления](docs/ddw-fit.md) · [Модель для примерки](hardware/retrofit/assembly.py)
+[Сборка и проверка макета F0](docs/bench.md) · [Проект KiCad](hardware/retrofit/retrofit.kicad_pro) · [Сеть и GPIO](docs/lan.md) · [Проверка блокировок](hardware/retrofit/check.py) · [Обмер и крепления](docs/ddw-fit.md) · [Модель для примерки](hardware/retrofit/assembly.py)
 
 В F0 готовы функциональная схема, схемы логики и измерения тока и 3D-макет. Разводки, допуска к установке и прошивки ESP32 пока нет. Старый шкаф и заводские архивы Station E относятся к другой версии.
 
