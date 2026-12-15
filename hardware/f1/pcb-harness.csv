@@ -1,0 +1,9 @@
+Разъём;Пин;Цепь;Подключение
+J1;1;VIN_FUSED;Плюс DLED через F2 и XT60 в жгуте
+J1;2;PGND;Минус DLED через XT60
+J2;1;VIN_FUSED;ALL STOP COM
+J2;2;VM;ALL STOP NO
+J3;1;ROT_A;SW25 ПЛАТА A
+J3;2;ROT_B;SW25 ПЛАТА B
+J4;1;PL_A;SW28 ПЛАТА A
+J4;2;PL_B;SW28 ПЛАТА B

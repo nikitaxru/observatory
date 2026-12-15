@@ -1,0 +1,19 @@
+Позиции;Номинал KiCad;Корпус;Две платы;Кандидат;Назначение;Партия;USD за шт;Каталог
+U1;DRV8701ERGER;VQFN-24 RGE0024F;2;TI DRV8701ERGER;Управление PH/EN, контроль тока, питание 3V3;2;1.1063;https://www.lcsc.com/product-detail/C90964.html
+Q1 Q2 Q3 Q4 Q5;AON7140;DFN3.3x3.3-8 EP1;10;AOS AON7140;Четыре ключа моста и входной ключ;10;0.7490;https://www.lcsc.com/product-image/C2758662.html
+Q6;MMBT3904;SOT-23;2;Diotec MMBT3904;Закрытие Q5 при обратной полярности;20;0.0354;https://www.lcsc.com/product-detail/C212794.html
+D1;1N4148WS;SOD-323;2;Blue Rocket 1N4148WS;Цепь эмиттера Q6;50;0.0095;https://www.lcsc.com/product-detail/C305438.html
+D2;BZT52C4V3S;SOD-323;2;JSCJ BZT52C4V3S;Ограничение напряжения SLP;;;https://www.lcsc.com/product-detail/C22610.html
+R1;10k;0603;2;RC0603FR-0710KL;Подача VCP на Q5;;;
+R2;43k;0603;2;RC0603FR-0743KL;Смещение Q6;;;
+R3;22k;0603;2;RC0603FR-0722KL;Верх делителя SLP от VM;;;
+R4;8k2;0603;2;RC0603FR-078K2L;Низ делителя SLP;;;
+R5;200k;0603;2;RC0603FR-07200KL;Выбор IDRIVE;;;
+R6;210k;0603;2;RC0603FR-07210KL;Верх делителя VREF от DVDD;;;
+R7;24k9;0603;2;RC0603FR-0724K9L;Низ делителя VREF, исходный расчёт;;;
+R8;1m / 2W / 1%;2512;2;HoLRMC2512-2W-1mR-1%;Внутренний шунт, проверить посадку и импульсный режим;5;0.0892;https://www.lcsc.com/product-detail/C2985674.html
+C1 C3;100n / 50V;0603;4;CL10B104KB8NNNC;VM и летающий конденсатор CPH/CPL, X7R;100;0.0088;https://www.lcsc.com/product-detail/C1591.html
+C2;1u / 25V;0603;2;CL10A105KA8NNNC;VCP к VM, проверить ёмкость под смещением;50;0.0278;https://www.lcsc.com/product-detail/C5673.html
+C4 C5;1u / 10V;0603;4;CL10A105KA8NNNC;AVDD и DVDD, допускается тот же номинал на 25 В из партии C2;;;
+C6;10n / 16V;0603;2;CL10B103KB8NNNC;Фильтр VREF, вариант на 50 В;50;0.0097;https://www.lcsc.com/product-detail/C1589.html
+C7;10u / 50V;1210;2;CL32B106KBJNFNE;Локальный X7R, дополнительно нужен внешний накопительный конденсатор F0;5;0.3591;https://www.lcsc.com/product-detail/C18739.html

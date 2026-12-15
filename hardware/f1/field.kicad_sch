@@ -1,0 +1,3356 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "14ebe8a3-ac99-5329-b888-609a1af1949e")
+	(paper "User" 485 776)
+	(title_block
+		(title "Пластины и входы купола")
+		(date "2026-12-15")
+		(rev "8")
+		(comment 1 "DDW F1 · СХЕМА УСТАНОВКИ")
+		(company "school29.ru")
+		(comment 2 "German Zaitsev · Nikita Samoylov")
+	)
+	(lib_symbols
+(symbol "F1PCB:WDBAV199" (pin_names (offset 0.762))(in_bom yes)(on_board yes)
+    (property "Reference" "D" (at 0 7.62 0)(effects(font(size 1.27 1.27))))
+    (property "Value" "WDBAV199" (at 0 5.08 0)(effects(font(size 1.27 1.27))))
+    (symbol "WDBAV199_0_1" (rectangle (start -5.08 3.81)(end 10.16 -3.81)(stroke(width 0.254)(type default))(fill(type background))))
+    (symbol "WDBAV199_1_1" (pin passive line (at -7.62 0 0)(length 2.54)(name "A1"(effects(font(size 1 1))))(number "1"(effects(font(size 1 1)))))(pin passive line (at 12.7 -2.54 180)(length 2.54)(name "K2"(effects(font(size 1 1))))(number "2"(effects(font(size 1 1)))))(pin passive line (at 12.7 2.54 180)(length 2.54)(name "K1/A2"(effects(font(size 1 1))))(number "3"(effects(font(size 1 1)))))))
+		(symbol "F1:BAT54S"
+			(pin_names
+				(offset 0.75)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 10.795 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "BAT54S"
+				(at 0 8.255 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "BAT54S_0_1"
+				(rectangle
+					(start -10.16 5.715)
+					(end 10.16 -5.715)
+					(stroke
+						(width 0.24)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "BAT54S_1_1"
+				(pin passive line
+					(at -13.97 0 0)
+					(length 3.81)
+					(name "A1"
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 13.97 2.54 180)
+					(length 3.81)
+					(name "K2"
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 13.97 -2.54 180)
+					(length 3.81)
+					(name "K1/A2"
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "F1:C"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "C"
+				(at 0 7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "C"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "C_0_1"
+				(polyline
+					(pts
+						(xy -0.5715 -1.778) (xy -0.5715 1.778)
+					)
+					(stroke
+						(width 0.24)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.5715 -1.778) (xy 0.5715 1.778)
+					)
+					(stroke
+						(width 0.24)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_1_1"
+				(pin passive line
+					(at -5.08 0 0)
+					(length 4.5085)
+					(name ""
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 4.5085)
+					(name ""
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "F1:D"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "D"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "D_0_1"
+				(polyline
+					(pts
+						(xy -1.905 1.651) (xy 1.905 0) (xy -1.905 -1.651) (xy -1.905 1.651)
+					)
+					(stroke
+						(width 0.24)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.905 -1.651) (xy 1.905 1.651)
+					)
+					(stroke
+						(width 0.24)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "D_1_1"
+				(pin passive line
+					(at 6.35 0 180)
+					(length 4.445)
+					(name ""
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -6.35 0 0)
+					(length 4.445)
+					(name ""
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "F1:Field"
+			(pin_names
+				(offset 0.75)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 18.415 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Field"
+				(at 0 15.875 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Field_0_1"
+				(rectangle
+					(start -8.89 13.335)
+					(end 8.89 -13.335)
+					(stroke
+						(width 0.24)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "Field_1_1"
+				(pin passive line
+					(at -12.7 10.16 0)
+					(length 3.81)
+					(name "0V"
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 5.08 0)
+					(length 3.81)
+					(name "IR"
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 0 0)
+					(length 3.81)
+					(name "AZ_A"
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -5.08 0)
+					(length 3.81)
+					(name "AZ_B"
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -10.16 0)
+					(length 3.81)
+					(name "INDEX"
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "F1:R"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "R"
+				(at 0 7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "R"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "R_0_1"
+				(rectangle
+					(start -3.429 1.2065)
+					(end 3.429 -1.2065)
+					(stroke
+						(width 0.24)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "R_1_1"
+				(pin passive line
+					(at -7.62 0 0)
+					(length 4.191)
+					(name ""
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 7.62 0 180)
+					(length 4.191)
+					(name ""
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "F1:TP"
+			(pin_names
+				(offset 0.75)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "TP"
+				(at 0 8.255 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "TP"
+				(at 0 5.715 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "TP_0_1"
+				(rectangle
+					(start -2.54 3.175)
+					(end 2.54 -3.175)
+					(stroke
+						(width 0.24)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "TP_1_1"
+				(pin passive line
+					(at -6.35 0 0)
+					(length 3.81)
+					(name ""
+						(effects
+							(font
+								(size 1.08 1.08)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 0.95 0.95)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "F1:AZ_DDW_6P6C" (pin_names (offset 0.75)) (in_bom yes) (on_board yes) (property "Reference" "J" (at 0 22 0) (effects (font (size 1.1 1.1)))) (property "Value" "AZ_DDW_6P6C" (at 0 20 0) (effects (font (size 1.05 1.05)))) (symbol "AZ_DDW_6P6C_0_1" (rectangle (start -12.7 15.24) (end 12.7 -15.24) (stroke (width 0.24) (type default)) (fill (type background)))) (symbol "AZ_DDW_6P6C_1_1" (pin passive line (at -16.51 12.7 0) (length 3.81) (name "WH NC" (effects (font (size 1 1)))) (number "1" (effects (font (size 0.9 0.9))))) (pin passive line (at -16.51 7.62 0) (length 3.81) (name "BK 0V" (effects (font (size 1 1)))) (number "2" (effects (font (size 0.9 0.9))))) (pin passive line (at -16.51 2.54 0) (length 3.81) (name "RD IR" (effects (font (size 1 1)))) (number "3" (effects (font (size 0.9 0.9))))) (pin passive line (at -16.51 -2.54 0) (length 3.81) (name "GN A" (effects (font (size 1 1)))) (number "4" (effects (font (size 0.9 0.9))))) (pin passive line (at -16.51 -7.62 0) (length 3.81) (name "YE B" (effects (font (size 1 1)))) (number "5" (effects (font (size 0.9 0.9))))) (pin passive line (at -16.51 -12.7 0) (length 3.81) (name "BL HOME ISO" (effects (font (size 1 1)))) (number "6" (effects (font (size 0.9 0.9)))))))
+
+(symbol "F1PCB:TLV1704_PW" (pin_names(offset .762))(in_bom yes)(on_board yes)
+(property "Reference" "U" (at 0 24.13 0)(effects(font(size 1 1))))
+(property "Value" "TLV1704_PW" (at 0 21.59 0)(effects(font(size 1 1))))
+(symbol "TLV1704_PW_0_1" (rectangle (start -17.78 20.32)(end 17.78 -20.32)(stroke(width .254)(type default))(fill(type background))))
+(symbol "TLV1704_PW_1_1" (pin open_collector line (at 22.86 7.62 180)(length 5.08)(name "2OUT"(effects(font(size 1 1))))(number "1"(effects(font(size 1 1)))))(pin open_collector line (at 22.86 12.7 180)(length 5.08)(name "1OUT"(effects(font(size 1 1))))(number "2"(effects(font(size 1 1)))))(pin power_in line (at 22.86 17.78 180)(length 5.08)(name "V+"(effects(font(size 1 1))))(number "3"(effects(font(size 1 1)))))(pin input line (at -22.86 17.78 0)(length 5.08)(name "1IN−"(effects(font(size 1 1))))(number "4"(effects(font(size 1 1)))))(pin input line (at -22.86 12.7 0)(length 5.08)(name "1IN+"(effects(font(size 1 1))))(number "5"(effects(font(size 1 1)))))(pin input line (at -22.86 7.62 0)(length 5.08)(name "2IN−"(effects(font(size 1 1))))(number "6"(effects(font(size 1 1)))))(pin input line (at -22.86 2.54 0)(length 5.08)(name "2IN+"(effects(font(size 1 1))))(number "7"(effects(font(size 1 1)))))(pin input line (at -22.86 -2.54 0)(length 5.08)(name "3IN−"(effects(font(size 1 1))))(number "8"(effects(font(size 1 1)))))(pin input line (at -22.86 -7.62 0)(length 5.08)(name "3IN+"(effects(font(size 1 1))))(number "9"(effects(font(size 1 1)))))(pin input line (at -22.86 -12.7 0)(length 5.08)(name "4IN−"(effects(font(size 1 1))))(number "10"(effects(font(size 1 1)))))(pin input line (at -22.86 -17.78 0)(length 5.08)(name "4IN+"(effects(font(size 1 1))))(number "11"(effects(font(size 1 1)))))(pin power_in line (at 22.86 -17.78 180)(length 5.08)(name "V−"(effects(font(size 1 1))))(number "12"(effects(font(size 1 1)))))(pin open_collector line (at 22.86 -7.62 180)(length 5.08)(name "4OUT"(effects(font(size 1 1))))(number "13"(effects(font(size 1 1)))))(pin open_collector line (at 22.86 -2.54 180)(length 5.08)(name "3OUT"(effects(font(size 1 1))))(number "14"(effects(font(size 1 1)))))))
+
+(symbol "F1PCB:Interface2" (pin_names hide) (in_bom yes) (on_board yes) (property "Reference" "J" (at 0 3.81 0) (effects (font (size 1 1))))(property "Value" "Interface2" (at 0 1.905 0) (effects (font (size 1 1))))(symbol "Interface2_0_1" (rectangle (start -2.54 1.27) (end 2.54 -3.81) (stroke (width 0.254) (type default)) (fill (type background))))(symbol "Interface2_1_1" (pin passive line (at -5.08 -0 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1))))) (pin passive line (at -5.08 -2.54 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "2" (effects (font (size 1 1)))))))
+
+(symbol "F1PCB:WD_MOS" (pin_names (offset 0.762))(in_bom yes)(on_board yes)
+    (property "Reference" "Q" (at 0 7.62 0)(effects(font(size 1.27 1.27))))
+    (property "Value" "WD_MOS" (at 0 5.08 0)(effects(font(size 1.27 1.27))))
+    (symbol "WD_MOS_0_1" (rectangle (start -5.08 3.81)(end 10.16 -3.81)(stroke(width 0.254)(type default))(fill(type background))))
+    (symbol "WD_MOS_1_1" (pin passive line (at -7.62 0 0)(length 2.54)(name "G"(effects(font(size 1 1))))(number "1"(effects(font(size 1 1)))))(pin passive line (at 12.7 -2.54 180)(length 2.54)(name "S"(effects(font(size 1 1))))(number "2"(effects(font(size 1 1)))))(pin passive line (at 12.7 2.54 180)(length 2.54)(name "D"(effects(font(size 1 1))))(number "3"(effects(font(size 1 1)))))))
+
+(symbol "F1PCB:TMUX1204_DGS" (pin_names(offset .762))(in_bom yes)(on_board yes)
+(property "Reference" "U" (at 0 12.7 0)(effects(font(size 1 1))))
+(property "Value" "TMUX1204_DGS" (at 0 10.16 0)(effects(font(size 1 1))))
+(symbol "TMUX1204_DGS_0_1" (rectangle(start -12.7 7.62)(end 12.7 -7.62)(stroke(width .254)(type default))(fill(type background))))
+(symbol "TMUX1204_DGS_1_1" (pin input line (at -17.78 5.08 0)(length 5.08)(name "A0"(effects(font(size 1 1))))(number "1"(effects(font(size 1 1)))))(pin passive line (at -17.78 2.54 0)(length 5.08)(name "S1"(effects(font(size 1 1))))(number "2"(effects(font(size 1 1)))))(pin power_in line (at -17.78 0 0)(length 5.08)(name "GND"(effects(font(size 1 1))))(number "3"(effects(font(size 1 1)))))(pin passive line (at -17.78 -2.54 0)(length 5.08)(name "S3"(effects(font(size 1 1))))(number "4"(effects(font(size 1 1)))))(pin input line (at -17.78 -5.08 0)(length 5.08)(name "EN"(effects(font(size 1 1))))(number "5"(effects(font(size 1 1)))))(pin power_in line (at 17.78 5.08 180)(length 5.08)(name "VDD"(effects(font(size 1 1))))(number "6"(effects(font(size 1 1)))))(pin passive line (at 17.78 2.54 180)(length 5.08)(name "S4"(effects(font(size 1 1))))(number "7"(effects(font(size 1 1)))))(pin passive line (at 17.78 0 180)(length 5.08)(name "D"(effects(font(size 1 1))))(number "8"(effects(font(size 1 1)))))(pin passive line (at 17.78 -2.54 180)(length 5.08)(name "S2"(effects(font(size 1 1))))(number "9"(effects(font(size 1 1)))))(pin input line (at 17.78 -5.08 180)(length 5.08)(name "A1"(effects(font(size 1 1))))(number "10"(effects(font(size 1 1)))))))
+
+(symbol "F1PCB:Thermistor" (pin_names(offset .762))(in_bom yes)(on_board yes)
+(property "Reference" "U" (at 0 8.89 0)(effects(font(size 1 1))))
+(property "Value" "Thermistor" (at 0 6.35 0)(effects(font(size 1 1))))
+(symbol "Thermistor_0_1" (rectangle(start -12.7 3.81)(end 12.7 -3.81)(stroke(width .254)(type default))(fill(type background))))
+(symbol "Thermistor_1_1" (pin passive line (at -17.78 1.27 0)(length 5.08)(name "1"(effects(font(size 1 1))))(number "1"(effects(font(size 1 1)))))(pin passive line (at 17.78 1.27 180)(length 5.08)(name "2"(effects(font(size 1 1))))(number "2"(effects(font(size 1 1)))))))
+
+(symbol "F1PCB:BAT54C" (pin_names(offset .762))(in_bom yes)(on_board yes)
+(property "Reference" "U" (at 0 8.89 0)(effects(font(size 1 1))))
+(property "Value" "BAT54C" (at 0 6.35 0)(effects(font(size 1 1))))
+(symbol "BAT54C_0_1" (rectangle(start -12.7 3.81)(end 12.7 -3.81)(stroke(width .254)(type default))(fill(type background))))
+(symbol "BAT54C_1_1" (pin passive line (at -17.78 1.27 0)(length 5.08)(name "A1"(effects(font(size 1 1))))(number "1"(effects(font(size 1 1)))))(pin passive line (at -17.78 -1.27 0)(length 5.08)(name "A2"(effects(font(size 1 1))))(number "2"(effects(font(size 1 1)))))(pin passive line (at 17.78 1.27 180)(length 5.08)(name "K"(effects(font(size 1 1))))(number "3"(effects(font(size 1 1)))))))
+)
+	(text "02   Азимут и опциональный индекс"
+		(exclude_from_sim no)
+		(at 13.97 132.08 0)
+		(effects
+			(font
+				(size 1.72 1.72)
+			)
+			(justify left top)
+		)
+		(uuid "1e168661-e499-5fb6-95f3-aeed36f63774")
+	)
+	(text "Двухфазный опрос HOME / DSR по разности PL_ADC. Только в АВТО, при SH_EN=0.\nPL_B → R61 + R75 → GND. У PL_ADC зажимы к GND и V33."
+		(exclude_from_sim no)
+		(at 128.27 87.63 0)
+		(effects
+			(font
+				(size 1.15 1.15)
+			)
+			(justify left top)
+		)
+		(uuid "5442c2f1-08c9-5c47-9672-b49d9d4eb1d4")
+	)
+	(text "Входы A/B и INDEX рассчитаны на открытый коллектор. Проверить уровни и фронты на штатном жгуте.\nПри одноканальном датчике B свободен. INDEX необязателен и не участвует в запрете штатного SHUT."
+		(exclude_from_sim no)
+		(at 13.97 304.8 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left top)
+		)
+		(uuid "67a0c30b-3038-5ab2-9c0c-9365ce1b9118")
+	)
+	(text "Опрос в покое с EN=0. PL_ADC считывается дважды, при PL_PROBE=0 и PL_PROBE=1.\nОтключённый контакт, окисление, чужой источник или отсутствие DSR различаются только в пределах измеренного диапазона."
+		(exclude_from_sim no)
+		(at 128.27 105.41 0)
+		(effects
+			(font
+				(size 1.15 1.15)
+			)
+			(justify left top)
+		)
+		(uuid "7dd57ed6-4b47-5231-bcc0-bb4d86df52f6")
+	)
+	(text "01   HOME и DSR   /   измерение через штатные пластины"
+		(exclude_from_sim no)
+		(at 13.97 15.24 0)
+		(effects
+			(font
+				(size 1.72 1.72)
+			)
+			(justify left top)
+		)
+		(uuid "e9c5e297-e533-5636-ae65-22f21be33568")
+	)
+	(junction
+		(at 228.6 63.5)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "0ceec9ec-ffc6-5073-bfbf-b29bd20c0d10")
+	)
+	(junction
+		(at 100.33 39.37)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "520acd58-6c79-5699-8773-98811e972c19")
+	)
+	(junction
+		(at 228.6 39.37)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "dfcc808d-cd72-5076-a993-fc2319fc680f")
+	)
+	(polyline
+		(pts
+			(xy 13.97 17.78) (xy 400.05 17.78)
+		)
+		(stroke
+			(width 0.27)
+			(type default)
+			(color 32 113 123 1)
+		)
+		(uuid "046f83c6-86ea-5527-b872-0def9434c474")
+	)
+	(wire
+		(pts
+			(xy 238.76 219.71) (xy 228.6 219.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "065e82fa-23f6-5bc9-be65-c730523d4b12")
+	)
+	(wire
+		(pts
+			(xy 152.4 68.58) (xy 142.24 68.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0843d601-1548-52fe-9f11-0e5e8adb9969")
+	)
+	(wire
+		(pts
+			(xy 236.22 199.39) (xy 226.06 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0924c380-d8a4-50fb-bd9e-cef311ebde19")
+	)
+	(wire
+		(pts
+			(xy 43.18 199.39) (xy 33.02 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0981941d-c592-516e-a708-f3211394ec74")
+	)
+	(wire
+		(pts
+			(xy 135.89 39.37) (xy 125.73 39.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "177e3e5f-d6ab-59e1-b102-7c4df3169c6d")
+	)
+	(wire
+		(pts
+			(xy 48.26 39.37) (xy 38.1 39.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "25aa49fc-91c6-5262-911f-2994ebd573c3")
+	)
+	(wire
+		(pts
+			(xy 317.5 39.37) (xy 327.66 39.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "32beab81-5a8c-54c5-8315-df2795fad2a0")
+	)
+	(wire
+		(pts
+			(xy 248.92 219.71) (xy 259.08 219.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3b91a1fe-bbbf-5a0b-a9d0-1db461378d43")
+	)
+	(wire
+		(pts
+			(xy 180.34 66.04) (xy 190.5 66.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3dddde29-4f2e-5655-9da2-f1b04e2969c9")
+	)
+	(wire
+		(pts
+			(xy 251.46 199.39) (xy 261.62 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "47d6d07b-8818-5f6b-ab2e-ce25c4adffeb")
+	)
+	(wire
+		(pts
+			(xy 307.34 39.37) (xy 297.18 39.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4a1e2e7f-4c38-55ba-834c-5349fe2590c9")
+	)
+	(wire
+		(pts
+			(xy 139.7 199.39) (xy 129.54 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4cd91188-8ceb-5973-8113-decc07c616c2")
+	)
+	(wire
+		(pts
+			(xy 345.44 199.39) (xy 355.6 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5340e409-e577-5148-9be2-437c6354fc87")
+	)
+	(wire
+		(pts
+			(xy 48.26 99.06) (xy 38.1 99.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "57b0d6ae-1a29-5866-af25-134336e27a31")
+	)
+	(wire
+		(pts
+			(xy 139.7 219.71) (xy 129.54 219.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "62faff34-b929-582f-aba9-386bb350cee6")
+	)
+	(polyline
+		(pts
+			(xy 13.97 134.62) (xy 400.05 134.62)
+		)
+		(stroke
+			(width 0.27)
+			(type default)
+			(color 32 113 123 1)
+		)
+		(uuid "637f20ff-d5f1-5fd3-a4d2-744a0281cffe")
+	)
+	(wire
+		(pts
+			(xy 73.66 39.37) (xy 100.33 39.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "64779741-b76c-56e3-93c7-ee64acaffe07")
+	)
+	(wire
+		(pts
+			(xy 228.6 63.5) (xy 228.6 71.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6c55f5fe-67c4-5795-8a7b-578c6a93b4a4")
+	)
+	(wire
+		(pts
+			(xy 100.33 39.37) (xy 125.73 39.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7b18509a-31f2-5501-8f79-49e37ccb2bbd")
+	)
+	(wire
+		(pts
+			(xy 368.3 63.5) (xy 358.14 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "801f2121-fe34-53aa-9397-f242ad13d36e")
+	)
+	(wire
+		(pts
+			(xy 58.42 199.39) (xy 68.58 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "84c8b039-b781-544d-a340-e816e0b85a79")
+	)
+	(wire
+		(pts
+			(xy 43.18 219.71) (xy 33.02 219.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9b286e93-e944-5759-8723-4e21161a8eb3")
+	)
+	(wire
+		(pts
+			(xy 63.5 39.37) (xy 73.66 39.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a123930e-2f47-5404-8aa5-83ab6831d86b")
+	)
+	(wire
+		(pts
+			(xy 190.5 71.12) (xy 228.6 71.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a54ba602-35a5-529b-90b3-96dadb4000dd")
+	)
+	(wire
+		(pts
+			(xy 335.28 199.39) (xy 325.12 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a692f971-cc7e-5476-85a3-c27830e4df8c")
+	)
+	(wire
+		(pts
+			(xy 228.6 39.37) (xy 297.18 39.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a9ef338f-46d5-54ce-8274-830ca31a4231")
+	)
+	(wire
+		(pts
+			(xy 58.42 219.71) (xy 68.58 219.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "acc2c00c-c21c-5640-b4cb-5c5fcf52003c")
+	)
+	(wire
+		(pts
+			(xy 161.29 39.37) (xy 228.6 39.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b07cb94e-7acc-5392-a704-8538a88c9c44")
+	)
+	(wire
+		(pts
+			(xy 48.26 68.58) (xy 38.1 68.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bb1c00dc-0286-50f8-9cc5-c45f38e3b08a")
+	)
+	(wire
+		(pts
+			(xy 228.6 63.5) (xy 358.14 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c063c70a-7e5a-53a8-9b16-af25208776f1")
+	)
+	(wire
+		(pts
+			(xy 154.94 219.71) (xy 165.1 219.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c74eb016-34c8-518d-97c8-6af3309ea10a")
+	)
+	(wire
+		(pts
+			(xy 154.94 199.39) (xy 165.1 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ce314a44-5b96-5f2d-9415-29c291a53e37")
+	)
+	(wire
+		(pts
+			(xy 151.13 39.37) (xy 161.29 39.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d6dac793-862a-56d7-a49a-22dea41ebb12")
+	)
+	(wire
+		(pts
+			(xy 63.5 99.06) (xy 73.66 99.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d7612fbf-a775-58da-afd1-715c4d4f294b")
+	)
+	(wire
+		(pts
+			(xy 228.6 39.37) (xy 228.6 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "de04e57e-817a-58dc-91eb-f0b9bfe6d62b")
+	)
+	(wire
+		(pts
+			(xy 180.34 71.12) (xy 190.5 71.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ff161253-adc4-5391-8e7c-e3b3c27f7806")
+	)
+	(label "IR_FEED"
+		(at 68.58 199.39 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "7f9402b8-34f9-554b-bee0-3e6fe5530497")
+	)
+	(label "AZA_RAW"
+		(at 226.06 199.39 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "a5701ae3-1b07-5f05-9a2a-ac35cb412cc0")
+	)
+	(label "AZB_RAW"
+		(at 129.54 219.71 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "dab1bc85-0b83-524d-a943-04e8c4f6d7ef")
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 142.24 68.58 180)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify right)
+		)
+		(uuid "0c7ee9ee-f2a7-5191-a78b-2e186b1cbfe5")
+		(property "Intersheetrefs" ""
+			(at 142.24 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "ENC_A"
+		(shape passive)
+		(at 325.12 199.39 180)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify right)
+		)
+		(uuid "0ebea686-c0fe-54f6-9155-1d43752e8f59")
+		(property "Intersheetrefs" ""
+			(at 325.12 199.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "V33"
+		(shape passive)
+		(at 190.5 66.04 0)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify left)
+		)
+		(uuid "0ec32152-c4bc-507e-8746-c3794a406430")
+		(property "Intersheetrefs" ""
+			(at 190.5 66.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 355.6 199.39 0)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify left)
+		)
+		(uuid "17812c67-29db-58e7-95a4-839b44d0a5ab")
+		(property "Intersheetrefs" ""
+			(at 355.6 199.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "PL_A"
+		(shape passive)
+		(at 73.66 39.37 0)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify left)
+		)
+		(uuid "1e530038-657d-5638-82bd-751c2305fa59")
+		(property "Intersheetrefs" ""
+			(at 73.66 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "V33"
+		(shape passive)
+		(at 129.54 199.39 180)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify right)
+		)
+		(uuid "20ad6c9b-b8cc-55b0-9922-bec0daed05e6")
+		(property "Intersheetrefs" ""
+			(at 129.54 199.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "V5"
+		(shape passive)
+		(at 33.02 199.39 180)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify right)
+		)
+		(uuid "2c2609dc-63cf-52f8-9e9a-1aa4c0da81dd")
+		(property "Intersheetrefs" ""
+			(at 33.02 199.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "ENC_A"
+		(shape passive)
+		(at 261.62 199.39 0)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify left)
+		)
+		(uuid "34fa6eab-d26b-57fb-a584-71c100ed876a")
+		(property "Intersheetrefs" ""
+			(at 261.62 199.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "PL_B"
+		(shape passive)
+		(at 38.1 68.58 180)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify right)
+		)
+		(uuid "4f4261ec-5253-5936-9403-27fb373df7fb")
+		(property "Intersheetrefs" ""
+			(at 38.1 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 327.66 39.37 0)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify left)
+		)
+		(uuid "66a3e6f3-5019-5bf8-9971-984283fe54aa")
+		(property "Intersheetrefs" ""
+			(at 327.66 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 259.08 219.71 0)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify left)
+		)
+		(uuid "72e93656-bc99-536a-a75b-d37e296c4c17")
+		(property "Intersheetrefs" ""
+			(at 259.08 219.71 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "V33"
+		(shape passive)
+		(at 38.1 99.06 180)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify right)
+		)
+		(uuid "78fa4911-a719-591e-b9b7-6f85045baf86")
+		(property "Intersheetrefs" ""
+			(at 38.1 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "ENC_B"
+		(shape passive)
+		(at 68.58 219.71 0)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify left)
+		)
+		(uuid "84a5a246-fb12-575a-93b9-1cbe52b669d2")
+		(property "Intersheetrefs" ""
+			(at 68.58 219.71 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "ENC_B"
+		(shape passive)
+		(at 228.6 219.71 180)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify right)
+		)
+		(uuid "96c3e618-b0f9-5bde-b8da-28069759052c")
+		(property "Intersheetrefs" ""
+			(at 228.6 219.71 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 73.66 99.06 0)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify left)
+		)
+		(uuid "9a24e00d-3872-5a5d-a084-cbbb0f3e6d4e")
+		(property "Intersheetrefs" ""
+			(at 73.66 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "V33"
+		(shape passive)
+		(at 38.1 39.37 180)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify right)
+		)
+		(uuid "b4b7c87b-8ce1-565d-a955-3f4f7f6ecc87")
+		(property "Intersheetrefs" ""
+			(at 38.1 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "ENC_B"
+		(shape passive)
+		(at 165.1 219.71 0)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify left)
+		)
+		(uuid "c197ff4e-004a-563c-b29c-fdd780baf0c8")
+		(property "Intersheetrefs" ""
+			(at 165.1 219.71 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "V33"
+		(shape passive)
+		(at 33.02 219.71 180)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify right)
+		)
+		(uuid "c3b85102-623b-58e2-b55b-2127f315d9be")
+		(property "Intersheetrefs" ""
+			(at 33.02 219.71 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(global_label "PL_ADC"
+		(shape passive)
+		(at 228.6 39.37 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left)
+		)
+		(uuid "c521a6fd-760d-5d35-96bb-61b4a91c03ad")
+		(property "Intersheetrefs" ""
+			(at 228.6 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "ENC_A"
+		(shape passive)
+		(at 165.1 199.39 0)
+		(effects
+			(font
+				(size 0.98 0.98)
+			)
+			(justify left)
+		)
+		(uuid "e8c44016-1add-56ad-92c3-a933fc4badd5")
+		(property "Intersheetrefs" ""
+			(at 165.1 199.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.8 0.8)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:R")
+		(at 243.84 199.39 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "0b541b44-ccb9-5a4a-9e50-eb447144851a")
+		(property "Reference" "R66"
+			(at 243.84 191.77 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "2.2 kΩ / 1%"
+			(at 243.84 193.929 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 243.84 199.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 243.84 199.39 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 243.84 199.39 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "aeb839d3-3556-501a-a1f3-273dfba37814")
+		)
+		(pin "2"
+			(uuid "0d74b091-703e-57c9-b01f-d8558426d75e")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "R66")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:TP")
+		(at 374.65 63.5 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "0e8c069b-4dc1-5984-b9d1-3e4fcc31a41e")
+		(property "Reference" "TP2"
+			(at 374.65 55.245 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "PL_ADC"
+			(at 374.65 57.404 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm"
+			(at 374.65 63.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 374.65 63.5 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 374.65 63.5 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "e2eba73f-e9dc-5cf0-bfa0-29f517c4fe2e")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "TP2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:R")
+		(at 50.8 199.39 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "1e68fc73-0b8f-5edf-815f-88a9c14182aa")
+		(property "Reference" "R64"
+			(at 50.8 191.77 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "220 Ω / 0.25 W"
+			(at 50.8 193.929 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_1206_3216Metric"
+			(at 50.8 199.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 50.8 199.39 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 50.8 199.39 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "533b3584-cc0b-5816-9297-e3d5dff398a9")
+		)
+		(pin "2"
+			(uuid "65fdd6c9-79da-52d6-b9d3-106213026582")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "R64")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:R")
+		(at 55.88 99.06 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "32f00919-5bef-5c02-9382-59b1181d1bd2")
+		(property "Reference" "R63"
+			(at 55.88 91.44 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "100 Ω / 0.25 W"
+			(at 55.88 93.599 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_1206_3216Metric"
+			(at 55.88 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 55.88 99.06 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Сток токов зажима при снятом V33."
+			(at 55.88 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "0f3e31bb-bb24-51b2-9a74-073e2096ed55")
+		)
+		(pin "2"
+			(uuid "76a4a056-c378-55a4-9263-91500666cd0a")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "R63")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:BAT54S")
+		(at 166.37 68.58 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "339b6307-ec69-5646-bb33-d139b57f3731")
+		(property "Reference" "D30"
+			(at 166.37 57.785 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "BAT54S"
+			(at 166.37 59.944 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 166.37 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 166.37 68.58 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 166.37 68.58 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "fdcc5774-8c2b-5d4e-8757-89034a611b50")
+		)
+		(pin "2"
+			(uuid "95846dc0-38b9-5060-8c4b-f6c536bac91c")
+		)
+		(pin "3"
+			(uuid "bd5d5a02-ba7a-57a7-9902-0cf2cd625199")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "D30")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:R")
+		(at 143.51 39.37 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "3cec1499-60f7-524a-9e16-56f6d6cc9f81")
+		(property "Reference" "R62"
+			(at 143.51 31.75 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "100 kΩ / 1%"
+			(at 143.51 33.909 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 143.51 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 143.51 39.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 143.51 39.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "b9acf02d-fa77-5469-9ce0-6e430ba5e70b")
+		)
+		(pin "2"
+			(uuid "8f2c7184-1ad6-5d72-8881-2eb3b85725d1")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "R62")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:R")
+		(at 55.88 39.37 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "3f8a9e81-beb0-5705-9e99-e16b5fdee69b")
+		(property "Reference" "R60"
+			(at 55.88 31.75 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "47 kΩ / 1%"
+			(at 55.88 33.909 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 55.88 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 55.88 39.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 55.88 39.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "a26e9ea0-0971-5794-ad83-a43af51d1cfe")
+		)
+		(pin "2"
+			(uuid "b3cb8514-b328-5eea-971e-7946d53b3119")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "R60")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:R")
+		(at 147.32 199.39 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "4b046177-d48b-5d60-a713-6619e28f1459")
+		(property "Reference" "R65"
+			(at 147.32 191.77 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "68 kΩ / 1%"
+			(at 147.32 193.929 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 147.32 199.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 147.32 199.39 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 147.32 199.39 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "5ca7a2ec-69dd-5f9c-a3df-624655c279da")
+		)
+		(pin "2"
+			(uuid "58de06d1-920c-5521-b1d2-bd46a2d5a945")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "R65")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:R")
+		(at 50.8 219.71 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "623d4fdc-5a92-50eb-97b3-dc9b564f335f")
+		(property "Reference" "R67"
+			(at 50.8 212.09 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "68 kΩ / 1%"
+			(at 50.8 214.249 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 50.8 219.71 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 50.8 219.71 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 50.8 219.71 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "735e9ffe-3c18-55d4-9ed3-dba0600b02fa")
+		)
+		(pin "2"
+			(uuid "22f42ba3-a323-5c60-946f-361a610c30dd")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "R67")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:C")
+		(at 340.36 199.39 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "7d92779e-2a17-5f9d-9dfb-dc3b46ff9465")
+		(property "Reference" "C22"
+			(at 340.36 191.77 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "1 nF"
+			(at 340.36 193.929 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+			(at 340.36 199.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 340.36 199.39 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 340.36 199.39 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "d31c5a8e-3f4e-520e-99b3-db6f12959a23")
+		)
+		(pin "2"
+			(uuid "b75341f6-2250-5dcd-9d76-b8f0cc247144")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "C22")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:R")
+		(at 55.88 68.58 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "acbacb9d-ec89-5c2b-acb7-454eb7cc2083")
+		(property "Reference" "R61"
+			(at 55.88 60.96 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "2.2 kΩ / 1% / 0.5 W"
+			(at 55.88 63.119 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_2512_6332Metric"
+			(at 55.88 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 55.88 68.58 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Два последовательных резистора, PL_B → GND. При ±30 В не более 0,104 Вт на каждый."
+			(at 55.88 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "df21b167-ea68-562f-8f49-311138316cb6")
+		)
+		(pin "2"
+			(uuid "2eb1ccc6-b67f-5071-9b78-22e754b8bbfe")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "R61")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:C")
+		(at 243.84 219.71 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "dfecda2a-3a8c-5bea-a0af-7637981d119d")
+		(property "Reference" "C23"
+			(at 243.84 212.09 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "1 nF"
+			(at 243.84 214.249 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+			(at 243.84 219.71 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 243.84 219.71 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 243.84 219.71 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "c93bffbd-a434-503d-8361-7c40cb1e1da8")
+		)
+		(pin "2"
+			(uuid "5051079c-e8c5-5cd2-872d-0d17f20a03c6")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "C23")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:C")
+		(at 312.42 39.37 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "e02c8f4c-9110-5807-b4f4-00a166c6fe23")
+		(property "Reference" "C21"
+			(at 312.42 31.75 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "100 nF"
+			(at 312.42 33.909 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+			(at 312.42 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 312.42 39.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 312.42 39.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "ac63d549-62a6-5986-a8c1-39be76136aa3")
+		)
+		(pin "2"
+			(uuid "7c3d2a2b-5921-5c8d-88a1-40ca25fb16f6")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "C21")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "F1:R")
+		(at 147.32 219.71 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "e84816ce-b818-5767-b3b2-049cb015e055")
+		(property "Reference" "R68"
+			(at 147.32 212.09 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.12 1.12)
+				)
+			)
+		)
+		(property "Value" "2.2 kΩ / 1%"
+			(at 147.32 214.249 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.03 1.03)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 147.32 219.71 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 147.32 219.71 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 147.32 219.71 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "5ee9e9cf-74ac-51b7-ab3f-225e5683ddd1")
+		)
+		(pin "2"
+			(uuid "da7e0beb-5175-5bdc-8087-d627324af9f9")
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca"
+					(reference "R68")
+					(unit 1)
+				)
+			)
+		)
+	)
+
+	(text "03   Дифференциальный опрос пластин · две фазы" (at 25.4 372.11 0) (effects (font (size 1.82 1.82) (bold yes)) (justify left)) (uuid "bed837f3-5b4c-5132-ac47-d9a617191c75"))
+	(wire (pts (xy 48.26 386.08) (xy 41.91 386.08)) (stroke (width 0) (type default)) (uuid "0facafd2-4067-5011-af17-ee3936e24c07"))
+	(global_label "PL_A" (shape passive) (at 41.91 386.08 180) (effects (font (size 0.96 0.96)) (justify right)) (uuid "01208070-0953-55ad-ad28-6980d3a0e7e1") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 41.91 386.08 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 63.5 386.08) (xy 69.85 386.08)) (stroke (width 0) (type default)) (uuid "dd79b48b-8d2b-54a3-bd35-e5c7c288136c"))
+	(global_label "GND" (shape passive) (at 69.85 386.08 0) (effects (font (size 0.96 0.96)) (justify left)) (uuid "44d4ece6-43d9-534b-abc8-90af8174f17f") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 69.85 386.08 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 124.46 386.08) (xy 118.11 386.08)) (stroke (width 0) (type default)) (uuid "6e9da81d-f74e-50cc-8d02-54f6b7ffb608"))
+	(global_label "PL_PROBE" (shape passive) (at 118.11 386.08 180) (effects (font (size 0.96 0.96)) (justify right)) (uuid "96f90fa4-6e0e-5758-aeea-70e13bfbeac9") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 118.11 386.08 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 139.7 386.08) (xy 146.05 386.08)) (stroke (width 0) (type default)) (uuid "5e72aa48-231f-5c61-a596-7e22484eca6c"))
+	(global_label "PL_A" (shape passive) (at 146.05 386.08 0) (effects (font (size 0.96 0.96)) (justify left)) (uuid "0711724e-2a20-54f2-bb26-c300f0a93c04") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 146.05 386.08 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 200.66 386.08) (xy 194.31 386.08)) (stroke (width 0) (type default)) (uuid "1207e232-c19c-5cd2-b117-645fd1243513"))
+	(global_label "V33" (shape passive) (at 194.31 386.08 180) (effects (font (size 0.96 0.96)) (justify right)) (uuid "74da88cf-ecc3-5378-b0f2-78f3805af00a") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 194.31 386.08 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 215.9 386.08) (xy 222.25 386.08)) (stroke (width 0) (type default)) (uuid "30dfb274-f408-5d4b-ad73-952cc8f3fe48"))
+	(global_label "PL_B" (shape passive) (at 222.25 386.08 0) (effects (font (size 0.96 0.96)) (justify left)) (uuid "8454dc44-8f23-5037-8fba-c2dc9f84f4cb") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 222.25 386.08 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 270.51 386.08) (xy 264.16 386.08)) (stroke (width 0) (type default)) (uuid "72d33a65-f44a-5c54-adcf-51e212c7dc37"))
+	(global_label "GND" (shape passive) (at 264.16 386.08 180) (effects (font (size 0.96 0.96)) (justify right)) (uuid "35052f88-8131-587f-b0fd-3274513a1e87") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 264.16 386.08 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 298.45 383.54) (xy 304.8 383.54)) (stroke (width 0) (type default)) (uuid "a83ebda5-3f44-550b-918f-dddcb704b438"))
+	(global_label "V33" (shape passive) (at 304.8 383.54 0) (effects (font (size 0.96 0.96)) (justify left)) (uuid "4346c4e1-3a33-5732-bade-c339132b5dff") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 304.8 383.54 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 298.45 388.62) (xy 304.8 388.62)) (stroke (width 0) (type default)) (uuid "bc6c5a6e-f3be-50a7-b97c-9a32392a6221"))
+	(global_label "PL_PROBE" (shape passive) (at 304.8 388.62 0) (effects (font (size 0.96 0.96)) (justify left)) (uuid "25076d98-c48f-52a2-b489-3dde30c3b796") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 304.8 388.62 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 353.06 386.08) (xy 346.71 386.08)) (stroke (width 0) (type default)) (uuid "21f4e508-3b16-5be2-a2a4-afa54b4d4a33"))
+	(global_label "PL_PROBE" (shape passive) (at 346.71 386.08 180) (effects (font (size 0.96 0.96)) (justify right)) (uuid "ab74027e-4974-50f0-a569-856e5c99cbbb") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 346.71 386.08 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 368.3 386.08) (xy 374.65 386.08)) (stroke (width 0) (type default)) (uuid "cfc12ec5-ad68-5d2e-a79a-03aae4d9c8f7"))
+	(global_label "GND" (shape passive) (at 374.65 386.08 0) (effects (font (size 0.96 0.96)) (justify left)) (uuid "3b195ee0-2acf-57dd-b328-f70a8e07f59d") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 374.65 386.08 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(symbol (lib_id "F1:R") (at 55.88 386.08 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "a1fb764c-5a0c-5b30-86a9-061645ccb2c2") (property "Reference" "R71" (at 55.88 381.0 0) (effects (font (size 1.03 1.03)))) (property "Value" "10 kΩ / 1%" (at 55.88 383.43 0) (effects (font (size 1.03 1.03)))) (property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 55.88 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Datasheet" "" (at 55.88 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Description" "" (at 55.88 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (pin "1" (uuid "69c3f288-fece-53b0-8505-11837a0ec5a1")) (pin "2" (uuid "e7aecb6e-c3a3-59cd-b1a2-01171b1321c4")) (instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca" (reference "R71") (unit 1)))))
+	(symbol (lib_id "F1:R") (at 132.08 386.08 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "9d3acc24-3eb6-5223-9314-2b2397f0ae01") (property "Reference" "R72" (at 132.08 381.0 0) (effects (font (size 1.03 1.03)))) (property "Value" "22 kΩ / 1%" (at 132.08 383.43 0) (effects (font (size 1.03 1.03)))) (property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 132.08 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Datasheet" "" (at 132.08 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Description" "" (at 132.08 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (pin "1" (uuid "92949b74-851a-5760-952b-1a4e94dddd83")) (pin "2" (uuid "8262e24e-b3ea-5f65-8f55-984b0af61d39")) (instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca" (reference "R72") (unit 1)))))
+	(symbol (lib_id "F1:R") (at 208.28 386.08 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "d9f9f98f-519f-5137-a295-a78c459f14b7") (property "Reference" "R73" (at 208.28 381.0 0) (effects (font (size 1.03 1.03)))) (property "Value" "13.3 kΩ / 1%" (at 208.28 383.43 0) (effects (font (size 1.03 1.03)))) (property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 208.28 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Datasheet" "" (at 208.28 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Description" "" (at 208.28 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (pin "1" (uuid "a43ee41b-0e1e-5934-a0dc-f0f5fb34ad5c")) (pin "2" (uuid "e56d6899-0586-5336-8e67-3397ea534c5b")) (instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca" (reference "R73") (unit 1)))))
+	(symbol (lib_id "F1:BAT54S") (at 284.48 386.08 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "a337de34-0c2f-58a7-aa94-e5df1a8b555f") (property "Reference" "D82" (at 284.48 381.0 0) (effects (font (size 1.03 1.03)))) (property "Value" "BAT54S" (at 284.48 383.43 0) (effects (font (size 1.03 1.03)))) (property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 284.48 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Datasheet" "" (at 284.48 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Description" "" (at 284.48 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (pin "1" (uuid "3e1a4809-6fab-519b-ab09-74489a4fc870")) (pin "2" (uuid "d98f4f7d-6854-5e2d-8cb8-d1f870f41889")) (pin "3" (uuid "d35f95ff-cf31-5eb1-aba0-b9ee03d7f8a2")) (instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca" (reference "D82") (unit 1)))))
+	(symbol (lib_id "F1:R") (at 360.68 386.08 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "dc418739-c919-5a81-a284-a405f0d0254f") (property "Reference" "R74" (at 360.68 381.0 0) (effects (font (size 1.03 1.03)))) (property "Value" "100 kΩ" (at 360.68 383.43 0) (effects (font (size 1.03 1.03)))) (property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 360.68 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Datasheet" "" (at 360.68 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Description" "" (at 360.68 386.08 0) (effects (font (size 1.03 1.03)) (hide yes))) (pin "1" (uuid "9ea1b54d-caf4-55be-9145-cc40a5abafc0")) (pin "2" (uuid "1fcd0162-6962-5a42-a8b5-5852235f7b8c")) (instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca" (reference "R74") (unit 1)))))
+
+	(wire (pts (xy 63.5 68.58) (xy 93.98 68.58)) (stroke (width 0) (type default)) (uuid "b3d81957-a752-5c6e-becc-05387088898a"))
+	(label "PL_B_RETURN" (at 76.2 68.58 0) (effects (font (size .96 .96)) (justify left bottom)) (uuid "dc00f87a-bc22-5e8a-8522-1f8b1c95f07d"))
+	(wire (pts (xy 109.22 68.58) (xy 115.57 68.58)) (stroke (width 0) (type default)) (uuid "9d0e6e3a-2b15-59d9-a6f2-1479b81094dd"))
+	(global_label "GND" (shape passive) (at 115.57 68.58 0) (effects (font (size 0.96 0.96)) (justify left)) (uuid "96cba1f9-c1f1-59f7-aa12-5a8ce9b5e8b8") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 115.57 68.58 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(symbol (lib_id "F1:R") (at 101.6 68.58 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "6f66ce4d-59a4-50ae-a40f-562dcd9de4ed") (property "Reference" "R75" (at 101.6 63.5 0) (effects (font (size 1.03 1.03)))) (property "Value" "2.2 kΩ / 1% / 0.5 W" (at 101.6 65.93 0) (effects (font (size 1.03 1.03)))) (property "Footprint" "Resistor_SMD:R_2512_6332Metric" (at 101.6 68.58 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Datasheet" "" (at 101.6 68.58 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Description" "Два последовательных резистора, PL_B → GND. При ±30 В не более 0,104 Вт на каждый." (at 101.6 68.58 0) (effects (font (size 1.03 1.03)) (hide yes))) (pin "1" (uuid "383ae8ab-5201-594e-9a09-e2df092744e8")) (pin "2" (uuid "97c0cb14-ab98-5f82-930a-0a31a0d4b061")) (instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca" (reference "R75") (unit 1)))))
+	(no_connect (at 85.09 152.4) (uuid "32232a06-09d6-53a7-8c8a-2e30785a4feb"))
+	(wire (pts (xy 85.09 157.48) (xy 78.74 157.48)) (stroke (width 0) (type default)) (uuid "9c14281e-4847-559c-8309-9ea158580da0"))
+	(global_label "GND" (shape passive) (at 78.74 157.48 180) (effects (font (size 0.96 0.96)) (justify right)) (uuid "2a09daa9-4c8b-5ad5-aa69-16cfb4804ff7") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 78.74 157.48 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 85.09 162.56) (xy 78.74 162.56)) (stroke (width 0) (type default)) (uuid "832d380e-ce6c-5ce9-8a6e-d25a7ebed3ec"))
+	(label "IR_FEED" (at 78.74 162.56 180) (effects (font (size 1 1)) (justify right bottom)) (uuid "e0633852-7705-556f-945f-e9b1ec0c9059"))
+	(wire (pts (xy 85.09 167.64) (xy 78.74 167.64)) (stroke (width 0) (type default)) (uuid "5e88eb54-1244-5f77-b393-ccb411bcb5c2"))
+	(label "AZA_RAW" (at 78.74 167.64 180) (effects (font (size 1 1)) (justify right bottom)) (uuid "24a1cbe5-edac-52f8-a51c-902bd76fb9ec"))
+	(wire (pts (xy 85.09 172.72) (xy 78.74 172.72)) (stroke (width 0) (type default)) (uuid "a3895ad5-2aad-5b3e-bfb0-f083306e50e4"))
+	(label "AZB_RAW" (at 78.74 172.72 180) (effects (font (size 1 1)) (justify right bottom)) (uuid "6fcc08cf-a230-5dcc-973b-d6fc21501423"))
+	(wire (pts (xy 85.09 177.8) (xy 78.74 177.8)) (stroke (width 0) (type default)) (uuid "101956c5-acba-5709-9daf-323d60c38620"))
+	(label "AZ_BL_ISO" (at 78.74 177.8 180) (effects (font (size 1 1)) (justify right bottom)) (uuid "76f8b4ce-22c9-5a84-8858-f0a0648f37e1"))
+	(symbol (lib_id "F1:AZ_DDW_6P6C") (at 101.6 165.1 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "5f19ba13-8028-5816-88cb-3b6f2855fd5c") (property "Reference" "J5" (at 101.6 142.1 0) (effects (font (size 1.03 1.03)))) (property "Value" "KLS TJ1A-6P6C" (at 101.6 144.64 0) (effects (font (size 1.03 1.03)))) (property "Footprint" "F1:KLS_TJ1A-6P6C" (at 101.6 165.1 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Description" "AZ/HOME DDW4V1 · WH BK RD GN YE BL" (at 101.6 165.1 0) (effects (font (size 1.03 1.03)) (hide yes))) (pin "1" (uuid "6f8d05fb-d1cf-5cf9-8aff-4f5b8477ddbc")) (pin "2" (uuid "0c06d512-6300-553b-8ed5-e80d83a14573")) (pin "3" (uuid "8efb4b1f-9589-5ed0-a614-2f719a243684")) (pin "4" (uuid "906730b5-4c3f-5838-9a3c-6915894ec71a")) (pin "5" (uuid "3f65ecc5-191b-5f6b-98e3-de87b3cd604c")) (pin "6" (uuid "1ce2f0ba-f306-5378-a4f3-f8a593a5d98c")) (instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca" (reference "J5") (unit 1)))))
+	(wire (pts (xy 168.91 177.8) (xy 162.56 177.8)) (stroke (width 0) (type default)) (uuid "b44b894b-1798-5b4e-bdb8-dd53f4f7e81f"))
+	(label "AZ_BL_ISO" (at 162.56 177.8 180) (effects (font (size 1 1)) (justify right bottom)) (uuid "25d81a1a-abbd-5e21-a854-5119ea54fc03"))
+	(symbol (lib_id "F1:TP") (at 175.26 177.8 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "20d8c52b-670c-5ee8-a1c7-c56dd92f9379") (property "Reference" "J10" (at 175.26 172.72 0) (effects (font (size 1.03 1.03)))) (property "Value" "AZ BL · изолированная клемма" (at 175.26 175.26 0) (effects (font (size 1.03 1.03)))) (property "Footprint" "TestPoint:TestPoint_THTPad_D2.5mm_Drill1.2mm" (at 175.26 177.8 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Description" "Изолированный одиночный вывод, без связи с GPIO или пластинами." (at 175.26 177.8 0) (effects (font (size 1.03 1.03)) (hide yes))) (pin "1" (uuid "3247a7b2-6c3f-551d-a326-49c7e3bc88ea")) (instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca" (reference "J10") (unit 1)))))
+	(wire (pts (xy 252.73 240.03) (xy 246.38 240.03)) (stroke (width 0) (type default)) (uuid "c2547143-6d94-56be-bc1e-298fb7c58ba8"))
+	(global_label "GND" (shape passive) (at 246.38 240.03 180) (effects (font (size 0.96 0.96)) (justify right)) (uuid "bdd788d2-1fab-5bd9-a28d-03b03509098d") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 246.38 240.03 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 280.67 237.49) (xy 287.02 237.49)) (stroke (width 0) (type default)) (uuid "b55f079c-672b-595d-a5a9-f25a54e49e58"))
+	(global_label "V33" (shape passive) (at 287.02 237.49 0) (effects (font (size 0.96 0.96)) (justify left)) (uuid "c112f289-0da1-5f9f-90cc-9e165f7cfb39") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 287.02 237.49 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 280.67 242.57) (xy 287.02 242.57)) (stroke (width 0) (type default)) (uuid "8966b313-f194-593d-b3ff-cae7cb2c4b08"))
+	(global_label "ENC_A" (shape passive) (at 287.02 242.57 0) (effects (font (size 0.96 0.96)) (justify left)) (uuid "cdd3dec0-9c2d-5037-a69c-7e4b25f24f86") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 287.02 242.57 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(symbol (lib_id "F1:BAT54S") (at 266.7 240.03 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "537cf2a6-546f-5323-a5a4-1ccb19bed8d8") (property "Reference" "D32" (at 266.7 230.03 0) (effects (font (size 1.03 1.03)))) (property "Value" "BAS70-04" (at 266.7 232.57 0) (effects (font (size 1.03 1.03)))) (property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 266.7 240.03 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Description" "Малотоковый зажим входа AZ." (at 266.7 240.03 0) (effects (font (size 1.03 1.03)) (hide yes))) (pin "1" (uuid "6417dac6-203f-5e77-9e9d-c6f234da4d5d")) (pin "2" (uuid "143c5f22-8f87-5c96-b02f-29ceaabfd502")) (pin "3" (uuid "4e089281-ddad-57c5-83a6-2f21068321ba")) (instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca" (reference "D32") (unit 1)))))
+	(wire (pts (xy 330.2 240.03) (xy 323.85 240.03)) (stroke (width 0) (type default)) (uuid "54dfdb6f-8811-55b1-b93e-f5dfe08ab837"))
+	(global_label "GND" (shape passive) (at 323.85 240.03 180) (effects (font (size 0.96 0.96)) (justify right)) (uuid "7a016415-8db6-574f-b040-4ec9816f21de") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 323.85 240.03 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 358.14 237.49) (xy 364.49 237.49)) (stroke (width 0) (type default)) (uuid "0e86eeff-f20b-5d53-9d72-e4035b20105a"))
+	(global_label "V33" (shape passive) (at 364.49 237.49 0) (effects (font (size 0.96 0.96)) (justify left)) (uuid "023a1ffb-3872-55be-97ae-c175653bcc25") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 364.49 237.49 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(wire (pts (xy 358.14 242.57) (xy 364.49 242.57)) (stroke (width 0) (type default)) (uuid "9634ff3f-174f-5064-a855-3ce441901769"))
+	(global_label "ENC_B" (shape passive) (at 364.49 242.57 0) (effects (font (size 0.96 0.96)) (justify left)) (uuid "887d30b7-8690-5960-9d03-b35a2db1ad5f") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 364.49 242.57 0) (effects (font (size 0.96 0.96)) (hide yes))))
+	(symbol (lib_id "F1:BAT54S") (at 344.17 240.03 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "147fa103-d6a9-5c87-8db4-6e8d0c6bbe43") (property "Reference" "D34" (at 344.17 230.03 0) (effects (font (size 1.03 1.03)))) (property "Value" "BAS70-04" (at 344.17 232.57 0) (effects (font (size 1.03 1.03)))) (property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 344.17 240.03 0) (effects (font (size 1.03 1.03)) (hide yes))) (property "Description" "Малотоковый зажим входа AZ." (at 344.17 240.03 0) (effects (font (size 1.03 1.03)) (hide yes))) (pin "1" (uuid "c76fcae7-9433-5775-b661-4648a81986c7")) (pin "2" (uuid "d98d7e2d-d4d1-5616-96c7-d15f0fedab85")) (pin "3" (uuid "2f3fac6e-d09c-5261-870f-ff3c692711b9")) (instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/da771968-b207-5707-8b79-0d9e3a9c6cca" (reference "D34") (unit 1)))))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(symbol (lib_id "F1:R")(at 69.8500 554.9900 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "e0b6b245-a57c-5a64-bd4f-2124f8aede56") (property "Reference" "R804" (at 69.8500 549.9100 0)(effects(font(size 1 1))))(property "Value" "62 kΩ / 1%" (at 69.8500 552.4500 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 69.8500 554.9900 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 69.8500 554.9900 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 69.8500 554.9900 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "90737349-a590-5c31-84e3-14b7397c63ee"))(pin "2"(uuid "47462b23-07f2-55c5-b8b1-71890360bb38"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R804")(unit 1)))))
+(wire (pts (xy 62.2300 554.9900)(xy 58.4200 554.9900))(stroke(width 0)(type default))(uuid "0da81c9a-1c3d-52ad-9f70-f64a08b4fee4"))
+(global_label "V5"(shape passive)(at 58.4200 554.9900 180)(effects(font(size 1 1))(justify right))(uuid "dad5be71-d649-56ab-9e29-d054b5ed6993"))
+(wire (pts (xy 77.4700 554.9900)(xy 81.2800 554.9900))(stroke(width 0)(type default))(uuid "651aa173-141f-59ef-802c-fe6e1d16c086"))
+(global_label "AZ_REF"(shape passive)(at 81.2800 554.9900 0)(effects(font(size 1 1))(justify left))(uuid "8aad60bf-b383-5166-8037-9638a481b154"))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(symbol (lib_id "F1:R")(at 173.9900 570.2300 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "3c6dcf6c-0b9c-522f-b489-51ce14881196") (property "Reference" "R809" (at 173.9900 565.1500 0)(effects(font(size 1 1))))(property "Value" "470 kΩ / 1%" (at 173.9900 567.6900 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 173.9900 570.2300 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 173.9900 570.2300 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 173.9900 570.2300 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "18e23a98-036d-5871-b8c4-bf94b25c4b44"))(pin "2"(uuid "6a22f3dd-b519-5f5b-9740-d33dc2bd6eba"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R809")(unit 1)))))
+(wire (pts (xy 166.3700 570.2300)(xy 162.5600 570.2300))(stroke(width 0)(type default))(uuid "3c4f1c8c-4c8d-5df6-a08e-1fcdb0ee7855"))
+(global_label "ENC_A"(shape passive)(at 162.5600 570.2300 180)(effects(font(size 1 1))(justify right))(uuid "f70aed2e-bb9e-5cf6-95a5-57b0e07f3faf"))
+(wire (pts (xy 181.6100 570.2300)(xy 185.4200 570.2300))(stroke(width 0)(type default))(uuid "f69664de-a7e2-5607-92c5-c72a75d454a6"))
+(global_label "AZA_BUF"(shape passive)(at 185.4200 570.2300 0)(effects(font(size 1 1))(justify left))(uuid "b3251830-af2e-575d-aaa7-373b98674b3b"))
+(symbol (lib_id "F1:R")(at 335.2800 570.2300 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "8133ada2-b9c6-5332-9874-7207c29c27c6") (property "Reference" "R810" (at 335.2800 565.1500 0)(effects(font(size 1 1))))(property "Value" "470 kΩ / 1%" (at 335.2800 567.6900 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 335.2800 570.2300 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 335.2800 570.2300 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 335.2800 570.2300 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "213780ad-6941-5f65-8d00-fd8ca2cbd0bb"))(pin "2"(uuid "e243bf9d-c2bb-5c5c-933e-88471763ed40"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R810")(unit 1)))))
+(wire (pts (xy 327.6600 570.2300)(xy 323.8500 570.2300))(stroke(width 0)(type default))(uuid "a5a54b8a-d441-547f-a33c-64669b9688fc"))
+(global_label "ENC_B"(shape passive)(at 323.8500 570.2300 180)(effects(font(size 1 1))(justify right))(uuid "83a4457e-f0af-5bf4-8aef-62171fa694de"))
+(wire (pts (xy 342.9000 570.2300)(xy 346.7100 570.2300))(stroke(width 0)(type default))(uuid "46ab7568-b987-57ef-9da9-6f4770bf0fb5"))
+(global_label "AZB_BUF"(shape passive)(at 346.7100 570.2300 0)(effects(font(size 1 1))(justify left))(uuid "97143478-cde0-5032-8303-3a2ce9aad03b"))
+(symbol (lib_id "F1:R")(at 427.9900 570.2300 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "2fd222b5-01d0-5ad6-9037-edec87e83506") (property "Reference" "R811" (at 427.9900 565.1500 0)(effects(font(size 1 1))))(property "Value" "1 kΩ / 1%" (at 427.9900 567.6900 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 427.9900 570.2300 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 427.9900 570.2300 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 427.9900 570.2300 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "d35db5cb-e042-59a8-a227-ed5dc23d2d3a"))(pin "2"(uuid "73c4e589-403d-5bbe-83cf-f1f5cf79a535"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R811")(unit 1)))))
+(wire (pts (xy 420.3700 570.2300)(xy 416.5600 570.2300))(stroke(width 0)(type default))(uuid "efa78b39-6343-5744-9ac4-fea2ad6934a5"))
+(global_label "V33"(shape passive)(at 416.5600 570.2300 180)(effects(font(size 1 1))(justify right))(uuid "95cc09ea-f0b1-5e34-9a17-033386c5df64"))
+(wire (pts (xy 435.6100 570.2300)(xy 439.4200 570.2300))(stroke(width 0)(type default))(uuid "dfc2ec4c-5228-5491-97b6-b3b73e67c49a"))
+(global_label "AZA_LED_A"(shape passive)(at 439.4200 570.2300 0)(effects(font(size 1 1))(justify left))(uuid "e115e968-d676-5c88-9516-66ed8d8e3f71"))
+(symbol (lib_id "F1:R")(at 69.8500 585.4700 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "f15668a2-5290-5b77-8815-b696c645576a") (property "Reference" "R812" (at 69.8500 580.3900 0)(effects(font(size 1 1))))(property "Value" "1 kΩ / 1%" (at 69.8500 582.9300 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 69.8500 585.4700 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 69.8500 585.4700 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 69.8500 585.4700 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "690b9d16-9d5b-58db-8b17-bc5692ebb525"))(pin "2"(uuid "8c9ca520-aef5-59ff-a1cf-21d9e016a040"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R812")(unit 1)))))
+(wire (pts (xy 62.2300 585.4700)(xy 58.4200 585.4700))(stroke(width 0)(type default))(uuid "dcecf918-818a-5f81-af62-9c3dfeeb1eb0"))
+(global_label "V33"(shape passive)(at 58.4200 585.4700 180)(effects(font(size 1 1))(justify right))(uuid "7cef8ef5-ffd7-5dad-a396-a3d72b690395"))
+(wire (pts (xy 77.4700 585.4700)(xy 81.2800 585.4700))(stroke(width 0)(type default))(uuid "bc9797b0-ece3-5455-9812-668c6dbde8e3"))
+(global_label "AZB_LED_A"(shape passive)(at 81.2800 585.4700 0)(effects(font(size 1 1))(justify left))(uuid "aae4d7a8-5ca4-5ab3-8647-a8d9c55ce423"))
+
+
+
+
+
+(symbol (lib_id "F1:C")(at 255.2700 541.0200 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "1de6ba74-5d3d-5b44-be47-b201b5d1b8ac") (property "Reference" "C800" (at 255.2700 535.9400 0)(effects(font(size 1 1))))(property "Value" "100 nF" (at 255.2700 538.4800 0)(effects(font(size 1 1))))(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" (at 255.2700 541.0200 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 255.2700 541.0200 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "X7R, 50 В" (at 255.2700 541.0200 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "63d5e93c-a933-50cc-8034-6d3ba3a1da59"))(pin "2"(uuid "2b887558-1c2c-54a2-920d-2c18ad791e68"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "C800")(unit 1)))))
+(wire (pts (xy 250.1900 541.0200)(xy 246.3800 541.0200))(stroke(width 0)(type default))(uuid "870bb9bc-b0fd-5f5f-bd04-62d56d0a8059"))
+(global_label "V5"(shape passive)(at 246.3800 541.0200 180)(effects(font(size 1 1))(justify right))(uuid "7d09529f-60c4-504c-afe3-ed40d169d3d9"))
+(wire (pts (xy 260.3500 541.0200)(xy 264.1600 541.0200))(stroke(width 0)(type default))(uuid "0da277a1-83e0-5aa9-9b2e-ce1d8d18e837"))
+(global_label "GND"(shape passive)(at 264.1600 541.0200 0)(effects(font(size 1 1))(justify left))(uuid "131fbdba-a8d0-5917-a94e-85cb00532cd2"))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(symbol (lib_id "F1:D")(at 369.5700 492.7600 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "9f547b87-9f8b-5ae1-8c9e-afa080b12aac") (property "Reference" "D801" (at 369.5700 487.6800 0)(effects(font(size 1 1))))(property "Value" "LED AZ A 0805" (at 369.5700 490.2200 0)(effects(font(size 1 1))))(property "Footprint" "LED_SMD:LED_0805_2012Metric" (at 369.5700 492.7600 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "https://www.kingbrightusa.com/images/catalog/spec/apt2012lsyck-j3-prv.pdf#page=2" (at 369.5700 492.7600 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Жёлтый APT2012LSYCK/J3-PRV или Vf ≤2,2 В при 2 мА" (at 369.5700 492.7600 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "2"(uuid "eb147f4f-ad50-55e3-923d-492ddaf9b2c0"))(pin "1"(uuid "82aaaa41-2e1e-5cb7-9427-548c2190d758"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "D801")(unit 1)))))
+(wire (pts (xy 363.2200 492.7600)(xy 359.4100 492.7600))(stroke(width 0)(type default))(uuid "53d36a87-8506-5952-a076-4328b87d1a13"))
+(global_label "AZA_LED_A"(shape passive)(at 359.4100 492.7600 180)(effects(font(size 1 1))(justify right))(uuid "b4fde599-bcf1-5e38-87fa-d82688f82d89"))
+(wire (pts (xy 375.9200 492.7600)(xy 379.7300 492.7600))(stroke(width 0)(type default))(uuid "4f99dbe4-7a48-5a2f-9860-44d55b69a111"))
+(global_label "AZA_LED_K"(shape passive)(at 379.7300 492.7600 0)(effects(font(size 1 1))(justify left))(uuid "3c53ae05-5467-59a5-9d16-58b5f0e3627e"))
+(symbol (lib_id "F1:D")(at 369.5700 513.0800 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "a37922e3-a505-54c4-badc-383e09ef8742") (property "Reference" "D802" (at 369.5700 508.0000 0)(effects(font(size 1 1))))(property "Value" "LED AZ B 0805" (at 369.5700 510.5400 0)(effects(font(size 1 1))))(property "Footprint" "LED_SMD:LED_0805_2012Metric" (at 369.5700 513.0800 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "https://www.kingbrightusa.com/images/catalog/spec/apt2012lsyck-j3-prv.pdf#page=2" (at 369.5700 513.0800 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Жёлтый APT2012LSYCK/J3-PRV или Vf ≤2,2 В при 2 мА" (at 369.5700 513.0800 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "2"(uuid "cd6cab70-5a3a-5871-b83a-f61980acbe95"))(pin "1"(uuid "8072ec2b-bdb1-5f6a-ac0a-2fbb45f4f34b"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "D802")(unit 1)))))
+(wire (pts (xy 363.2200 513.0800)(xy 359.4100 513.0800))(stroke(width 0)(type default))(uuid "5627846f-be53-5d81-b0c6-563072ca12ed"))
+(global_label "AZB_LED_A"(shape passive)(at 359.4100 513.0800 180)(effects(font(size 1 1))(justify right))(uuid "3eb65407-28e2-556b-8f62-ecd5774c26bf"))
+(wire (pts (xy 375.9200 513.0800)(xy 379.7300 513.0800))(stroke(width 0)(type default))(uuid "a7c3f991-d7b0-5100-bd5a-ecb1eb4e1995"))
+(global_label "AZB_LED_K"(shape passive)(at 379.7300 513.0800 0)(effects(font(size 1 1))(justify left))(uuid "2fcc7e93-e6ed-5726-8602-b2afe099bad5"))
+
+
+
+
+
+
+
+(text "AZ: два индикатора. Дополнительный компаратор проверяет цепь ROT при INH=0."(at 20.0000 452.0000 0)(effects(font(size 1.4 1.4))(justify left))(uuid "7b8a72d7-f621-5f33-906d-fbbfbc3c6773"))
+(symbol (lib_id "F1PCB:TLV1704_PW")(at 255.2700 502.9200 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "2fe40d9d-11c9-5acb-9ef4-e703ff5a0e53") (property "Reference" "U55" (at 255.2700 480.0600 0)(effects(font(size 1 1))))(property "Value" "TLV1704AIPWR" (at 255.2700 482.6000 0)(effects(font(size 1 1))))(property "Footprint" "Package_SO:TSSOP-14_4.4x5mm_P0.65mm" (at 255.2700 502.9200 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tlv1704.pdf#page=5" (at 255.2700 502.9200 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "TI TLV1704, TSSOP-14 PW; AZ A/B и проверка ROT" (at 255.2700 502.9200 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "513c941a-dd83-5c92-8f38-f86f97c05cb3"))(pin "2"(uuid "bdd7786f-ff2d-5a27-920d-1c21f66897df"))(pin "3"(uuid "9d428d47-d38d-5ca5-bcd6-e9c3f199b090"))(pin "4"(uuid "d0247963-1ef1-5b2a-9b91-0bfd28cdac6d"))(pin "5"(uuid "c768a924-7004-5a3c-b8b9-bc18050a2d38"))(pin "6"(uuid "949348a8-345f-512b-9c7f-12b39507d44d"))(pin "7"(uuid "95c32394-2a56-5fe0-8b35-e0ea8f06c33d"))(pin "8"(uuid "b0164d12-7f34-589c-b385-5ebed484f623"))(pin "9"(uuid "a793df87-1971-5332-87fe-0cfeec9af850"))(pin "10"(uuid "2b05b91d-2214-5e40-bfd7-ec52de47f992"))(pin "11"(uuid "eb7068d5-566f-5e24-a049-b93597d67bd8"))(pin "12"(uuid "38e98bb0-34d4-5dd2-a000-17868d783133"))(pin "13"(uuid "7f957bcc-d200-5b16-a33a-4b62b3c38947"))(pin "14"(uuid "8ff2440d-8807-5276-8311-dbc73833e807"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "U55")(unit 1)))))
+(no_connect (at 278.1300 495.3000)(uuid "e67acb3d-dbe4-596a-b42a-8bc91e6001c5"))
+(wire (pts (xy 278.1300 490.2200)(xy 281.9400 490.2200))(stroke(width 0)(type default))(uuid "7d036b78-9c87-5892-94aa-f6025575535e"))
+(global_label "ROT_CONNECTED"(shape passive)(at 281.9400 490.2200 0)(effects(font(size 1 1))(justify left))(uuid "f4060ea3-45e4-54e1-9717-248d7cb09a1e"))
+(wire (pts (xy 278.1300 485.1400)(xy 281.9400 485.1400))(stroke(width 0)(type default))(uuid "767e49e2-9da8-50f6-8e8c-579a6b697722"))
+(global_label "V5"(shape passive)(at 281.9400 485.1400 0)(effects(font(size 1 1))(justify left))(uuid "5e537419-3d37-582e-9bdb-47b2932223da"))
+(wire (pts (xy 232.4100 485.1400)(xy 228.6000 485.1400))(stroke(width 0)(type default))(uuid "989cf735-9482-562e-8c9b-848aabd54429"))
+(global_label "ROT_PRESENT_REF"(shape passive)(at 228.6000 485.1400 180)(effects(font(size 1 1))(justify right))(uuid "e96c0671-25c2-51ac-89db-1634d35c1c91"))
+(wire (pts (xy 232.4100 490.2200)(xy 228.6000 490.2200))(stroke(width 0)(type default))(uuid "2e777089-fe90-5e78-a6e7-0f5d564dc613"))
+(global_label "ROT_PRESENT_IN"(shape passive)(at 228.6000 490.2200 180)(effects(font(size 1 1))(justify right))(uuid "468658cc-afb6-5d13-851f-aab245a82640"))
+(wire (pts (xy 232.4100 495.3000)(xy 228.6000 495.3000))(stroke(width 0)(type default))(uuid "6dddc212-923a-517a-a81d-fbb15958844f"))
+(global_label "V5"(shape passive)(at 228.6000 495.3000 180)(effects(font(size 1 1))(justify right))(uuid "93e4a61a-cfd0-5f62-b11d-108ee19ad382"))
+(wire (pts (xy 232.4100 500.3800)(xy 228.6000 500.3800))(stroke(width 0)(type default))(uuid "4290c263-281d-51eb-9be2-ee4f32addfbb"))
+(global_label "GND"(shape passive)(at 228.6000 500.3800 180)(effects(font(size 1 1))(justify right))(uuid "0e0a5763-58b2-520d-9511-b2b237d5accd"))
+(wire (pts (xy 232.4100 505.4600)(xy 228.6000 505.4600))(stroke(width 0)(type default))(uuid "d8c170f6-9431-5ef4-8f41-e82cb7acabe2"))
+(global_label "AZ_REF"(shape passive)(at 228.6000 505.4600 180)(effects(font(size 1 1))(justify right))(uuid "9b66c797-b6f1-57b9-8a26-84d904e56cca"))
+(wire (pts (xy 232.4100 510.5400)(xy 228.6000 510.5400))(stroke(width 0)(type default))(uuid "89aeae3b-4e4b-567b-a03f-0dfaa6c33d09"))
+(global_label "AZA_BUF"(shape passive)(at 228.6000 510.5400 180)(effects(font(size 1 1))(justify right))(uuid "695fdd21-0b31-5efd-ae29-e83332dad393"))
+(wire (pts (xy 232.4100 515.6200)(xy 228.6000 515.6200))(stroke(width 0)(type default))(uuid "6ca9bb39-5965-5b81-b6a0-d8e2915c80bf"))
+(global_label "AZ_REF"(shape passive)(at 228.6000 515.6200 180)(effects(font(size 1 1))(justify right))(uuid "f376adf2-5770-56d5-b714-72356c66e31f"))
+(wire (pts (xy 232.4100 520.7000)(xy 228.6000 520.7000))(stroke(width 0)(type default))(uuid "941e07e7-e028-5cb6-b032-cbf2760984fa"))
+(global_label "AZB_BUF"(shape passive)(at 228.6000 520.7000 180)(effects(font(size 1 1))(justify right))(uuid "e380aa4d-274f-50a2-bd6f-bc8192862082"))
+(wire (pts (xy 278.1300 520.7000)(xy 281.9400 520.7000))(stroke(width 0)(type default))(uuid "5812a9e8-d680-56da-961b-d54fcaf93895"))
+(global_label "GND"(shape passive)(at 281.9400 520.7000 0)(effects(font(size 1 1))(justify left))(uuid "e851cd66-7a9e-5935-b1c2-2ccbd3eb64de"))
+(wire (pts (xy 278.1300 510.5400)(xy 281.9400 510.5400))(stroke(width 0)(type default))(uuid "f89afd3d-61fd-583b-abc5-41a4cef897f9"))
+(global_label "AZB_LED_K"(shape passive)(at 281.9400 510.5400 0)(effects(font(size 1 1))(justify left))(uuid "681789df-bd2d-5994-b88f-919749d1bd52"))
+(wire (pts (xy 278.1300 505.4600)(xy 281.9400 505.4600))(stroke(width 0)(type default))(uuid "b84094d7-603b-592c-a304-86726c296d2b"))
+(global_label "AZA_LED_K"(shape passive)(at 281.9400 505.4600 0)(effects(font(size 1 1))(justify left))(uuid "3c85e738-26b6-5b2c-8c25-50c3ea684f09"))
+(symbol (lib_id "F1:R")(at 173.9900 554.9900 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "9e6f6e27-54ee-5c26-8ba7-91033b5618de") (property "Reference" "R805" (at 173.9900 549.9100 0)(effects(font(size 1 1))))(property "Value" "22 kΩ / 1%" (at 173.9900 552.4500 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 173.9900 554.9900 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 173.9900 554.9900 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 173.9900 554.9900 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "1d0aca81-f487-5815-9357-bbbb94adc7f7"))(pin "2"(uuid "2d12e776-72b3-50d1-86e8-d353ee79304c"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R805")(unit 1)))))
+(wire (pts (xy 166.3700 554.9900)(xy 162.5600 554.9900))(stroke(width 0)(type default))(uuid "d5ebbee4-4707-577e-9bc9-e83c0d32ab25"))
+(global_label "AZ_REF"(shape passive)(at 162.5600 554.9900 180)(effects(font(size 1 1))(justify right))(uuid "1348bb9c-b3b5-56ce-9aa6-c71a4dd53866"))
+(wire (pts (xy 181.6100 554.9900)(xy 185.4200 554.9900))(stroke(width 0)(type default))(uuid "ade708c6-5691-5b04-afee-8509ba0b869c"))
+(global_label "GND"(shape passive)(at 185.4200 554.9900 0)(effects(font(size 1 1))(justify left))(uuid "f98dd91d-d240-5896-9d62-9740611e319b"))
+(symbol (lib_id "F1PCB:TMUX1204_DGS")(at 252.7300 579.1200 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "bb1746b1-11d9-5b3b-9360-d8d6e21b5b45") (property "Reference" "U56" (at 252.7300 568.9600 0)(effects(font(size 1 1))))(property "Value" "TMUX1204DGSR" (at 252.7300 571.5000 0)(effects(font(size 1 1))))(property "Footprint" "F1:TMUX1204_DGS_10_P0.50mm" (at 252.7300 579.1200 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tmux1204.pdf#page=4" (at 252.7300 579.1200 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "TI TMUX1204, VSSOP-10 DGS, 0,50 мм" (at 252.7300 579.1200 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "9877836e-1e63-5d13-b35e-4271d50822da"))(pin "2"(uuid "c5d558e8-8c44-5505-a1e6-947415ee00ec"))(pin "3"(uuid "573fd9c8-1fc3-55e7-8947-bbf03c503774"))(pin "4"(uuid "9c0977b6-0e6a-584f-a0dc-247ac014bbba"))(pin "5"(uuid "f1711685-5e22-567f-a3cc-07c73fe8763a"))(pin "6"(uuid "d0360515-6cfe-54a7-892c-99763cdbc3d2"))(pin "7"(uuid "9bb7490e-2300-5464-a3a7-fb629326c078"))(pin "8"(uuid "e3d0462b-1686-5648-8acc-3ea7bc37f8ac"))(pin "9"(uuid "fa49fcbc-1c2e-5c3d-a421-bf0cc20bad51"))(pin "10"(uuid "ca1849fb-2a67-5dcf-a1d5-a079234ce3e9"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "U56")(unit 1)))))
+(wire (pts (xy 234.9500 574.0400)(xy 231.1400 574.0400))(stroke(width 0)(type default))(uuid "9bcb1cc6-2825-5d4b-aa14-429cd73352b6"))
+(global_label "DIAG_SEL0"(shape passive)(at 231.1400 574.0400 180)(effects(font(size 1 1))(justify right))(uuid "3cf4f3e7-98c2-5e23-8d19-2f867022cdd9"))
+(wire (pts (xy 234.9500 576.5800)(xy 231.1400 576.5800))(stroke(width 0)(type default))(uuid "cc082b23-64c7-5bf6-9116-4e3738e103f8"))
+(global_label "TEMP_ROT"(shape passive)(at 231.1400 576.5800 180)(effects(font(size 1 1))(justify right))(uuid "a87aa24f-5a88-5dd6-8b8d-962427237f34"))
+(wire (pts (xy 234.9500 579.1200)(xy 231.1400 579.1200))(stroke(width 0)(type default))(uuid "3364726a-41e3-511e-b0a8-cabf99c8611a"))
+(global_label "GND"(shape passive)(at 231.1400 579.1200 180)(effects(font(size 1 1))(justify right))(uuid "d7263331-8fbc-5403-9660-ef0faaf7d99f"))
+(wire (pts (xy 234.9500 581.6600)(xy 231.1400 581.6600))(stroke(width 0)(type default))(uuid "89ba8ee1-49ed-5947-bb20-2f5864539ae8"))
+(global_label "WD1_DIAG"(shape passive)(at 231.1400 581.6600 180)(effects(font(size 1 1))(justify right))(uuid "3cbfa8f0-3d61-5a89-b261-adcc7e16e651"))
+(wire (pts (xy 234.9500 584.2000)(xy 231.1400 584.2000))(stroke(width 0)(type default))(uuid "22bb6f18-ee8f-51ef-b5f2-bdb807740070"))
+(global_label "V33"(shape passive)(at 231.1400 584.2000 180)(effects(font(size 1 1))(justify right))(uuid "47107be7-28f4-556e-8f0a-45f67c7b1041"))
+(wire (pts (xy 270.5100 574.0400)(xy 274.3200 574.0400))(stroke(width 0)(type default))(uuid "6347526a-448a-56ce-a2a8-7aa8343807f5"))
+(global_label "V33"(shape passive)(at 274.3200 574.0400 0)(effects(font(size 1 1))(justify left))(uuid "7e82d672-7814-5d10-ac54-1d1532761152"))
+(wire (pts (xy 270.5100 576.5800)(xy 274.3200 576.5800))(stroke(width 0)(type default))(uuid "c3e4c60b-542c-550a-81ab-b4d03a6e17aa"))
+(global_label "WD2_DIAG"(shape passive)(at 274.3200 576.5800 0)(effects(font(size 1 1))(justify left))(uuid "6e6f286f-705d-5ec7-b0c7-bdea9bdb6add"))
+(wire (pts (xy 270.5100 579.1200)(xy 274.3200 579.1200))(stroke(width 0)(type default))(uuid "fb92aad4-337a-5257-aa1c-e06a3d94b562"))
+(global_label "DIAG_ADC"(shape passive)(at 274.3200 579.1200 0)(effects(font(size 1 1))(justify left))(uuid "ba880e65-7e3f-5363-bf06-1fa5b00f67e5"))
+(wire (pts (xy 270.5100 581.6600)(xy 274.3200 581.6600))(stroke(width 0)(type default))(uuid "0c9adebe-e4bc-57b4-8d56-a94a5c13f256"))
+(global_label "TEMP_SHUT"(shape passive)(at 274.3200 581.6600 0)(effects(font(size 1 1))(justify left))(uuid "7c1ae230-152b-501d-a04d-5cd3c90ae789"))
+(wire (pts (xy 270.5100 584.2000)(xy 274.3200 584.2000))(stroke(width 0)(type default))(uuid "f1cd3737-fa82-501a-8b78-672205faa1e3"))
+(global_label "DIAG_SEL1"(shape passive)(at 274.3200 584.2000 0)(effects(font(size 1 1))(justify left))(uuid "162c4f81-665a-51e1-b8e6-1afb05697e23"))
+(symbol (lib_id "F1:R")(at 68.5800 622.3000 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "4672115b-093a-557b-9d1d-998d3ccc6df3") (property "Reference" "R900" (at 68.5800 617.2200 0)(effects(font(size 1 1))))(property "Value" "6.8 kΩ / 1%" (at 68.5800 619.7600 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_1206_3216Metric" (at 68.5800 622.3000 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 68.5800 622.3000 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "1206, 1 %, от 0,25 Вт, импульс −30 В" (at 68.5800 622.3000 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "d0d3fbea-b1a5-58fb-aae6-1950b1d45d8f"))(pin "2"(uuid "e46dda47-6e75-50d7-8722-d602f0fa295b"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R900")(unit 1)))))
+(wire (pts (xy 60.9600 622.3000)(xy 57.1500 622.3000))(stroke(width 0)(type default))(uuid "a6e6b64d-2595-5163-a985-c653cceda51c"))
+(global_label "ROT_PROBE_SRC"(shape passive)(at 57.1500 622.3000 180)(effects(font(size 1 1))(justify right))(uuid "952b70be-ea8c-58e9-b1c9-8951635e5020"))
+(wire (pts (xy 76.2000 622.3000)(xy 80.0100 622.3000))(stroke(width 0)(type default))(uuid "bd773157-1b8a-5c9c-90de-dc0770c65028"))
+(global_label "ROT_A"(shape passive)(at 80.0100 622.3000 0)(effects(font(size 1 1))(justify left))(uuid "0a9b7327-a30e-5ebe-aa00-f70d94725a10"))
+(symbol (lib_id "F1:R")(at 179.0700 622.3000 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "c3da0b6d-fd47-5bff-85ae-6fa92244264a") (property "Reference" "R901" (at 179.0700 617.2200 0)(effects(font(size 1 1))))(property "Value" "6.8 kΩ / 1%" (at 179.0700 619.7600 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_1206_3216Metric" (at 179.0700 622.3000 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 179.0700 622.3000 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "1206, 1 %, от 0,25 Вт, импульс −30 В" (at 179.0700 622.3000 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "bb01ae56-4507-5016-9d5c-fdaff3e278cc"))(pin "2"(uuid "83a73a32-2c6b-5be8-9aa8-c0d07e360f72"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R901")(unit 1)))))
+(wire (pts (xy 171.4500 622.3000)(xy 167.6400 622.3000))(stroke(width 0)(type default))(uuid "ca32b1df-6a22-5830-a4ba-747492e71213"))
+(global_label "ROT_B"(shape passive)(at 167.6400 622.3000 180)(effects(font(size 1 1))(justify right))(uuid "aaedfbda-9a99-5b30-bb52-6facc722613a"))
+(wire (pts (xy 186.6900 622.3000)(xy 190.5000 622.3000))(stroke(width 0)(type default))(uuid "e28e1d55-b37b-5807-9206-c2f083abfdd0"))
+(global_label "PGND"(shape passive)(at 190.5000 622.3000 0)(effects(font(size 1 1))(justify left))(uuid "c5e09bc3-748c-5a7e-aba7-9f68929ba9d4"))
+(symbol (lib_id "F1:R")(at 300.9900 622.3000 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "6687214a-4100-5041-930c-813ebdc0f163") (property "Reference" "R902" (at 300.9900 617.2200 0)(effects(font(size 1 1))))(property "Value" "100 kΩ / 1%" (at 300.9900 619.7600 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 300.9900 622.3000 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 300.9900 622.3000 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 300.9900 622.3000 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "ffe1dcd1-94f1-592c-9212-11a1de1019df"))(pin "2"(uuid "d25621b1-60e3-5ccb-bc1a-f8768433fff4"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R902")(unit 1)))))
+(wire (pts (xy 293.3700 622.3000)(xy 289.5600 622.3000))(stroke(width 0)(type default))(uuid "a587ee1f-c181-5b4d-b7bb-c04bd74cc3a0"))
+(global_label "ROT_B"(shape passive)(at 289.5600 622.3000 180)(effects(font(size 1 1))(justify right))(uuid "886d9f7a-e1e2-5a13-8613-2e6213ab94d7"))
+(wire (pts (xy 308.6100 622.3000)(xy 312.4200 622.3000))(stroke(width 0)(type default))(uuid "c1bb17be-60aa-5109-8e3f-6c1e8349fe88"))
+(global_label "ROT_PRESENT_IN"(shape passive)(at 312.4200 622.3000 0)(effects(font(size 1 1))(justify left))(uuid "15b0feea-3f6f-57c0-9d39-a4461bfc9eee"))
+(symbol (lib_id "F1:R")(at 419.1000 622.3000 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "1ba2fb2f-6ef8-5c4e-a54c-b45da2711929") (property "Reference" "R903" (at 419.1000 617.2200 0)(effects(font(size 1 1))))(property "Value" "100 kΩ / 1%" (at 419.1000 619.7600 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 419.1000 622.3000 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 419.1000 622.3000 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 419.1000 622.3000 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "deb0b5a3-dc89-570e-984d-6b79dff452b2"))(pin "2"(uuid "958072bd-3fff-5113-abd1-1b243ed634a4"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R903")(unit 1)))))
+(wire (pts (xy 411.4800 622.3000)(xy 407.6700 622.3000))(stroke(width 0)(type default))(uuid "906de0e0-2e2c-5513-9006-6e3d8ddfb853"))
+(global_label "ROT_PRESENT_IN"(shape passive)(at 407.6700 622.3000 180)(effects(font(size 1 1))(justify right))(uuid "c2847cd4-f95e-5c23-92a7-a215defa6207"))
+(wire (pts (xy 426.7200 622.3000)(xy 430.5300 622.3000))(stroke(width 0)(type default))(uuid "fe1debd4-7155-51f1-9be2-94cfeda34343"))
+(global_label "GND"(shape passive)(at 430.5300 622.3000 0)(effects(font(size 1 1))(justify left))(uuid "5867fd30-c603-5d33-9afd-f5e7c682b4ce"))
+(symbol (lib_id "F1:R")(at 68.5800 637.5400 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "40370964-da99-5051-9191-a93fef5cd57b") (property "Reference" "R904" (at 68.5800 632.4600 0)(effects(font(size 1 1))))(property "Value" "82 kΩ / 1%" (at 68.5800 635.0000 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 68.5800 637.5400 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 68.5800 637.5400 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 68.5800 637.5400 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "dadef935-7380-5e78-9622-6cbc48ee7f75"))(pin "2"(uuid "808f44b4-bd02-5380-b7d6-c3ef08e1abc6"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R904")(unit 1)))))
+(wire (pts (xy 60.9600 637.5400)(xy 57.1500 637.5400))(stroke(width 0)(type default))(uuid "27688dfc-7030-5c8e-8a85-3c82338e1e68"))
+(global_label "V33"(shape passive)(at 57.1500 637.5400 180)(effects(font(size 1 1))(justify right))(uuid "75276ad2-cea7-59e6-8720-697849c27645"))
+(wire (pts (xy 76.2000 637.5400)(xy 80.0100 637.5400))(stroke(width 0)(type default))(uuid "63458e21-32d2-583a-a973-b7ff8a1366ff"))
+(global_label "ROT_PRESENT_REF"(shape passive)(at 80.0100 637.5400 0)(effects(font(size 1 1))(justify left))(uuid "aa90f236-2099-525a-8079-4316a8fea39a"))
+(symbol (lib_id "F1:R")(at 179.0700 637.5400 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "68511ae5-4168-58dc-a135-034f941571b4") (property "Reference" "R905" (at 179.0700 632.4600 0)(effects(font(size 1 1))))(property "Value" "10 kΩ / 1%" (at 179.0700 635.0000 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 179.0700 637.5400 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 179.0700 637.5400 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 179.0700 637.5400 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "08484043-c64d-53af-843a-785ff0a8d4c2"))(pin "2"(uuid "b0bcce75-8dc6-5370-8782-0a97ec603a42"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R905")(unit 1)))))
+(wire (pts (xy 171.4500 637.5400)(xy 167.6400 637.5400))(stroke(width 0)(type default))(uuid "122d3cc4-25ff-562c-9c58-e5a99d39ad16"))
+(global_label "ROT_PRESENT_REF"(shape passive)(at 167.6400 637.5400 180)(effects(font(size 1 1))(justify right))(uuid "6e7551f7-44dd-535a-99d9-db59c23e9430"))
+(wire (pts (xy 186.6900 637.5400)(xy 190.5000 637.5400))(stroke(width 0)(type default))(uuid "7709a525-4ccc-5e61-948f-75d28b5b690d"))
+(global_label "GND"(shape passive)(at 190.5000 637.5400 0)(effects(font(size 1 1))(justify left))(uuid "df3b6990-24fc-56a1-a8b6-23c3642a0047"))
+(symbol (lib_id "F1:R")(at 300.9900 637.5400 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "7317d43d-923b-5a64-a2e4-1d5c12416e83") (property "Reference" "R906" (at 300.9900 632.4600 0)(effects(font(size 1 1))))(property "Value" "10 kΩ / 1%" (at 300.9900 635.0000 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 300.9900 637.5400 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 300.9900 637.5400 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 300.9900 637.5400 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "a56d96b4-bc0c-5eb6-bc0c-3bdce83d28d6"))(pin "2"(uuid "723486b9-5dd0-5dd1-91e4-18db4490f669"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R906")(unit 1)))))
+(wire (pts (xy 293.3700 637.5400)(xy 289.5600 637.5400))(stroke(width 0)(type default))(uuid "a9d463e2-010f-52de-9c69-053ecde184ab"))
+(global_label "V33"(shape passive)(at 289.5600 637.5400 180)(effects(font(size 1 1))(justify right))(uuid "0039381f-36f6-54cc-8357-bba3cd37d688"))
+(wire (pts (xy 308.6100 637.5400)(xy 312.4200 637.5400))(stroke(width 0)(type default))(uuid "8632ab13-c326-52f7-8a79-d7d3b7263696"))
+(global_label "ROT_CONNECTED"(shape passive)(at 312.4200 637.5400 0)(effects(font(size 1 1))(justify left))(uuid "23cf0957-c02c-5990-855f-80876723bcfd"))
+(symbol (lib_id "F1:C")(at 419.1000 637.5400 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "0f971a43-26f6-5d30-911d-8e5c6f23a4e9") (property "Reference" "C900" (at 419.1000 632.4600 0)(effects(font(size 1 1))))(property "Value" "10 nF" (at 419.1000 635.0000 0)(effects(font(size 1 1))))(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" (at 419.1000 637.5400 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 419.1000 637.5400 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "X7R, 50 В" (at 419.1000 637.5400 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "d93467da-73e3-545b-aa26-e995422f6b30"))(pin "2"(uuid "887dfbd0-41fb-521e-9915-67b3da5dff74"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "C900")(unit 1)))))
+(wire (pts (xy 414.0200 637.5400)(xy 410.2100 637.5400))(stroke(width 0)(type default))(uuid "946d2fd3-bfdc-5612-970d-c5ff573c92a6"))
+(global_label "ROT_PRESENT_IN"(shape passive)(at 410.2100 637.5400 180)(effects(font(size 1 1))(justify right))(uuid "6f6769d3-eee6-50fe-bcc1-472987de8148"))
+(wire (pts (xy 424.1800 637.5400)(xy 427.9900 637.5400))(stroke(width 0)(type default))(uuid "0a61b216-b4ac-5e54-8bb4-6627e69db3f7"))
+(global_label "GND"(shape passive)(at 427.9900 637.5400 0)(effects(font(size 1 1))(justify left))(uuid "7516a858-d957-51ba-9b6f-50dcece13e11"))
+(symbol (lib_id "F1:R")(at 68.5800 652.7800 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "f0813a58-1f95-5dee-a2cf-0d9240ced550") (property "Reference" "R907" (at 68.5800 647.7000 0)(effects(font(size 1 1))))(property "Value" "100 kΩ / 1%" (at 68.5800 650.2400 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 68.5800 652.7800 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 68.5800 652.7800 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 68.5800 652.7800 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "44bf877b-5d8e-5e1b-8f44-261591adc751"))(pin "2"(uuid "be982d54-3002-5013-8618-457657c1a458"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R907")(unit 1)))))
+(wire (pts (xy 60.9600 652.7800)(xy 57.1500 652.7800))(stroke(width 0)(type default))(uuid "91d3793a-12a1-5fc0-a515-03d768bfe72f"))
+(global_label "WD1_PERM"(shape passive)(at 57.1500 652.7800 180)(effects(font(size 1 1))(justify right))(uuid "ac821cd0-ec1e-526b-8ca2-b8dfb16c941d"))
+(wire (pts (xy 76.2000 652.7800)(xy 80.0100 652.7800))(stroke(width 0)(type default))(uuid "0ac0f530-a242-51ec-b48e-8c697194b1c4"))
+(global_label "WD1_DIAG"(shape passive)(at 80.0100 652.7800 0)(effects(font(size 1 1))(justify left))(uuid "81299b84-a146-5db9-b84e-a573a470086b"))
+(symbol (lib_id "F1:R")(at 179.0700 652.7800 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "6dcce614-59ad-5d36-aaee-206b0e07b3df") (property "Reference" "R908" (at 179.0700 647.7000 0)(effects(font(size 1 1))))(property "Value" "120 kΩ / 1%" (at 179.0700 650.2400 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 179.0700 652.7800 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 179.0700 652.7800 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 179.0700 652.7800 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "f4847d82-e667-5a8a-904c-79c9d08c0c39"))(pin "2"(uuid "762f68f3-30b8-5a16-beb8-87480b8e8d7f"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R908")(unit 1)))))
+(wire (pts (xy 171.4500 652.7800)(xy 167.6400 652.7800))(stroke(width 0)(type default))(uuid "9c3ae61f-873f-559c-bc5b-6463b5b3976c"))
+(global_label "WD1_DIAG"(shape passive)(at 167.6400 652.7800 180)(effects(font(size 1 1))(justify right))(uuid "0794996f-3b4a-5c45-84cf-65a3c4af2ac4"))
+(wire (pts (xy 186.6900 652.7800)(xy 190.5000 652.7800))(stroke(width 0)(type default))(uuid "be5cea9f-6e7e-52c8-a761-6e94b835ede2"))
+(global_label "GND"(shape passive)(at 190.5000 652.7800 0)(effects(font(size 1 1))(justify left))(uuid "994e27a5-c5bd-51b2-90ef-7e48cc6bffab"))
+(symbol (lib_id "F1:R")(at 300.9900 652.7800 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "fd78bb29-304a-5982-96b1-a0c043da97a7") (property "Reference" "R909" (at 300.9900 647.7000 0)(effects(font(size 1 1))))(property "Value" "100 kΩ / 1%" (at 300.9900 650.2400 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 300.9900 652.7800 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 300.9900 652.7800 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 300.9900 652.7800 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "775b8aa6-3e51-5eee-adc2-415d559a1d0f"))(pin "2"(uuid "df9c0013-07b1-5cbc-b5ae-4ff2b2faf176"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R909")(unit 1)))))
+(wire (pts (xy 293.3700 652.7800)(xy 289.5600 652.7800))(stroke(width 0)(type default))(uuid "6c88769f-040b-511b-b4f3-8a5a4b7ef000"))
+(global_label "WD2_PERM"(shape passive)(at 289.5600 652.7800 180)(effects(font(size 1 1))(justify right))(uuid "1aa19783-afda-5f8b-b837-a959796ab8a9"))
+(wire (pts (xy 308.6100 652.7800)(xy 312.4200 652.7800))(stroke(width 0)(type default))(uuid "bf75128d-6c88-5ae7-b634-136b126fe137"))
+(global_label "WD2_DIAG"(shape passive)(at 312.4200 652.7800 0)(effects(font(size 1 1))(justify left))(uuid "619301d6-4647-5eab-98ca-abd4578fa079"))
+(symbol (lib_id "F1:R")(at 419.1000 652.7800 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "fc537ca8-d44a-5559-9f4a-da8a34aaa629") (property "Reference" "R910" (at 419.1000 647.7000 0)(effects(font(size 1 1))))(property "Value" "120 kΩ / 1%" (at 419.1000 650.2400 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 419.1000 652.7800 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 419.1000 652.7800 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 419.1000 652.7800 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "4c4f4b52-4c6a-5aad-ba80-cf11d566c80e"))(pin "2"(uuid "a010ca12-549f-504f-8d8a-8a9389d83f14"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R910")(unit 1)))))
+(wire (pts (xy 411.4800 652.7800)(xy 407.6700 652.7800))(stroke(width 0)(type default))(uuid "0c8f13c6-1a27-521b-9431-15dfe4b41e32"))
+(global_label "WD2_DIAG"(shape passive)(at 407.6700 652.7800 180)(effects(font(size 1 1))(justify right))(uuid "65ee9ea2-5071-550c-bdcf-b66febbd1787"))
+(wire (pts (xy 426.7200 652.7800)(xy 430.5300 652.7800))(stroke(width 0)(type default))(uuid "3f9b48ca-fd95-56c7-b412-2d5bc2d9def7"))
+(global_label "GND"(shape passive)(at 430.5300 652.7800 0)(effects(font(size 1 1))(justify left))(uuid "75e2f451-cf18-50f3-a45c-42dd06ea70ce"))
+(symbol (lib_id "F1:R")(at 68.5800 668.0200 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "7d95e422-8457-5265-8ebe-51b25cfc744a") (property "Reference" "R911" (at 68.5800 662.9400 0)(effects(font(size 1 1))))(property "Value" "22 kΩ / 1%" (at 68.5800 665.4800 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 68.5800 668.0200 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 68.5800 668.0200 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 68.5800 668.0200 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "c07a09f8-a4d2-5ac7-97d4-8eb6de2d8c3c"))(pin "2"(uuid "5e934c25-0e8f-5e3f-95fa-10caeaf36013"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R911")(unit 1)))))
+(wire (pts (xy 60.9600 668.0200)(xy 57.1500 668.0200))(stroke(width 0)(type default))(uuid "edbc9ebd-896f-5028-9ca6-a35a88879280"))
+(global_label "V33"(shape passive)(at 57.1500 668.0200 180)(effects(font(size 1 1))(justify right))(uuid "213433c3-6349-5e44-b986-8b941a6d61b0"))
+(wire (pts (xy 76.2000 668.0200)(xy 80.0100 668.0200))(stroke(width 0)(type default))(uuid "4f9c63ef-38d3-57ef-8bbd-24662b8fd44b"))
+(global_label "TEMP_ROT"(shape passive)(at 80.0100 668.0200 0)(effects(font(size 1 1))(justify left))(uuid "90860b90-7b95-57b7-ab57-36c863b66d86"))
+(symbol (lib_id "F1:R")(at 179.0700 668.0200 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "b45969b9-629e-5dc5-a0c5-85afdd2a5ec5") (property "Reference" "R912" (at 179.0700 662.9400 0)(effects(font(size 1 1))))(property "Value" "1 kΩ / 1%" (at 179.0700 665.4800 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 179.0700 668.0200 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 179.0700 668.0200 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 179.0700 668.0200 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "99ce4f41-f2f4-5448-baa8-95fb94f4a154"))(pin "2"(uuid "8c3bf37e-8969-5257-9fbf-c8eca9777fc5"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R912")(unit 1)))))
+(wire (pts (xy 171.4500 668.0200)(xy 167.6400 668.0200))(stroke(width 0)(type default))(uuid "9866ce10-215e-5c67-9bfe-22a5cbe809e5"))
+(global_label "NTC_ROT_RETURN"(shape passive)(at 167.6400 668.0200 180)(effects(font(size 1 1))(justify right))(uuid "55a4ad13-a30c-5672-a5a5-37077a24a4be"))
+(wire (pts (xy 186.6900 668.0200)(xy 190.5000 668.0200))(stroke(width 0)(type default))(uuid "96b27419-59bb-5a1f-a8f5-f2f4c50d4eda"))
+(global_label "GND"(shape passive)(at 190.5000 668.0200 0)(effects(font(size 1 1))(justify left))(uuid "fbfab706-e7c8-55c4-952f-c9ade701566e"))
+(symbol (lib_id "F1:R")(at 300.9900 668.0200 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "88cda8e8-c998-5c43-aba3-96ac9637bc09") (property "Reference" "R913" (at 300.9900 662.9400 0)(effects(font(size 1 1))))(property "Value" "22 kΩ / 1%" (at 300.9900 665.4800 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 300.9900 668.0200 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 300.9900 668.0200 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 300.9900 668.0200 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "7243f87d-aaa7-58c0-8800-d556965f23c6"))(pin "2"(uuid "c040bb91-6ddc-5170-8bfb-0174c29bcb29"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R913")(unit 1)))))
+(wire (pts (xy 293.3700 668.0200)(xy 289.5600 668.0200))(stroke(width 0)(type default))(uuid "1ccf451f-cc41-5756-b2f0-e7b7e6db1dc1"))
+(global_label "V33"(shape passive)(at 289.5600 668.0200 180)(effects(font(size 1 1))(justify right))(uuid "254b6368-9af1-5d26-b9d0-16c72291f866"))
+(wire (pts (xy 308.6100 668.0200)(xy 312.4200 668.0200))(stroke(width 0)(type default))(uuid "d62916bb-f665-53cb-9b16-c1444b964efc"))
+(global_label "TEMP_SHUT"(shape passive)(at 312.4200 668.0200 0)(effects(font(size 1 1))(justify left))(uuid "6e1e3379-8183-5227-bce7-2de9f28a04e5"))
+(symbol (lib_id "F1:R")(at 419.1000 668.0200 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "606110ed-6e80-589f-bce6-4ee7b69c5689") (property "Reference" "R914" (at 419.1000 662.9400 0)(effects(font(size 1 1))))(property "Value" "1 kΩ / 1%" (at 419.1000 665.4800 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 419.1000 668.0200 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 419.1000 668.0200 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 419.1000 668.0200 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "f93d89b0-f66d-5fb1-a76b-3a8b28f01790"))(pin "2"(uuid "d6e31635-467e-51fa-9091-d2471b5bacb1"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R914")(unit 1)))))
+(wire (pts (xy 411.4800 668.0200)(xy 407.6700 668.0200))(stroke(width 0)(type default))(uuid "ad6c3c41-8e98-5df7-8519-9f5c400d06c0"))
+(global_label "NTC_SHUT_RETURN"(shape passive)(at 407.6700 668.0200 180)(effects(font(size 1 1))(justify right))(uuid "28cfbbbb-1f65-597e-9d43-8d568013be7c"))
+(wire (pts (xy 426.7200 668.0200)(xy 430.5300 668.0200))(stroke(width 0)(type default))(uuid "f129bab2-f3a9-558d-a2e8-f393c989a373"))
+(global_label "GND"(shape passive)(at 430.5300 668.0200 0)(effects(font(size 1 1))(justify left))(uuid "3bc3c07c-1347-538b-be5b-9dc51af400fd"))
+(symbol (lib_id "F1:R")(at 68.5800 683.2600 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "89e7c9a8-e36f-5261-9d18-2c94661fda87") (property "Reference" "R916" (at 68.5800 678.1800 0)(effects(font(size 1 1))))(property "Value" "100 kΩ / 1%" (at 68.5800 680.7200 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 68.5800 683.2600 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 68.5800 683.2600 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 68.5800 683.2600 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "41228101-33dc-5cee-946c-5666b05cc381"))(pin "2"(uuid "720594e0-f3c7-5dca-91ed-e2e4026a7792"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R916")(unit 1)))))
+(wire (pts (xy 60.9600 683.2600)(xy 57.1500 683.2600))(stroke(width 0)(type default))(uuid "caeca236-ef50-565f-bd0d-c84db3cd58fe"))
+(global_label "DIAG_SEL0"(shape passive)(at 57.1500 683.2600 180)(effects(font(size 1 1))(justify right))(uuid "532419a2-32d3-57a9-8c9d-c02d8a144ccd"))
+(wire (pts (xy 76.2000 683.2600)(xy 80.0100 683.2600))(stroke(width 0)(type default))(uuid "cc9dabf5-a80c-5835-81fa-26d1529e8671"))
+(global_label "GND"(shape passive)(at 80.0100 683.2600 0)(effects(font(size 1 1))(justify left))(uuid "71195a56-32a2-539a-beed-15b66b0e5242"))
+(symbol (lib_id "F1:R")(at 179.0700 683.2600 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "6f1c558e-089a-5387-9fbc-3aa2ece6dca2") (property "Reference" "R917" (at 179.0700 678.1800 0)(effects(font(size 1 1))))(property "Value" "100 kΩ / 1%" (at 179.0700 680.7200 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 179.0700 683.2600 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 179.0700 683.2600 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "±1 %, 0805, ≥0,125 Вт" (at 179.0700 683.2600 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "ef6bf32a-0cc9-5032-b37c-b3924fff6ad4"))(pin "2"(uuid "66845d99-7677-512a-b29c-9fb053747cb1"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "R917")(unit 1)))))
+(wire (pts (xy 171.4500 683.2600)(xy 167.6400 683.2600))(stroke(width 0)(type default))(uuid "dd37326f-295a-5ce9-8d2d-f9c22fe7f636"))
+(global_label "DIAG_SEL1"(shape passive)(at 167.6400 683.2600 180)(effects(font(size 1 1))(justify right))(uuid "9439c44d-fb9f-58cc-8f53-d2d82dea5d58"))
+(wire (pts (xy 186.6900 683.2600)(xy 190.5000 683.2600))(stroke(width 0)(type default))(uuid "891bea77-9425-5e0f-ad1e-10ce7e00e347"))
+(global_label "GND"(shape passive)(at 190.5000 683.2600 0)(effects(font(size 1 1))(justify left))(uuid "9f31c24e-5ed2-5ba4-80a9-ab7a728877c3"))
+(symbol (lib_id "F1:C")(at 300.9900 683.2600 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "ceca1fb3-8c07-54a1-be94-478eedd3e975") (property "Reference" "C901" (at 300.9900 678.1800 0)(effects(font(size 1 1))))(property "Value" "4.7 nF" (at 300.9900 680.7200 0)(effects(font(size 1 1))))(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" (at 300.9900 683.2600 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 300.9900 683.2600 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "X7R, 50 В" (at 300.9900 683.2600 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "65386a88-84e8-540c-92d0-7414b44d2f19"))(pin "2"(uuid "2e665796-1325-522e-956c-d42082230b11"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "C901")(unit 1)))))
+(wire (pts (xy 295.9100 683.2600)(xy 292.1000 683.2600))(stroke(width 0)(type default))(uuid "db1b6976-aeda-5217-b1fe-fb471904c530"))
+(global_label "DIAG_ADC"(shape passive)(at 292.1000 683.2600 180)(effects(font(size 1 1))(justify right))(uuid "945fbbf6-eb40-5b82-805c-44b531b00afe"))
+(wire (pts (xy 306.0700 683.2600)(xy 309.8800 683.2600))(stroke(width 0)(type default))(uuid "5147c249-5d34-5828-bc89-9f79520c8776"))
+(global_label "GND"(shape passive)(at 309.8800 683.2600 0)(effects(font(size 1 1))(justify left))(uuid "6ab829dc-77a0-569c-82ec-e4b9fe22eb25"))
+(symbol (lib_id "F1:C")(at 419.1000 683.2600 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "350ebc73-5a48-5ac5-8c48-3b0f3412e095") (property "Reference" "C904" (at 419.1000 678.1800 0)(effects(font(size 1 1))))(property "Value" "100 nF" (at 419.1000 680.7200 0)(effects(font(size 1 1))))(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" (at 419.1000 683.2600 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 419.1000 683.2600 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "X7R, 50 В" (at 419.1000 683.2600 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "68e81593-9a4d-5e26-a694-4ca5ba561a20"))(pin "2"(uuid "c5e19a84-8eb9-5f58-a622-23611d07e7e4"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "C904")(unit 1)))))
+(wire (pts (xy 414.0200 683.2600)(xy 410.2100 683.2600))(stroke(width 0)(type default))(uuid "09550d39-6361-52a9-bf93-2ddfb740e41e"))
+(global_label "V33"(shape passive)(at 410.2100 683.2600 180)(effects(font(size 1 1))(justify right))(uuid "1e0db640-781a-5a3b-af29-3e06b71b6bab"))
+(wire (pts (xy 424.1800 683.2600)(xy 427.9900 683.2600))(stroke(width 0)(type default))(uuid "ee0ef423-7f1b-530e-b803-89d3a655a23a"))
+(global_label "GND"(shape passive)(at 427.9900 683.2600 0)(effects(font(size 1 1))(justify left))(uuid "86b6dd88-797c-5301-a3df-07569c52a6fd"))
+(symbol (lib_id "F1:C")(at 68.5800 698.5000 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "50c6d730-5bc6-53cb-bd77-97f2ab27d457") (property "Reference" "C902" (at 68.5800 693.4200 0)(effects(font(size 1 1))))(property "Value" "10 nF" (at 68.5800 695.9600 0)(effects(font(size 1 1))))(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" (at 68.5800 698.5000 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 68.5800 698.5000 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "X7R, 50 В" (at 68.5800 698.5000 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "edf87a0b-5093-520c-830b-33ec949f6511"))(pin "2"(uuid "847cf380-cba9-5885-864c-e880a46f7d49"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "C902")(unit 1)))))
+(wire (pts (xy 63.5000 698.5000)(xy 59.6900 698.5000))(stroke(width 0)(type default))(uuid "0982b301-cbd9-55ea-8bfb-3739c7c354d2"))
+(global_label "TEMP_ROT"(shape passive)(at 59.6900 698.5000 180)(effects(font(size 1 1))(justify right))(uuid "7765e703-9bff-50f1-9570-271e6feb577b"))
+(wire (pts (xy 73.6600 698.5000)(xy 77.4700 698.5000))(stroke(width 0)(type default))(uuid "fb4d32ce-07ae-5f9c-afcb-1c7442ab57a9"))
+(global_label "GND"(shape passive)(at 77.4700 698.5000 0)(effects(font(size 1 1))(justify left))(uuid "8c545963-fc27-59db-aea7-8121b2cb4386"))
+(symbol (lib_id "F1:C")(at 179.0700 698.5000 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "238bda98-ae5b-5614-bdc0-736f05b33909") (property "Reference" "C903" (at 179.0700 693.4200 0)(effects(font(size 1 1))))(property "Value" "10 nF" (at 179.0700 695.9600 0)(effects(font(size 1 1))))(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" (at 179.0700 698.5000 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 179.0700 698.5000 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "X7R, 50 В" (at 179.0700 698.5000 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "c9270d01-6efd-5a63-a47b-504a9b5e81d2"))(pin "2"(uuid "6b51af39-d98e-568a-be7a-e9d11e017869"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "C903")(unit 1)))))
+(wire (pts (xy 173.9900 698.5000)(xy 170.1800 698.5000))(stroke(width 0)(type default))(uuid "09d50c6c-0b66-5e60-8423-041db51a880f"))
+(global_label "TEMP_SHUT"(shape passive)(at 170.1800 698.5000 180)(effects(font(size 1 1))(justify right))(uuid "8afba4ea-cda1-514e-8cf5-18c16072d9f0"))
+(wire (pts (xy 184.1500 698.5000)(xy 187.9600 698.5000))(stroke(width 0)(type default))(uuid "a254c9f6-3c67-55e0-85a3-edf484955352"))
+(global_label "GND"(shape passive)(at 187.9600 698.5000 0)(effects(font(size 1 1))(justify left))(uuid "899baa25-d971-541e-86e5-c7f8215fd926"))
+(symbol (lib_id "F1PCB:Thermistor")(at 176.5300 725.1700 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "1cc1a27b-04c8-5d3f-bb5c-adb39338bd45") (property "Reference" "RT1" (at 176.5300 718.8200 0)(effects(font(size 1 1))))(property "Value" "NTCS0805E3103FLT" (at 176.5300 721.3600 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 176.5300 725.1700 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "https://www.vishay.com/docs/29044/ntcs0805e3t.pdf" (at 176.5300 725.1700 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Vishay 0805, 10 кΩ ±1 %, B25/85 3430 K ±3 %, −40…150 °C" (at 176.5300 725.1700 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "a10ca281-1fef-56b5-83f7-3668340aeb7f"))(pin "2"(uuid "158200ba-6094-52c4-9b89-1d654abe3272"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "RT1")(unit 1)))))
+(wire (pts (xy 158.7500 723.9000)(xy 154.9400 723.9000))(stroke(width 0)(type default))(uuid "229b8ed7-4fca-56ed-bb45-1086f4ec7037"))
+(global_label "TEMP_ROT"(shape passive)(at 154.9400 723.9000 180)(effects(font(size 1 1))(justify right))(uuid "a5522d5b-39ec-58b2-935e-bfeb459dda46"))
+(wire (pts (xy 194.3100 723.9000)(xy 198.1200 723.9000))(stroke(width 0)(type default))(uuid "c2a69ae8-3399-51e7-825c-89361e8a16d0"))
+(global_label "NTC_ROT_RETURN"(shape passive)(at 198.1200 723.9000 0)(effects(font(size 1 1))(justify left))(uuid "6440c158-55a1-5557-aeda-2d06f3a91930"))
+(symbol (lib_id "F1PCB:Thermistor")(at 298.4500 725.1700 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "70ee7493-8c06-533d-82de-5b4a29650993") (property "Reference" "RT2" (at 298.4500 718.8200 0)(effects(font(size 1 1))))(property "Value" "NTCS0805E3103FLT" (at 298.4500 721.3600 0)(effects(font(size 1 1))))(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 298.4500 725.1700 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "https://www.vishay.com/docs/29044/ntcs0805e3t.pdf" (at 298.4500 725.1700 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Vishay 0805, 10 кΩ ±1 %, B25/85 3430 K ±3 %, −40…150 °C" (at 298.4500 725.1700 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "622f8ded-5e77-57f0-8ac5-49ce07ccfec3"))(pin "2"(uuid "05a7edc5-5aa3-5e9e-98ad-f6d37d896468"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "RT2")(unit 1)))))
+(wire (pts (xy 280.6700 723.9000)(xy 276.8600 723.9000))(stroke(width 0)(type default))(uuid "0ca97c89-dec8-528e-b1f1-1f6bad5ad679"))
+(global_label "TEMP_SHUT"(shape passive)(at 276.8600 723.9000 180)(effects(font(size 1 1))(justify right))(uuid "c8f81ff8-1a0f-5fd7-a505-51749c5b032e"))
+(wire (pts (xy 316.2300 723.9000)(xy 320.0400 723.9000))(stroke(width 0)(type default))(uuid "d7a9612b-9048-56e3-9f9f-ebb100fe3bae"))
+(global_label "NTC_SHUT_RETURN"(shape passive)(at 320.0400 723.9000 0)(effects(font(size 1 1))(justify left))(uuid "4ee109b7-d60b-5819-954d-8238283cf795"))
+(symbol (lib_id "F1:BAT54S")(at 68.5800 599.4400 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "24d4eb9b-acef-50cc-afab-135ad8f8ec91") (property "Reference" "D900" (at 68.5800 591.8200 0)(effects(font(size 1 1))))(property "Value" "BAT54S" (at 68.5800 594.3600 0)(effects(font(size 1 1))))(property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 68.5800 599.4400 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/BAT54_SER.pdf" (at 68.5800 599.4400 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Малосигнальный кремниевый диод Шоттки" (at 68.5800 599.4400 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "78a5c6f2-b219-5ae4-bb99-a5513cc3b54e"))(pin "2"(uuid "a45aecbe-ed2c-58a7-8e47-dc174096d687"))(pin "3"(uuid "1ba4d683-daec-555e-9e74-7065520fd5d2"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "D900")(unit 1)))))
+(wire (pts (xy 54.6100 599.4400)(xy 50.8000 599.4400))(stroke(width 0)(type default))(uuid "e92b6cc6-d8d8-52d7-aecc-8eb0238cec1b"))
+(global_label "V33"(shape passive)(at 50.8000 599.4400 180)(effects(font(size 1 1))(justify right))(uuid "b16fd442-59d9-5f37-8d4b-b15e462cbc76"))
+(wire (pts (xy 82.5500 596.9000)(xy 86.3600 596.9000))(stroke(width 0)(type default))(uuid "a430e867-80b5-5324-b5e4-ca30398b724c"))
+(global_label "ROT_PROBE_SRC"(shape passive)(at 86.3600 596.9000 0)(effects(font(size 1 1))(justify left))(uuid "276d5b58-fe58-52a8-8087-49d3aa91e2ef"))
+(wire (pts (xy 82.5500 601.9800)(xy 86.3600 601.9800))(stroke(width 0)(type default))(uuid "5fb20cf8-455e-58e6-b0e7-77c5ee66fc5d"))
+(global_label "ROT_PROBE_SRC"(shape passive)(at 86.3600 601.9800 0)(effects(font(size 1 1))(justify left))(uuid "411720ad-19e4-54b8-aec7-65884a7ae847"))
+(symbol (lib_id "F1PCB:WDBAV199")(at 176.5300 599.4400 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "f77b5d0e-5bfe-519d-9203-b69ea201da2e") (property "Reference" "D901" (at 176.5300 591.8200 0)(effects(font(size 1 1))))(property "Value" "BAV199" (at 176.5300 594.3600 0)(effects(font(size 1 1))))(property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 176.5300 599.4400 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/BAV199.pdf" (at 176.5300 599.4400 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Пара диодов с малой утечкой, SOT-23" (at 176.5300 599.4400 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "fce1d575-27b6-53db-b706-6f0d7b4c2952"))(pin "2"(uuid "42f10f5b-dfd2-5a87-937b-8ba4b4e494a7"))(pin "3"(uuid "11b6c1c7-34ad-5b08-87db-cd811f8d541d"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "D901")(unit 1)))))
+(wire (pts (xy 168.9100 599.4400)(xy 158.7500 599.4400))(stroke(width 0)(type default))(uuid "5cf4263b-650f-58ea-8012-f8bab9afff59"))
+(global_label "GND"(shape passive)(at 158.7500 599.4400 180)(effects(font(size 1 1))(justify right))(uuid "b9d9af02-d059-5737-ac17-f1a08768e721"))
+(wire (pts (xy 189.2300 601.9800)(xy 194.3100 601.9800))(stroke(width 0)(type default))(uuid "62dc110d-95f9-5c3f-ad01-aafa43ce1817"))
+(global_label "V33"(shape passive)(at 194.3100 601.9800 0)(effects(font(size 1 1))(justify left))(uuid "b7452f7b-8a79-513b-b085-3f6deff8310c"))
+(wire (pts (xy 189.2300 596.9000)(xy 194.3100 596.9000))(stroke(width 0)(type default))(uuid "42902909-f30f-5a36-b957-7818c6363793"))
+(global_label "ROT_PRESENT_IN"(shape passive)(at 194.3100 596.9000 0)(effects(font(size 1 1))(justify left))(uuid "d8abdeba-dd7a-5a25-b87c-085f0b314056"))
+(symbol (lib_id "F1PCB:BAT54C")(at 300.9900 599.4400 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "4b17d797-fbe2-5a85-9f49-09347cb067ad") (property "Reference" "D902" (at 300.9900 593.0900 0)(effects(font(size 1 1))))(property "Value" "BAT54C" (at 300.9900 595.6300 0)(effects(font(size 1 1))))(property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 300.9900 599.4400 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/BAT54_SER.pdf" (at 300.9900 599.4400 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Малосигнальный кремниевый диод Шоттки" (at 300.9900 599.4400 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "42aa24f5-5b62-5799-af03-0e67b96d3d8d"))(pin "2"(uuid "7a9fe73f-51ce-545a-abd2-1384bc5ebfcf"))(pin "3"(uuid "b74b1690-e1f4-5be6-86af-f60126a5cfca"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/14ebe8a3-ac99-5329-b888-609a1af1949e"(reference "D902")(unit 1)))))
+(wire (pts (xy 283.2100 598.1700)(xy 279.4000 598.1700))(stroke(width 0)(type default))(uuid "60f621d1-91b6-57a6-9cea-1b64a5832c43"))
+(global_label "WD1_DIAG"(shape passive)(at 279.4000 598.1700 180)(effects(font(size 1 1))(justify right))(uuid "583dadbe-9933-527f-a7e7-baa68dc89e23"))
+(wire (pts (xy 283.2100 600.7100)(xy 279.4000 600.7100))(stroke(width 0)(type default))(uuid "05c468e7-d959-5774-8d07-6ff8612ca9ec"))
+(global_label "WD2_DIAG"(shape passive)(at 279.4000 600.7100 180)(effects(font(size 1 1))(justify right))(uuid "c55463bb-1151-52a4-ad7a-2e3294ef86cc"))
+(wire (pts (xy 318.7700 598.1700)(xy 322.5800 598.1700))(stroke(width 0)(type default))(uuid "abc8f5a5-8095-56b8-9280-e8db49ed47cd"))
+(global_label "V33"(shape passive)(at 322.5800 598.1700 0)(effects(font(size 1 1))(justify left))(uuid "975cf6dd-b382-5021-9950-03a5e1eee069"))
+
+)

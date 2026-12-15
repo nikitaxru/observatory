@@ -1,0 +1,110 @@
+(footprint "Diode"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(property "Reference" "REF**"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "fd5cb3fa-ebd1-4293-bb64-61c07e69883d")
+		(effects
+			(font
+				(size 0.67 0.67)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Value" "Diode"
+		(at 0 1.1 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "d21a0043-e187-44ce-aa31-bbf8c9579265")
+		(effects
+			(font
+				(size 0.67 0.67)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "7bb961a9-3908-458d-afdf-a69481a399fd")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "0db5fad6-eb05-4c03-a6d1-7c350c51057c")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_circle
+		(center -0.5 0)
+		(end -0.374 0)
+		(stroke
+			(width 0.11)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "f3f3d482-a1e3-4b1a-8dd7-ac4ba64d311b")
+	)
+	(fp_rect
+		(start -1.455 -0.555)
+		(end 1.455 0.555)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "082204b0-cda5-445f-95ee-0b6f594e2e8c")
+	)
+	(fp_rect
+		(start -1.375 -0.475)
+		(end 1.375 0.475)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "ef933532-d361-4589-a359-e432734f553a")
+	)
+	(pad "1" smd rect
+		(at -1.05 0)
+		(size 0.65 0.95)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "e9961d28-6947-49c3-ae5f-16f497018cd9")
+	)
+	(pad "2" smd rect
+		(at 1.05 0)
+		(size 0.65 0.95)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "d53f389d-4586-4aa9-8d7a-09af32370173")
+	)
+	(embedded_fonts no)
+	(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

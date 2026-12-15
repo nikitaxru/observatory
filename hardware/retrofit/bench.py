@@ -23,6 +23,7 @@ from hardware.retrofit.carrier import (
 from hardware.retrofit.carrier import GPIO as DEVICE_GPIO
 from hardware.retrofit.check import check, gate_model
 
+COMPONENTS = Path(__file__).with_name("components.csv")
 TITLES = {
     "K": "Реле и контроль",
     "L": "Блокировки",
@@ -368,7 +369,7 @@ def save_csv(dest, header, rows):
         writer.writerows(rows)
 
 
-def export_maps(dest, boards):
+def export_maps(dest, boards, *, parts=True):
     save_csv(
         dest / "pads.csv",
         ["Модуль", "Отверстие", "Контакт", "Цепь"],
@@ -383,30 +384,179 @@ def export_maps(dest, boards):
             for n, holes in data["nets"].items()
         ),
     )
-    save_csv(
-        dest / "parts.csv",
-        ["Модуль", "Деталь", "Количество", "Обозначения"],
-        (
-            (b, v, k, ", ".join(r for r, value in data["values"].items() if value == v))
-            for b, data in boards.items()
-            for v, k in Counter(data["values"].values()).items()
-        ),
-    )
+    if parts:
+        save_csv(
+            dest / "parts.csv",
+            ["Модуль", "Деталь", "Количество", "Обозначения"],
+            (
+                (b, v, k, ", ".join(r for r, value in data["values"].items() if value == v))
+                for b, data in boards.items()
+                for v, k in Counter(data["values"].values()).items()
+            ),
+        )
 
 
-def guide(dest, name, title, motors=False):
+def export_components(dest, values):
+    source = COMPONENTS
+    with source.open(encoding="utf-8", newline="") as stream:
+        header, *entries = csv.reader(stream, delimiter=";")
+    statuses = {
+        "По схеме",
+        "Кандидат",
+        "Подбор",
+        "Штатное",
+        "В составе",
+        "Оснастка",
+        "Требует переразводки",
+    }
+    covered = set()
+    seen = set()
+    rows = []
+    for line, row in enumerate(entries, 2):
+        if len(row) != len(header) or len(header) != 9:
+            raise ValueError(f"{source}:{line}: expected nine columns")
+        refs, quantity, status, part, _, date, price, link, expected = row
+        refs = refs.split()
+        schematic_refs = [ref for ref in refs if not ref.startswith("@")]
+        key = (frozenset(refs), part)
+        if (
+            not refs
+            or len(set(refs)) != len(refs)
+            or key in seen
+            or set(schematic_refs) - values.keys()
+            or not part.strip()
+            or status not in statuses
+            or (schematic_refs and quantity != str(len(refs)))
+            or (
+                quantity
+                and (not quantity.isascii() or not quantity.isdecimal() or int(quantity) < 1)
+            )
+            or (price and not (date and link))
+            or (status == "По схеме" and price and schematic_refs and not expected)
+        ):
+            raise ValueError(f"{source}:{line}: invalid component entry {row}")
+        nominals = defaultdict(list)
+        allowed = expected.split(" | ")
+        for ref in schematic_refs:
+            value = values[ref]
+            if expected and value not in allowed:
+                raise ValueError(f"{source}:{line}: {ref} is {value}, expected {expected}")
+            nominals[value].append(ref)
+        seen.add(key)
+        covered.update(schematic_refs)
+        nominal = next(iter(nominals), "")
+        if len(nominals) > 1:
+            nominal = "; ".join(f"{value} ({' '.join(refs)})" for value, refs in nominals.items())
+        rows.append([*row, nominal])
+    if missing := values.keys() - covered:
+        raise ValueError(f"{source}: missing F0 references {', '.join(sorted(missing))}")
+    save_csv(dest / source.name, [*header, "Значение KiCad"], rows)
+
+
+def guide(dest, name, title, revision):
     """Render the same sources used in Git, with links local to the unpacked kit."""
-    source = Path("docs", name + ".md")
-    html = markdown.markdown(source.read_text(), extensions=["tables", "fenced_code"])
-    for page in ("modules", "purchase", "motors"):
-        html = html.replace(f'href="{page}.md"', f'href="{page}.html"')
+    docs = Path("docs")
+    if revision == "F0":
+        links = (
+            '<a href="components.csv">Реестр компонентов</a> <a href="../retrofit.pdf">Схема</a>'
+        )
+        targets = {"../hardware/retrofit/components.csv": "components.csv"}
+    else:
+        docs /= "archive/retrofit"
+        program = "modules" if revision == "M1" else "motors"
+        links = (
+            '<a href="purchase.html">Ведомость стенда</a> '
+            f'<a href="{program}.html">Инструкция</a> <a href="{program}.pdf">Схема</a>'
+        )
+        targets = {
+            "purchase.md": "purchase.html",
+            "modules.md": "modules.html" if revision == "M1" else "../modules/modules.html",
+            "motors.md": "motors.html" if revision == "M2" else "../motors/motors.html",
+            "../../bench.md": "../bench/bench.html",
+        }
+    html = markdown.markdown(
+        (docs / (name + ".md")).read_text(), extensions=["tables", "fenced_code"]
+    )
+    for original, relative in targets.items():
+        html = html.replace(f'href="{original}"', f'href="{relative}"')
     template = Path(__file__).with_name("guide.html").read_text()
-    if motors:
-        template = template.replace("DDW · M1", "DDW · M2").replace("modules.", "motors.")
-        html = html.replace('href="modules.html"', 'href="../modules/modules.html"')
     target = dest / (name + ".html")
-    target.write_text(template.replace("__TITLE__", title).replace("__CONTENT__", html))
+    target.write_text(
+        template.replace("__REV__", revision)
+        .replace("__TITLE__", title)
+        .replace("__LINKS__", links)
+        .replace("__CONTENT__", html)
+    )
     return target
+
+
+def render_index(dest, data):
+    rev = data["rev"]
+    if rev == "F0":
+        heading = "От макетки до штатного корпуса"
+        supply = "Model 4 / Примерка без питания"
+        warning = (
+            "Проверяем габариты и соединения. Силовой пуск не разрешён. Номиналы с пометкой TBD, "
+            "электронная отсечка и рабочая прошивка ещё не готовы."
+        )
+        links = [
+            ("bench.html", "Инструкция"),
+            ("components.csv", "Реестр компонентов"),
+            ("../retrofit.pdf", "Схема"),
+            ("carrier.csv", "Все точки в мм"),
+            ("connectors.csv", "Разъёмы"),
+            ("control.csv", "GPIO"),
+            ("schematic.csv", "Цепи KiCad"),
+            ("continuity.csv", "Прозвонка"),
+        ]
+    else:
+        heading = "Монтажная карта стенда"
+        archive = "Архив. Этот комплект и тестер нельзя подключать к F0. "
+        if rev == "M1":
+            program, tester = "modules", "f0_logic.py"
+            supply = "3,3 В / 5 В только для LM393N"
+            warning = archive + (
+                "Только логика и имитация сигналов. Отключите DIRECT, мосты, катушки, пульт "
+                "и двигатели. Перед изменением соединений снимите всё питание, включая USB."
+            )
+        else:
+            program, tester = "motors", "motors.py"
+            supply = "12 В / 0,6 А / только N20"
+            warning = archive + (
+                "Только настольные моторы N20. Проводку купола и пульт отключить. Проверьте STOP, "
+                "K0 и оба балласта 39 Ом. Перед изменением соединений снимите всё питание, включая USB."
+            )
+        links = [
+            (f"{program}.html", "Инструкция"),
+            ("purchase.html", "Список покупок"),
+            (f"{program}.pdf", f"Схема {rev}"),
+            ("parts.csv", "Детали макеток"),
+            (tester, "Тестер"),
+            ("bench_ports.py", "Порты"),
+        ]
+        if rev == "M2":
+            links.extend(
+                [
+                    ("../retrofit.pdf", "Логика L, лист 02"),
+                    ("wiring.csv", "Внешние соединения"),
+                    ("../modules/index.html", "Этап M1"),
+                ]
+            )
+    links.append(("protocol.csv", "Протокол"))
+    nav = " · ".join(
+        f'<a href="{path}"{" download" if path.endswith(".py") else ""}>{label}</a>'
+        for path, label in links
+    )
+    template = Path(__file__).with_name("bench.html").read_text()
+    payload = json.dumps(data, ensure_ascii=False).replace("<", r"\u003c")
+    (dest / "index.html").write_text(
+        template.replace("__REV__", rev)
+        .replace("__HEADING__", heading)
+        .replace("__SUPPLY__", supply)
+        .replace("__WARNING__", warning)
+        .replace("__FILES__", nav)
+        .replace("__FIXTURE__", payload)
+    )
 
 
 def generate(path, root, modules=None):
@@ -428,6 +578,7 @@ def generate(path, root, modules=None):
     dest.mkdir(exist_ok=True)
     if not modular:
         check_clearance(boards)
+        export_components(dest, values)
         save_csv(
             dest / "connectors.csv",
             ["Модуль", "Группа", "Позиция", "Цепь", "X, мм", "Y, мм"],
@@ -470,7 +621,7 @@ def generate(path, root, modules=None):
                 for i, n, p, d in harness
             ),
         )
-    export_maps(dest, boards)
+    export_maps(dest, boards, parts=modular)
     save_csv(
         dest / "schematic.csv",
         ["Код", "Значение " + rev, "Макет", "Примечание", "Условные выводы KiCad"],
@@ -487,15 +638,9 @@ def generate(path, root, modules=None):
             for r, v in values.items()
         ),
     )
-    with Path(__file__).with_name("acceptance.csv").open(encoding="utf-8") as source:
+    protocol_dir = Path(__file__).parent / "modules" if modular else Path(__file__).parent
+    with (protocol_dir / "acceptance.csv").open(encoding="utf-8") as source:
         header, *stages = csv.reader(source, delimiter=";")
-    if modular:
-        stages = [row for row in stages if row[0] == "Макетки"]
-        stages[0][2] = (
-            "V33 и GND проверены. V5 приходит только на LM393N и их развязку. Нет обратной подпитки."
-        )
-    else:
-        stages = [row for row in stages if row[0] != "Макетки"]
     if any(len(row) != 3 for row in [header, *stages]):
         raise ValueError("Expected three columns in acceptance protocol")
     save_csv(
@@ -503,8 +648,8 @@ def generate(path, root, modules=None):
         header + ["Результат", "Измерения и ссылки", "Дата", "Ревизия"],
         (row + ["Не проверено", "", "", ""] for row in stages),
     )
-    template = Path(__file__).with_name("bench.html").read_text()
-    payload = json.dumps(
+    render_index(
+        dest,
         dict(
             boards=boards,
             harness=harness if modular else [],
@@ -513,18 +658,14 @@ def generate(path, root, modules=None):
             rev=rev,
             product=DEVICE_GPIO if not modular else {},
         ),
-        ensure_ascii=False,
-    )
-    (dest / "index.html").write_text(
-        template.replace("__REV__", rev).replace("__FIXTURE__", payload.replace("<", r"\u003c"))
     )
     if modular:
         for name in ("f0_logic.py", "bench_ports.py"):
             shutil.copyfile(Path("examples", name), dest / name)
-        guide(dest, "modules", "Инструкция")
-        guide(dest, "purchase", "Покупки")
+        guide(dest, "modules", "Инструкция", rev)
+        guide(dest, "purchase", "Покупки", rev)
     else:
-        shutil.copyfile("docs/bench.md", dest / "bench.md")
+        guide(dest, "bench", "Инструкция", rev)
     print(
         f"{rev} bench: {len(owned)} parts on perfboards, {len(nodes)} pins in XML, "
         f"{steps} simulated readings. No physical hardware tested."
@@ -533,11 +674,11 @@ def generate(path, root, modules=None):
 
 def package(base):
     """Optional export. Do not include local logs or previously exported archives."""
-    common = "index.html parts.csv pads.csv continuity.csv protocol.csv schematic.csv"
+    common = "index.html pads.csv continuity.csv protocol.csv schematic.csv"
     extra = {
-        "bench": "carrier.csv connectors.csv control.csv bench.md",
-        "modules": "fixture.csv bench_ports.py f0_logic.py modules.pdf modules.html purchase.html",
-        "motors": "fixture.csv bench_ports.py motors.py motors.pdf motors.html purchase.html wiring.csv",
+        "bench": "carrier.csv connectors.csv control.csv components.csv bench.html",
+        "modules": "parts.csv fixture.csv bench_ports.py f0_logic.py modules.pdf modules.html purchase.html",
+        "motors": "parts.csv fixture.csv bench_ports.py motors.py motors.pdf motors.html purchase.html wiring.csv",
     }
     with ZipFile(base / "DDW-bench.zip", "w", ZIP_DEFLATED) as archive:
         archive.write(base / "retrofit.pdf", "retrofit.pdf")

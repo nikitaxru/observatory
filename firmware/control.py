@@ -3,24 +3,9 @@
 import sys
 
 if sys.implementation.name == "micropython":
-    from sensors import AWAY, LOCKED, Marks, delta, probe, tick_delta
+    from sensors import AWAY, LOCKED, Dwell, Marks, delta, probe, tick_delta
 else:
-    from .sensors import AWAY, LOCKED, Marks, delta, probe, tick_delta
-
-
-class Dwell:
-    """Time starts at the first positive observation, never before it."""
-
-    def __init__(self, required):
-        self.required = required
-        self.since = None
-
-    def update(self, now, valid):
-        if not valid:
-            self.since = None
-        elif self.since is None:
-            self.since = now
-        return self.since is not None and now - self.since >= self.required
+    from .sensors import AWAY, LOCKED, Dwell, Marks, delta, probe, tick_delta
 
 
 class Core:

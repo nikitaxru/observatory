@@ -1,0 +1,99 @@
+(footprint "Shunt"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(property "Reference" "REF**"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "1bfde0a2-3b60-4fff-b927-12750abe308a")
+		(effects
+			(font
+				(size 0.67 0.67)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Value" "Shunt"
+		(at 0 1.1 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "90b78464-5167-43cf-bcea-3021dc0e89bb")
+		(effects
+			(font
+				(size 0.67 0.67)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "64a5d525-50d4-4993-a18f-55b28a236120")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "54fa50e2-af70-480c-ae46-5127299730e2")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -3.955 -1.805)
+		(end 3.955 1.805)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "0e4040b3-542d-4e48-8254-5a701e59953c")
+	)
+	(fp_rect
+		(start -3.875 -1.725)
+		(end 3.875 1.725)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "8be6647c-08c0-457a-bf33-a2e432305b79")
+	)
+	(pad "1" smd rect
+		(at -2.95 0)
+		(size 1.85 3.45)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "d5a5972e-ab08-4fae-b58d-28b8b936da22")
+	)
+	(pad "2" smd rect
+		(at 2.95 0)
+		(size 1.85 3.45)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "c09d887b-c58d-4406-bb09-90c6aef37cdc")
+	)
+	(embedded_fonts no)
+	(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_2512_6332Metric.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

@@ -1,0 +1,163 @@
+﻿Позиция;Кол-во;Лист;Номинал;Статус;Условие выбора;Посадочное место
+C1 C2 C130 C131 C21 C25 C303;7;accessories, power, field, control, motor;100 nF;По схеме;X7R, 50 В, ±10 %.;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+CE1;1;power;220 µF / 35 V;По схеме;;Capacitor_THT:CP_Radial_D10.0mm_P5.00mm
+CE5;1;power;220 µF / 16 V;По схеме;"Буфер на V5; проверить запуск Murata с подключёнными модулями.";Capacitor_THT:CP_Radial_D8.0mm_P3.50mm
+D1;1;power;B340B-13-F;По схеме;40 В / 3 А, VF ≤ 0,5 В @ 3 А. Развязка силовой логики от USB. Проверить питание DevKit после падения напряжения.;Diode_SMD:D_SMB_Handsoldering
+D6;1;power;BAT54S;По схеме;Зажим VM_ADC к шинам.;Package_TO_SOT_SMD:SOT-23
+D85;1;power;Зелёный LED 0805;По схеме;зелёный, VF ≤3 В при 5 мА, 0805. После F1 · логика;LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder
+D86;1;power;Зелёный LED 0805;По схеме;зелёный, VF ≤3 В при 5 мА, 0805. После F2 · приводы;LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder
+D88;1;power;Зелёный LED 0805;По схеме;зелёный, VF ≤3 В при 5 мА, 0805. После тумблера · питание мостов;LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder
+D89;1;power;1.5SMC6.8A;Наличие подтверждается;"VRWM 5,8 В; пробой 6,45–7,14 В; VC ≤10,5 В; 1500 Вт 10/1000 мкс, однонаправленный. Ограничитель грубого выброса; при сквозном пробое V5 после него выше рабочего диапазона.";Diode_SMD:D_SMC_Handsoldering
+D90;1;power;B340B-13-F;По схеме;;Diode_SMD:D_SMB_Handsoldering
+F1;1;power;ВПБ6-10В 2 А · 5×20;По схеме;Подтверждённая вставка ВПБ6-10В 2 А, 5×20 и 2 клипсы KLS5-266.;F1:Fuse_5x20_2xKLS5-266
+R4 R62;2;power, field;100 kΩ / 1%;По схеме;1 %, ≥0,125 Вт.;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R5 R26 R126 R71;4;power, motor, field;10 kΩ / 1%;По схеме;1 %, ≥0,125 Вт.;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R8 R12;2;power;220 Ω / 0.25 W;По схеме;1 %, ≥0,25 Вт. Сток токов подпитки V5 при питании от USB.;Resistor_SMD:R_1206_3216Metric
+R9 R11 R40 R41 R42 R43 R44 R45;8;power, motor;22 kΩ;По схеме;1 %, ≥0,125 Вт.;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R10 R74;2;power, field, accessories;100 kΩ;По схеме;1 %, ≥0,125 Вт.;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R16;1;power;220 kΩ;По схеме;1 %, 100 ppm/K;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R231 R232 R234;3;power;2.87 kΩ / 1%;По схеме;1 %, ≥0,125 Вт.;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+U1;1;power;OKI-78SR-5/1.5-W36-C;По схеме;Murata 7–36 В. DIP SIP 1 VIN / 2 GND / 3 VOUT.;Converter_DCDC:Converter_DCDC_Murata_OKI-78SR_Vertical
+C13 C113;2;motor;10 nF;По схеме;C0G, 50 В, ±5 %.;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+R27 R127 R73;3;motor, field;13.3 kΩ / 1%;По схеме;1 %, ≥0,125 Вт.;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R50 R51 R52 R53 R54 R55;6;motor;100 kΩ;По схеме;1 %, 100 ppm/K;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+U15;1;motor;SN74HCT125D;По схеме;HCT, TTL-пороги и OE, VCC=5 В. Четыре канала, TTL-пороги входов при V5.;Package_SO:SOIC-14_3.9x8.7mm_P1.27mm
+U16;1;motor;SN74HCT125D;По схеме;HCT, TTL-пороги и OE, VCC=5 В.;Package_SO:SOIC-14_3.9x8.7mm_P1.27mm
+C22 C23;2;accessories, field;1 nF;По схеме;C0G, 50 В, ±5 %.;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+D30;1;field;BAT54S;По схеме;Двойной Шоттки, общая точка на выводе 3. Проверить разброс и холод на образце.;Package_TO_SOT_SMD:SOT-23
+D32 D34;2;field;BAS70-04;По схеме;Малотоковые двойные зажимы AZ, вывод 3 к GPIO.;Package_TO_SOT_SMD:SOT-23
+D82 D300 D301 D302 D303 D304 D305;7;accessories, field;BAT54S;По схеме;;Package_TO_SOT_SMD:SOT-23
+J5;1;field;KLS TJ1A-6P6C;По схеме;AZ/HOME DDW4V1 · WH NC, BK GND, RD IR, GN A, YE B, BL на изолированную клемму.;F1:KLS_TJ1A-6P6C
+J10;1;field;AZ BL · изолированная клемма;По схеме;Один изолированный контакт без перемычек на землю, питание или GPIO.;TestPoint:TestPoint_THTPad_D2.5mm_Drill1.2mm
+R60;1;field;47 kΩ / 1%;По схеме;1 %, ≥0,125 Вт.;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R61 R75;2;field;2.2 kΩ / 1% / 0.5 W;По схеме;1 %, ≥1 Вт. Два последовательных резистора, PL_B → GND. При ±30 В не более 0,104 Вт на каждый.;Resistor_SMD:R_2512_6332Metric
+R63;1;field;100 Ω / 0.25 W;По схеме;1 %, ≥0,25 Вт. Сток токов зажима при снятом V33.;Resistor_SMD:R_1206_3216Metric
+R64;1;field;220 Ω / 0.25 W;По схеме;1 %, ≥0,25 Вт. По схеме DDW4V1. Подтвердить число и распиновку ИК-светодиодов.;Resistor_SMD:R_1206_3216Metric
+R65 R67;2;field;68 kΩ / 1%;По схеме;1 %, ≥0,125 Вт. Подтяжки фотоприёмников к V33.;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R66 R68;2;field;2.2 kΩ / 1%;По схеме;1 %, ≥0,125 Вт. Последовательно перед GPIO.;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R72;1;accessories, field;22 kΩ / 1%;По схеме;1 %, ≥0,125 Вт.;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+TP2;1;field;PL_ADC;По схеме;;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+C31 C32 C33 C34 C35;5;control;100 nF / 16 V;По схеме;X7R, 50 В, ±10 %.;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+CE3;1;control;47 µF / 10 V;По схеме;;Capacitor_THT:CP_Radial_D6.3mm_P2.50mm
+J6;1;control;5301-4P4C · AudioStar;По схеме;Evercom 5301, проверить кабель #505 Clone и посадку.#505 Clone: перекрёстный кабель по таблице руководства.;Connector_RJ:RJ9_Evercom_5301-440xxx_Horizontal
+R80 R81 R313 R314 R315 R316 R317 R318 R334;9;accessories, control;10 kΩ;По схеме;1 %, ≥0,125 Вт.;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+U30;1;control;ESP32-S3-DevKitC-1 N8R8 (не варианты V);По схеме;Только DevKitC-1 N8R8 с GPIO47/48 на 3,3 В. Не брать R8V/R16V. Две съёмные колодки 1×22, шаг 2,54 мм.;F1:ESP32-S3-DevKitC-1_N8R8
+U32;1;control;WIZ850io / W5500;По схеме;1–6 = J1.1–J1.6, 7–12 = J2.1–J2.6 по WIZnet.;F1:WIZ850io_12Pin
+BZ1;1;accessories;RUICHI HCM1205X;По схеме;Активный на V5, 3–7 В. Бюджет 60 мА.;Buzzer_Beeper:Buzzer_12x9.5RM7.6
+D322;1;accessories;1N4148W;По схеме;VRRM ≥100 В, IF ≥150 мА.;Diode_SMD:D_SOD-123
+J7;1;accessories;KLS TJ1A-6P6C;По схеме;HAND DDW4V1 · WH CLOSE, BK GND, RD UNI/LED, GN CW, YE CCW, BL OPEN.;F1:KLS_TJ1A-6P6C
+J8;1;accessories;User Pins · клеммник 5;По схеме;Четыре открытых коллектора и VIN_LOG после F1. Катушки 12 В.;TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-5-5.08_1x05_P5.08mm_Horizontal
+J9;1;accessories;UNI / CLOSE · клеммник 3;По схеме;Входы для замыкания на общий GND.;TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal
+R319;1;accessories;1 kΩ / 1% / 0.5 W;По схеме;DNP без штатного пульта. Питание штатного индикатора по RD, общая линия с B5.;Resistor_SMD:R_2512_6332Metric
+R332 R333;2;accessories;4.7 kΩ;По схеме;1 %, ≥0,125 Вт.;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+TP3;1;accessories;PILOT OC;По схеме;Для отдельного внешнего индикатора.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+U33;1;accessories;ULN2003ADR;По схеме;"7 OC, вход 2,7 кОм; 100 мА на канал в проекте.";Package_SO:SOIC-16_3.9x9.9mm_P1.27mm
+U34;1;accessories;MCP23017-E/SO;По схеме;28 выводов, широкий SOIC, 3,3 В, −40…+125 °C. A2:A0 = 000, адрес 0x20. RESET к V33. INTA, INTB NC.;Package_SO:SOIC-28W_7.5x17.9mm_P1.27mm
+JP1;1;interface;Питание 5 В;По схеме;Замкнуть после проверки питания без остальных узлов.;Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical
+TP10;1;interface;VIN_LOG;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP11;1;interface;V5;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP12;1;interface;V33;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP13;1;interface;GND;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP14;1;interface;WDI;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP15;1;interface;BRIDGE_OE_N;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP16;1;interface;VM_ADC;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP17;1;interface;ENC_A;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP18;1;interface;ENC_B;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP19;1;interface;ROT_RPWM_DRV;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP20;1;interface;ROT_LPWM_DRV;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP21;1;interface;ROT_EN;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP22;1;interface;SH_RPWM_DRV;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP23;1;interface;SH_LPWM_DRV;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP24;1;interface;SH_EN;По схеме;Площадка для щупа, отдельная деталь не требуется.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP29;1;interface;INT MCP23017;По схеме;Диагностика, прошивка использует опрос.;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+C40 C43;2;watchdog;470 nF;По схеме;X7R 50 В. Эффективная 0,30–0,60 мкФ;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+C41 C44;2;watchdog;1 µF / 63 V / ±5 %;По схеме;WIMA MKS2C041001F00, PET. С учётом температуры и старения 0,90–1,10 мкФ.;Capacitor_THT:C_Rect_L7.2mm_W5.0mm_P5.00mm
+C42 C45;2;watchdog;100 nF;По схеме;X7R 50 V;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+D100 D102;2;watchdog;1N4148W;По схеме;;Diode_SMD:D_SOD-123
+D101 D103;2;watchdog;BAV199;По схеме;;Package_TO_SOT_SMD:SOT-23
+Q40 Q43;2;watchdog;MMBT3904;По схеме;;Package_TO_SOT_SMD:SOT-23
+Q41 Q44;2;watchdog;MMBT3906;По схеме;;Package_TO_SOT_SMD:SOT-23
+Q42 Q45;2;watchdog;2N7002;По схеме;;Package_TO_SOT_SMD:SOT-23
+R400 R411 R414 R415 R426 R429;6;watchdog;1 kΩ;По схеме;1 %, ≤100 ppm/K;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R401 R403 R404 R409 R416 R418 R419 R424;8;watchdog;10 kΩ;По схеме;1 %, ≤100 ppm/K;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R402 R417;2;watchdog;1.5 kΩ;По схеме;1 %, ≤100 ppm/K;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R405 R420;2;watchdog;180 Ω;По схеме;1 %, ≤100 ppm/K;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R406 R407 R421 R422;4;watchdog;200 kΩ;По схеме;1 %, ≤100 ppm/K;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R408 R423;2;watchdog;40.2 kΩ;По схеме;1 %, ≤100 ppm/K;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R410 R425;2;watchdog;4.7 kΩ;По схеме;1 %, ≤100 ppm/K;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R412 R427;2;watchdog;22 kΩ;По схеме;1 %, ≤100 ppm/K;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R413 R428;2;watchdog;1 MΩ;По схеме;1 %, ≤100 ppm/K;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R430 R431;2;watchdog;6.04 kΩ;По схеме;1 %, ≤100 ppm/K;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R432;1;watchdog;18 kΩ;По схеме;1 %, ≤100 ppm/K;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R611 R612 R711 R712;4;drive;0 Ω;По схеме;±1 %, 0805, 0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R601 R602 R701 R702;4;drive;1 kΩ;По схеме;±1 %, 0805, 0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R561 R571;2;drive;1 kΩ;По схеме;±1 %, 2512, ≥1 Вт. Два источника по 7 мА дают 0,196 Вт.;Resistor_SMD:R_2512_6332Metric
+C540 C550;2;drive;1 nF;По схеме;50 В, X7R ±10 % или C0G ±5 % для 1 нФ;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+C541 C551;2;drive;100 nF;По схеме;50 В, X7R ±10 % или C0G ±5 % для 1 нФ;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+J1;1;drive;12 В после F2;Наличие подтверждается;"2 полюса; 9,50 мм; Ø1,80 мм; ≥20 А DC длительно, 30 А UL; винтовые барьеры и 12–10 AWG";F1:Barrier_YK441_1x02_P9.50mm
+CE520 CE530;2;drive;220 µF / 35 V;По схеме;2200 мкФ: Ø18, тело ≤40, шаг 7,5, уложить. 220 мкФ: Ø10, шаг 5, low ESR.;Capacitor_THT:CP_Radial_D10.0mm_P5.00mm
+R124 R24;2;drive;3.0 kΩ / 1%;По схеме;±1 %, 0805, 0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R560 R570;2;drive;330 Ω;По схеме;±1 %, 0805, 0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R122 R123 R22 R23;4;drive;4.7 kΩ / 1%;По схеме;±1 %, 0805, 0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+C601 C602 C701 C702;4;drive;470 nF;По схеме;50 В, X7R ±10 % или C0G ±5 % для 1 нФ;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+U11 U21;2;drive;ACS712ELCTR-20A-T;По схеме;"±20 А; 100 мВ/А; VCC 4,5–5,5 В";Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+J2;1;drive;ALL STOP;Наличие подтверждается;"2 полюса; 9,50 мм; Ø1,80 мм; ≥20 А DC длительно, 30 А UL; винтовые барьеры и 12–10 AWG";F1:Barrier_YK441_1x02_P9.50mm
+U10 U12 U20 U22;4;drive;BTS7960B;По схеме;"30,5 мОм суммарно HS+LS при 150 °C; вывод 8 = OUT";Package_TO_SOT_SMD:TO-263-7_TabPin8
+F2;1;drive;F_MOTOR · подбор;Подбор;Внешний держатель у DLED, стартовая вставка по пуску, ≥32 В DC.;
+TP25;1;drive;ROT_IS;По схеме;;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+TP27;1;drive;SH_IS;По схеме;;TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm
+D2;1;drive;SMDJ15A;Наличие проверить;15 В VRWM, 16,7–18,5 В VBR, 24,4 В VC при 123 А (10/1000 мкс), 3 кВт;Diode_SMD:D_SMC_Handsoldering
+D54;1;drive;SMCJ16A;По схеме;"16 В VRWM; 26 В VC при 57,7 А (10/1000 мкс); 1,5 кВт";Diode_SMD:D_SMC_Handsoldering
+J3;1;drive;ВРАЩЕНИЕ A / B;Наличие подтверждается;"2 полюса; 9,50 мм; Ø1,80 мм; ≥20 А DC длительно, 30 А UL; винтовые барьеры и 12–10 AWG";F1:Barrier_YK441_1x02_P9.50mm
+J4;1;drive;ЗАСЛОНКА A / B;Наличие подтверждается;"2 полюса; 9,50 мм; Ø1,80 мм; ≥20 А DC длительно, 30 А UL; винтовые барьеры и 12–10 AWG";F1:Barrier_YK441_1x02_P9.50mm
+NT1;1;drive;Звезда силовой земли;По схеме;Нет детали. Одна медная перемычка в посадочном месте, PGND → GND у J1.2.;F1:PGND_Star
+SW1;1;external;ALL STOP · DC ≥20 А;Наличие подтверждается;"Дверца; предпочтителен паспорт на ёмкостное или ламповое включение.";
+R301 R303 R305 R307 R309 R311;6;accessories;22 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R302 R304 R306 R308 R310 R312;6;accessories;150 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+C304 C305 C306 C307 C301 C302;6;accessories;10 nF;По схеме;X7R, 50 В;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+U54;1;drive;TLV4062DBVR;Наличие проверить;Двойной компаратор 1,194 В, push-pull, SOT-23-6;Package_TO_SOT_SMD:SOT-23-6
+R562 R572;2;drive;18.2 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R563 R573;2;drive;10 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R564 R574;2;drive;4.7 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+C557;1;drive;100 nF;По схеме;X7R, 50 В;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+R804;1;field;62 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R809 R810;2;field;470 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R811 R812;2;field;1 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+C800;1;field;100 nF;По схеме;X7R, 50 В;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+D801;1;field;LED AZ A 0805;По схеме;Жёлтый APT2012LSYCK/J3-PRV или Vf ≤2,2 В при 2 мА;LED_SMD:LED_0805_2012Metric
+D802;1;field;LED AZ B 0805;По схеме;Жёлтый APT2012LSYCK/J3-PRV или Vf ≤2,2 В при 2 мА;LED_SMD:LED_0805_2012Metric
+F6;1;interface;20 A DC · ПАНЕЛЬ;Наличие проверить;В жгуте · 20 А, ≥32 V DC;
+C39;1;control;100 nF;По схеме;X7R 50 В, пауза сброса GPIO14 не менее 1 мс по прошивке;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+U31;1;control;MAX3232IDR;Наличие проверить;SOIC-16 узкий D, 3,9 мм. Проверить актуальность заказного кода и корпус партии.;Package_SO:SOIC-16_3.9x9.9mm_P1.27mm
+U51 U52;2;watchdog;LM2903BIDR;По схеме;TI LM2903B, SOIC-8 D;Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+CE2;1;drive;2200 µF / 35 V;По схеме;"Panasonic EEUFR1V222 (FR-A), Ø16×25 мм, шаг 7,5 мм, вывод Ø0,8 мм; аналог с выводом не больше Ø1,05 мм.";F1:CE2_Radial_Laid_D18_L40_P7.50mm
+U55;1;field;TLV1704AIPWR;Наличие проверить;"TI TLV1704, TSSOP-14 PW; AZ A/B и проверка ROT";Package_SO:TSSOP-14_4.4x5mm_P0.65mm
+R805 R911 R913;3;field;22 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+U56;1;field;TMUX1204DGSR;Наличие проверить;TI TMUX1204, VSSOP-10 DGS, 0,50 мм;F1:TMUX1204_DGS_10_P0.50mm
+R900 R901;2;field;6.8 kΩ / 1%;По схеме;1206, 1 %, от 0,25 Вт, импульс −30 В;Resistor_SMD:R_1206_3216Metric
+R902 R903 R907 R909 R916 R917;6;field;100 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R904;1;field;82 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R905 R906;2;field;10 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+C900 C902 C903;3;field;10 nF;По схеме;X7R, 50 В;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+R908 R910;2;field;120 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+R912 R914;2;field;1 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+C901;1;field;4.7 nF;По схеме;X7R, 50 В;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+C904;1;field;100 nF;По схеме;X7R, 50 В;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+RT1 RT2;2;field;NTCS0805E3103FLT;Наличие проверить;Vishay 0805, 10 кΩ ±1 %, B25/85 3430 K ±3 %, −40…150 °C;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+D900;1;field;BAT54S;По схеме;Малосигнальный кремниевый диод Шоттки;Package_TO_SOT_SMD:SOT-23
+D901;1;field;BAV199;По схеме;Два диода с малой утечкой, ≤80 нА на диод при 75 В и +150 °C;Package_TO_SOT_SMD:SOT-23
+D902;1;field;BAT54C;По схеме;Малосигнальный кремниевый диод Шоттки;Package_TO_SOT_SMD:SOT-23
+U57;1;drive;SN74LVC1G97DBVR;Наличие проверить;Два входа Шмитта. A = 1, Y = B OR C.;Package_TO_SOT_SMD:SOT-23-6
+R918;1;drive;1 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+C905;1;drive;100 nF;По схеме;X7R, 50 В;Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+R919;1;accessories;10 kΩ / 1%;По схеме;±1 %, 0805, ≥0,125 Вт;Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+TP30;1;interface;MCP_RST_N;По схеме;Контрольная площадка 1,5 мм;TestPoint:TestPoint_Pad_D1.5mm
+TP31;1;interface;WD1_DIAG;По схеме;Контрольная площадка 1,5 мм;TestPoint:TestPoint_Pad_D1.5mm
+TP32;1;interface;WD2_DIAG;По схеме;Контрольная площадка 1,5 мм;TestPoint:TestPoint_Pad_D1.5mm
+SW25;1;interface;ROT · ПЛАТА / РУЧНОЕ;Наличие проверить;В жгуте, DPDT ON–ON, ≥20 А DC, разрыв обеих жил до замыкания;
+SW26;1;interface;ROT · (ON)–OFF–(ON);Наличие проверить;Возврат в центр, две жилы нагрузки разомкнуты, ≥20 А DC;
+SW28;1;interface;SHUT · ПЛАТА / РУЧНОЕ;Наличие проверить;В жгуте, DPDT ON–ON, ≥20 А DC, разрыв обеих жил до замыкания;
+SW27;1;interface;SHUT · (ON)–OFF–(ON);Наличие проверить;Возврат в центр, две жилы нагрузки разомкнуты, ≥20 А DC;
+X2;1;interface;К двигателям вращения;По схеме;Существующие два провода нагрузки, в жгуте.;
+X3;1;interface;К пластинам заслонки;По схеме;Существующие два провода нагрузки, в жгуте.;
+X1;1;interface;XT60, пара;Наличие проверить;"Разъём с ключом в жгуте DLED, ≥30 А DC; со стороны источника утопленные контакты.";

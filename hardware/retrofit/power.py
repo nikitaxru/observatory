@@ -1,7 +1,6 @@
 """M2. Check the two motor paths and export the assembled bench from KiCad XML."""
 
 import csv
-import json
 import shutil
 import sys
 from pathlib import Path
@@ -16,6 +15,7 @@ from hardware.retrofit.bench import (
     export_maps,
     guide,
     placement,
+    render_index,
     save_csv,
 )
 
@@ -200,7 +200,7 @@ def generate(base):
         for j, (signal, pin) in enumerate(zip(SIGNALS, M1_GPIO, strict=True), 4)
     ]
     save_csv(dest / "fixture.csv", ["Ряд B", "Цепь", "GPIO", "От ESP", "Ом"], harness)
-    with (HERE / "motors.csv").open() as f:
+    with (HERE / "motors" / "acceptance.csv").open(encoding="utf-8") as f:
         stages = list(csv.reader(f, delimiter=";"))
     if any(len(row) != 3 for row in stages):
         raise ValueError("Invalid M2 protocol")
@@ -209,28 +209,12 @@ def generate(base):
         ["Узел", "Проверка", "Критерий", "Факт", "Ток, мА", "Наблюдение"],
         (r + ["Не проверено", "", ""] for r in stages),
     )
-    data = json.dumps(
+    render_index(
+        dest,
         dict(rev="M2", boards=boards, harness=harness, stages=stages, routes=routes),
-        ensure_ascii=False,
     )
-    template = (HERE / "bench.html").read_text()
-    # Label the printed page as a powered jig even before JavaScript is loaded.
-    template = template.replace(
-        "Только логика и имитация сигналов.", "M2 · только настольные моторы 12 В."
-    )
-    template = template.replace(
-        "Отключите DIRECT, мосты, катушки, пульт и двигатели.",
-        "Проводку купола и пульт отключить. Проверьте STOP, K0 и оба балласта 39 Ом.",
-    )
-    template = template.replace("modules.pdf", "motors.pdf").replace("Схема M1", "Схема M2")
-    template = template.replace("modules.html", "motors.html").replace("f0_logic.py", "motors.py")
-    template = template.replace(
-        "Стенд 3,3 В  /  без силового питания", "12 В  /  0,6 А  /  только N20"
-    )
-
-    (dest / "index.html").write_text(template.replace("__REV__", "M2").replace("__FIXTURE__", data))
     for title, page in (("Покупки", "purchase"), ("Моторы", "motors")):
-        guide(dest, page, title, motors=True)
+        guide(dest, page, title, "M2")
     shutil.copyfile("examples/motors.py", dest / "motors.py")
     shutil.copyfile("examples/bench_ports.py", dest / "bench_ports.py")
     print(f"M2: {len(parts)} checked symbols, {len(routes)} external nets. No hardware tested.")

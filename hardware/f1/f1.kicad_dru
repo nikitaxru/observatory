@@ -1,0 +1,49 @@
+(version 1)
+
+(rule "Rezonit 35 um production minima"
+  (constraint track_width (min 0.20mm))
+  (constraint clearance (min 0.20mm))
+  (constraint hole_size (min 0.30mm))
+  (constraint hole_clearance (min 0.25mm))
+  (constraint edge_clearance (min 0.25mm))
+  (constraint solder_mask_sliver (min 0.15mm)))
+
+(rule "PTH annular ring"
+  (condition "A.Pad_Type == 'Through-hole'")
+  (constraint annular_width (min 0.25mm)))
+
+(rule "Via annular ring"
+  (condition "A.Type == 'Via'")
+  (constraint annular_width (min 0.15mm)))
+
+(rule "Rezonit legend"
+  (layer "?.Silkscreen")
+  (constraint text_height (min 1.0mm))
+  (constraint text_thickness (min 0.15mm)))
+
+(rule "Rezonit legend graphic stroke"
+  (condition "(A.Layer == 'F.Silkscreen' || A.Layer == 'B.Silkscreen') && A.Line_Width != null && A.Line_Width > 0mm")
+  (constraint assertion "A.Line_Width >= 0.15mm"))
+
+(rule "Power and thermal vias"
+  (condition "A.Type == 'Via' && (A.NetName == 'VM' || A.NetName == 'VIN_FUSED' || A.NetName == 'PGND' || A.NetName == 'ROT_R_OUT' || A.NetName == 'ROT_A' || A.NetName == 'ROT_B' || A.NetName == 'SH_R_OUT' || A.NetName == 'PL_A' || A.NetName == 'PL_B')")
+  (constraint hole_size (min 0.4mm) (max 0.4mm))
+  (constraint via_diameter (min 0.8mm) (max 0.8mm)))
+
+(rule "No electrical pads under mounting washers"
+  (condition "A.Type == 'Pad' && A.Pad_Type != 'NPTH, mechanical' && A.intersectsArea('Washer*')")
+  (constraint disallow pad))
+
+(rule "Tracks immediately upstream of the logic regulator and V5 service link"
+  (condition "A.NetName == 'VIN_LOG_FUSED' || A.NetName == 'V5_RAW'")
+  (constraint track_width (min 1.5mm)))
+
+(rule "Direct GND where a thermal relief does not reach the plane"
+  (layer "B.Cu")
+  (condition "A.Type == 'Pad' && A.NetName == 'GND' && (A.memberOfFootprint('J5') || A.memberOfFootprint('C302') || A.memberOfFootprint('C23'))")
+  (constraint zone_connection solid))
+
+(rule "J7 direct connection to the lower reference plane"
+  (layer "In4.Cu")
+  (condition "A.Type == 'Pad' && A.NetName == 'GND' && A.memberOfFootprint('J7')")
+  (constraint zone_connection solid))

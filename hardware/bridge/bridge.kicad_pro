@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "filename": "bridge.kicad_pro",
+    "version": 1
+  },
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_clearance": 0.15,
+        "min_track_width": 0.15,
+        "min_hole_clearance": 0.22,
+        "min_hole_to_hole": 0.25,
+        "min_copper_edge_clearance": 0.35,
+        "min_through_hole_diameter": 0.3,
+        "min_via_diameter": 0.6,
+        "min_via_annular_width": 0.15,
+        "min_text_height": 0.62,
+        "min_text_thickness": 0.1
+      }
+    }
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "name": "Default",
+        "clearance": 0.15,
+        "track_width": 0.18,
+        "via_diameter": 0.6,
+        "via_drill": 0.3
+      }
+    ],
+    "meta": {
+      "version": 3
+    }
+  }
+}

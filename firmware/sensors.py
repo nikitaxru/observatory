@@ -22,6 +22,21 @@ def probe(mv):
     return "invalid"
 
 
+class Dwell:
+    """Time starts at the first positive observation, never before it."""
+
+    def __init__(self, required):
+        self.required = required
+        self.since = None
+
+    def update(self, now, valid):
+        if not valid:
+            self.since = None
+        elif self.since is None:
+            self.since = now
+        return self.since is not None and now - self.since >= self.required
+
+
 class Quadrature:
     table = (0, 1, -1, 2, -1, 0, 2, 1, 1, 2, 0, -1, 2, -1, 1, 0)
 

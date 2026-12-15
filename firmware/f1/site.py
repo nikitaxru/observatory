@@ -1,0 +1,746 @@
+"""F1 operation with plate HOME, the hand panel, current-sensed shutter travel and a boot close."""
+
+from firmware.f1.motion import ROT, SHUT, Azimuth, Drive, Guard, Heartbeat, Plates, celsius
+from firmware.f1.service import DIRECTIONS
+from firmware.sensors import Dwell, delta
+
+KEYS = tuple(DIRECTIONS.values())
+# Above the six inputs MCP23017.read() carries BTS_FAULT, its captured edge and ROT_CONNECTED.
+DRIVER_FLAG, DRIVER_CAPTURED, ROT_LINK = 0x40, 0x80, 0x100
+
+
+class Site:
+    def __init__(self, cfg, memory):
+        self.cfg, self.memory = cfg, memory
+        self.drive, self.wdi, self.plates = Drive(cfg), Heartbeat(cfg), Plates(cfg)
+        self.az, self.guard = Azimuth(cfg), Guard(cfg)
+        self.fault = "" if cfg["bench_verified"] is True else "bench_unverified"
+        self.protect = self.permit = self.docked = False
+        self.last = self.server_at = None
+        self.good = self.server_seen = self.lost = self.closing = False
+        self.ready = self.valid = False
+        self.cycle_on_time = self.clock_on = False
+        self.vm = self.off_level = 0
+        self.dry = Dwell(cfg["permit_dwell_ms"])
+        # Without VIN_LOG the pendant reads B5 as held, so B5 counts only after VM settles.
+        self.steady = Dwell(cfg["b5_toggle_ms"])
+        self.orphan_at = 0
+        self.left_open, self.by_hand = bool(memory.get("open")), bool(memory.get("hand"))
+        self.still = False
+        self.az_check = None
+        self.rot_link = Dwell(cfg["rot_ready_ms"])
+        self.rot_ready = False
+        self.shut_lost = self.home_edges = None
+        self.ntc, self.sampled, self.seeded = [None, None], [False, False], [False, False]
+        self.flag_at = self.driver_flag = None
+        self.pace = self.rot_pace = None
+        self.slow = False
+        self.inhibited = self.inhibit_seen = False
+        self.key_change = 0
+        self.key_candidate = self.buttons = 0
+        self.b5_start = None
+        self.goal = self.manual = None
+        self.goal_at = self.goal_origin = self.target = 0
+        self.step_origin = self.leg_limit = self.rest_at = None
+        self.searching = False
+        self.warn_axis, self.warn_until = None, 0
+        self.shutter = "unknown"
+        self.last_plate = "invalid"
+        self.plate_count = 0
+        self.loaded, self.low = Dwell(cfg["shutter_loaded_ms"]), Dwell(cfg["shutter_low_ms"])
+        self.saw_load = False
+        self.furthest = self.progress_at = 0
+        self.progress_edges = (0, 0)
+        self.dead_current = Dwell(cfg["current_check_ms"])
+        self.idle_current = Dwell(cfg["current_check_ms"])
+        self.no_inputs = Dwell(cfg["inputs_lost_ms"])
+        self.glitch, self.glitch_at = "", None
+        self.inputs_ok = False
+
+    def invalidate_probe(self):
+        self.plates.cancel()
+        self.last_plate, self.plate_count = "invalid", 0
+        self.docked = False
+
+    def stop(self, hard=False):
+        if self.drive.axis == SHUT:
+            self.shutter = "unknown"
+        self.goal = self.manual = None
+        self.warn_axis, self.warn_until = None, 0
+        self.protect = False
+        if hard:
+            self.drive.cut(self.last)
+        else:
+            self.drive.stop()
+
+    def drop(self, hard=False):
+        # The contract: a selector change, an I²C error or lost current drops every queued command.
+        self.closing = False
+        self.stop(hard)
+
+    def closed(self):
+        return self.docked and self.shutter == "closed"
+
+    def fail(self, error, hard=False):
+        self.stop(hard)
+        self.fault = error
+        self.permit = False
+        self.dry.update(self.last, False)
+        self.invalidate_probe()
+        self.shutter = "unknown"
+        self.az.zero = None
+
+    def transient(self, now, reason, hard=False):
+        if self.glitch_at is not None and now - self.glitch_at < self.cfg["glitch_window_ms"]:
+            return self.fail(reason, hard)
+        self.glitch, self.glitch_at = reason, now
+        self.stop(hard)
+
+    def new_goal(self, goal, protect=False):
+        self.goal, self.protect = goal, protect
+        self.goal_at, self.goal_origin = self.last, self.az.count
+        self.step_origin = self.leg_limit = self.rest_at = None
+        self.searching = False
+        self.warn_axis, self.warn_until = None, 0
+
+    def request_close(self):
+        if self.fault:
+            return "fault"
+        if self.protect and self.goal in ("close", "verify_close"):
+            return "ok"
+        # An axis off the board comes first: a close put off only by B5 or the supply is kept.
+        if self.shut_lost:
+            return "shut_disconnected"
+        if not self.docked and not self.rot_ready:
+            return "rot_disconnected"
+        if self.buttons & 0x10:
+            return "local_stop"
+        if not self.vm_ok():
+            return "vm_range"
+        if self.drive.axis == SHUT:
+            self.shutter = "unknown"
+        self.drive.stop()
+        self.manual = None
+        self.new_goal("close", protect=True)
+        return "ok"
+
+    def link_lost(self):
+        if self.server_seen:
+            self.server_seen = self.good = self.permit = False
+            self.lost = True
+            self.dry.update(self.last, False)
+
+    def want_close(self):
+        answer = self.request_close()
+        # B5 and the supply only put the server's close off. An axis off the board drops it, as a
+        # selector change drops a queued one.
+        self.closing = answer in ("ok", "local_stop", "vm_range")
+        return answer
+
+    def secure(self):
+        if self.closing and self.closed() and not self.goal:
+            self.closing = False
+        if (self.lost or self.closing or self.buttons & 0x20) and (self.goal or not self.closed()):
+            self.request_close()
+
+    def orphan(self, now):
+        # Counted from the reboot, the last permitting frame, the last motion or B5. Only a shutter
+        # this controller opened is closed, after a minute of warning. A refused close counts again.
+        if self.goal or self.drive.axis is not None:
+            self.orphan_at = now
+        elif self.warning(now, self.cfg["boot_warn_ms"]) and self.request_close() != "ok":
+            self.orphan_at = now
+
+    def warning(self, now, extra=0):
+        return (
+            self.left_open
+            and not self.fault
+            and now - self.orphan_at >= self.cfg["boot_close_ms"] + extra
+        )
+
+    def receive(self, cmd, good):
+        if good:
+            # Only a server that permits observing keeps a shutter this controller opened.
+            self.orphan_at = self.last
+        if self.server_seen and self.last - self.server_at >= self.cfg["lease_ms"]:
+            self.link_lost()
+        else:
+            self.lost = False
+        if self.good and not good:
+            self.want_close()
+            self.permit = False
+            self.dry.update(self.last, False)
+        self.server_seen, self.server_at, self.good = True, self.last, good
+        return self.command(cmd)
+
+    def command(self, cmd):
+        if not cmd:
+            return ""
+        if cmd == "STOP":
+            self.closing = False
+            self.stop()
+            return "ok"
+        if self.fault:
+            return "fault"
+        if cmd == "CLOSE":
+            return self.want_close()
+        if self.goal or self.drive.axis is not None or self.manual is not None:
+            return "busy"
+        if self.by_hand:
+            return "recheck"
+        if cmd == "ACK":
+            return "ok"
+        if self.buttons & 0x10:
+            return "local_stop"
+        if not self.vm_ok():
+            return "vm_range"
+        axis = SHUT if cmd == "OPEN" else ROT
+        if self.offline(axis):
+            return ("rot", "shut")[axis] + "_disconnected"
+        if self.drive.hot[axis]:
+            return "thermal"
+        if cmd in ("HOME", "CAL", "DRIFT"):
+            self.new_goal("home")
+            return "ok"
+        if not self.permit or self.buttons & 0x20:
+            return "unsafe"
+        if cmd == "OPEN":
+            if self.shutter == "open":
+                return "ok"
+            if not self.docked or self.shutter != "closed":
+                return "dock_first"
+            self.new_goal("open")
+        elif cmd.startswith("AZ "):
+            try:
+                target = float(cmd[3:])
+            except ValueError:
+                return "invalid"
+            if not 0 <= target < 360 or self.az.angle() is None:
+                return "invalid_or_unreferenced"
+            if self.shutter not in ("closed", "open"):
+                return "unknown_shutter"
+            self.target = target
+            self.new_goal("rotate")
+        else:
+            return "invalid"
+        return "ok"
+
+    def panel(self, now, raw, steady):
+        if not steady:
+            self.b5_start = None
+        raw &= 0x3F
+        if raw != self.key_candidate:
+            self.key_candidate, self.key_change = raw, now
+        if self.buttons == raw or now - self.key_change < self.cfg["debounce_ms"]:
+            return
+        changed = self.buttons ^ raw
+        self.buttons = raw
+        if changed & 0x10:
+            active = bool(self.goal or self.manual is not None or self.drive.axis is not None)
+            if raw & 0x10:
+                # B5 is the local stop. It also cancels a pending boot close and counts anew.
+                self.orphan_at = now
+                self.b5_start = None if active else now
+                if active:
+                    self.stop()
+            elif self.b5_start is not None:
+                held = now - self.b5_start
+                self.b5_start = None
+                if held >= self.cfg["b5_toggle_ms"]:
+                    if self.shutter == "closed" and self.permit and not raw & 0x20:
+                        if not active:
+                            self.new_goal("open" if self.docked else "home_open")
+                    elif self.shutter != "closed":
+                        self.request_close()
+                elif held >= self.cfg["b5_home_ms"]:
+                    self.command("HOME")
+        if changed & 15:
+            if self.manual is not None:
+                self.stop()
+            elif raw & 15 and self.protect:
+                return
+            elif raw & 15 and (self.goal or self.drive.axis is not None):
+                self.stop()
+            elif raw & 15 in (1, 2, 4, 8) and not self.fault:
+                key = (1, 2, 4, 8).index(raw & 15)
+                axis, direction = KEYS[key]
+                if axis == ROT and self.shutter != "unknown" and not raw & 0x30:
+                    self.manual = (axis, direction)
+                    self.new_goal("jog")
+                elif axis == SHUT and self.docked and not raw & 0x10:
+                    if direction < 0 and self.shutter != "closed":
+                        self.new_goal("close")
+                        self.manual = (axis, direction)
+                    elif direction > 0 and self.command("OPEN") == "ok" and self.goal:
+                        self.manual = (axis, direction)
+
+    def vm_ok(self):
+        return self.cfg["vm_min_mv"] <= self.vm <= self.cfg["vm_max_mv"]
+
+    def sample_home(self, now, sample):
+        if not self.plates.update(now, sample):
+            return
+        state = self.plates.state
+        self.plate_count = min(2, self.plate_count + 1) if state == self.last_plate else 1
+        self.last_plate = state
+        if state in ("away", "invalid"):
+            self.docked = False
+        if self.plate_count < 2:
+            return
+        edges = (self.az.edges_a, self.az.edges_b)
+        if state == "away" and (self.shut_lost or edges == self.home_edges):
+            # The signature left without the dome moving: the SHUT selector is off the board.
+            if not self.shut_lost:
+                self.drop()
+            self.shut_lost, self.shutter = "away", "unknown"
+        if state in ("home", "closed"):
+            if self.shut_lost == "away":
+                self.shut_lost = None
+            self.home_edges = edges
+            if not self.docked:
+                self.recheck()
+                self.az.anchor()
+            self.docked = True
+        if state == "closed":
+            self.shutter = "closed"
+            if self.left_open:
+                self.left_open = False
+                self.memory.set("open", 0)
+        elif state == "home" and self.shutter == "closed":
+            self.shutter = "unknown"
+
+    def recheck(self):
+        if self.by_hand:
+            angle = self.az.angle()
+            self.az_check = None if angle is None else round(delta(angle - self.cfg["home_az"]), 1)
+            self.by_hand = False
+            self.memory.set("hand", 0)
+
+    def advance_travel(self, now, currents, peak):
+        axis = self.drive.axis
+        elapsed = now - self.drive.started
+        if self.drive.hot[axis]:
+            return self.rest(now)
+        if axis == ROT:
+            travel = self.az.count - self.step_origin
+            # A dead phase dithers the count. Progress needs fresh edges on every used phase.
+            edges, seen = (self.az.edges_a, self.az.edges_b), self.progress_edges
+            fresh = edges[0] != seen[0] and (edges[1] != seen[1] or self.cfg["az_mode"] == "single")
+            if abs(travel) > self.furthest and fresh:
+                self.furthest, self.progress_at, self.progress_edges = abs(travel), now, edges
+            if self.cfg["az_mode"] == "quad" and travel * self.drive.direction < -1:
+                return self.fail("az_reverse")
+            if now - self.progress_at >= self.cfg["stall_ms"]:
+                alive = [edge != old for edge, old in zip(edges, seen)]
+                if self.cfg["az_mode"] == "quad" and alive.count(True) == 1:
+                    return self.fail("az_b_silent" if alive[0] else "az_a_silent")
+                return self.fail("az_no_pulses")
+            drawing = currents[ROT] * self.drive.direction >= self.cfg["current_floor_ma"]
+            # Hold the check duty until the sensor shows current: a stuck one never ramps blind.
+            check = self.cfg["current_check_duty"]
+            self.drive.target = 100 if drawing else max(check, self.drive.duty)
+            if self.dead_current.update(now, self.drive.duty >= check and not drawing):
+                return self.fail("current_sensor", hard=True)
+            self.watch_pace(now, currents[ROT])
+            if self.leg_limit is not None and abs(travel) >= self.leg_limit:
+                self.drive.stop()
+            return
+        if elapsed >= self.cfg["shutter_timeout_ms"]:
+            return self.fail("shutter_timeout")
+        self.saw_load |= self.loaded.update(now, peak[SHUT] >= self.cfg["shutter_loaded_ma"])
+        if self.low.update(now, peak[SHUT] <= self.cfg["shutter_low_ma"] and self.saw_load):
+            if elapsed < self.cfg["shutter_min_ms"]:
+                return self.fail("shutter_early_current_loss")
+            direction = self.drive.direction
+            self.drive.stop()
+            self.goal = "verify_open" if direction > 0 else "verify_close"
+            self.manual = None
+        elif not self.saw_load and elapsed > max(1500, self.cfg["shutter_min_ms"]):
+            # A trial start without current: the path breaks past the plate signature. The axis
+            # stays off until the plates lose and regain it, and the close needs a new command.
+            self.shut_lost = "current"
+            self.drop(hard=True)
+
+    def watch_pace(self, now, current):
+        # Two motors share the dome. With one gone the other draws about the same current but
+        # turns slower. Only steady full duty is judged: the first window lets the dome speed up.
+        if self.drive.duty < 100:
+            self.pace = None
+            return
+        if self.pace is None:
+            self.pace = [now, self.az.count, 0, 0, None]
+        start, count, amps, volts, cycles = self.pace
+        if cycles is not None:
+            amps, volts, cycles = amps + abs(current), volts + self.vm, cycles + 1
+        self.pace = [start, count, amps, volts, cycles]
+        if now - start < self.cfg["rot_pace_ms"]:
+            return
+        if cycles:
+            amps, volts = amps // cycles, volts // cycles
+            speed = abs(self.az.count - count) * 360000 / self.cfg["ticks_per_turn"] / (now - start)
+            drop = amps * self.cfg["rot_pair_mohm"] // 1000
+            self.slow = (
+                speed
+                < self.cfg["rot_pace_share"] * self.cfg["rot_deg_s_per_v"] * (volts - drop) / 1000
+            )
+            self.rot_pace = dict(deg_s=round(speed, 1), current_ma=amps, vm_mv=volts)
+        self.pace = [now, self.az.count, 0, 0, 0]
+
+    def rest(self, now):
+        # A close waits for its bridge to cool, off the goal timer and with a fresh warning before
+        # it moves again. Other goals end: the server repeats them if needed.
+        if not self.protect:
+            return self.stop()
+        if self.rest_at is not None:
+            self.goal_at += now - self.rest_at
+        self.rest_at = now
+        self.drive.stop()
+        self.warn_axis, self.warn_until = None, 0
+
+    def offline(self, axis):
+        return bool(self.shut_lost) if axis == SHUT else not self.rot_ready
+
+    def start_axis(self, now, axis, direction):
+        if self.offline(axis):
+            return self.stop()
+        if self.drive.hot[axis]:
+            return self.rest(now)
+        self.rest_at = None
+        if self.warn_axis != axis:
+            self.warn_axis, self.warn_until = axis, now + self.cfg["pre_move_ms"]
+        if now < self.warn_until:
+            return
+        # Full duty once ramped: PWM switching loss belongs to the ramps only.
+        if self.drive.start(now, axis, direction, 100):
+            # From the first run the heat model, not a late NTC reading, holds the bridge state.
+            self.seeded[axis] = True
+            self.invalidate_probe()
+            self.idle_current.update(now, False)
+            if axis == ROT:
+                self.az.direction(direction)
+                self.step_origin, self.furthest, self.progress_at = self.az.count, 0, now
+                self.progress_edges = (self.az.edges_a, self.az.edges_b)
+            else:
+                if direction > 0 and not self.left_open:
+                    self.left_open = True
+                    self.memory.set("open", 1)
+                self.shutter = "opening" if direction > 0 else "closing"
+                self.saw_load = False
+                self.loaded.update(now, False)
+                self.low.update(now, False)
+
+    def buzzer(self, now):
+        elapsed = -1 if self.b5_start is None else now - self.b5_start
+        return not self.fault and (
+            now < self.warn_until
+            or self.warning(now)
+            or 0 <= elapsed < 250
+            or self.cfg["b5_toggle_ms"] <= elapsed < self.cfg["b5_toggle_ms"] + 250
+        )
+
+    def plan(self, now):
+        if not self.goal or self.plate_count < 2:
+            return
+        goal = self.goal
+        if self.last_plate == "invalid":
+            return self.fail("plate_reading")
+        if goal == "verify_open":
+            if not self.docked or self.last_plate != "home":
+                return self.fail("open_unconfirmed")
+            self.shutter = "open"
+            self.stop()
+        elif goal == "verify_close":
+            if not self.docked or self.last_plate != "closed":
+                return self.fail("close_unconfirmed")
+            self.stop()
+        elif goal == "jog":
+            self.start_axis(now, *self.manual)
+        elif goal == "rotate":
+            angle = self.az.angle()
+            if angle is None:
+                return self.fail("az_unreferenced")
+            error = delta(self.target - angle)
+            if abs(error) <= self.cfg["az_tolerance"]:
+                self.stop()
+            else:
+                # Full duty coasts far. Stop lead_deg short, then close in by search steps.
+                leg = (abs(error) - self.cfg["lead_deg"]) * self.cfg["ticks_per_turn"] / 360
+                self.leg_limit = max(round(leg), self.cfg["seek_step_ticks"])
+                self.start_axis(now, ROT, 1 if error > 0 else -1)
+        elif self.docked:
+            if goal == "home" or goal == "close" and self.last_plate == "closed":
+                self.stop()
+            elif goal == "close" or self.permit and not self.buttons & 0x20:
+                self.start_axis(now, SHUT, -1 if goal == "close" else 1)
+            else:
+                self.stop()
+        elif goal == "open":
+            self.fail("dock_lost")
+        else:
+            if abs(self.az.count - self.goal_origin) >= self.cfg["ticks_per_turn"]:
+                return self.fail("home_not_found")
+            lead = 0 if self.searching else self.approach()
+            if lead:
+                self.leg_limit = abs(lead)
+                self.start_axis(now, ROT, 1 if lead > 0 else -1)
+            else:
+                # Once stepping, keep on: a count off by more than a step would turn it back.
+                self.searching = True
+                self.leg_limit = self.cfg["seek_step_ticks"]
+                self.start_axis(now, ROT, self.cfg["seek_direction"])
+
+    def azimuth(self):
+        # After a turn by hand the count is kept for the check at HOME, but not trusted.
+        return None if self.by_hand else self.az.angle()
+
+    def approach(self):
+        """Ticks to a point short of HOME in the search direction, when the azimuth is known."""
+        angle = self.azimuth()
+        if angle is None:
+            return 0
+        seek, lead = self.cfg["seek_direction"], self.cfg["lead_deg"]
+        error = delta(self.cfg["home_az"] - angle)
+        if 0 <= error * seek <= lead:
+            return 0
+        return round(delta(error - seek * lead) * self.cfg["ticks_per_turn"] / 360)
+
+    def step(self, now, readings, raw, encoder, plate_mv, inhibited, diagnostic):
+        previous = self.last
+        self.last = now
+        self.vm, currents, peak, _, self.valid = readings
+        self.ready = raw is not None and self.valid
+        self.inhibited = inhibited
+        if not inhibited:
+            self.inhibit_seen = False
+        self.az.update(now, *encoder)
+        self.watch_hand(now)
+        if diagnostic is not None:
+            self.diagnose(now, *diagnostic)
+        self.cycle_on_time = previous is None or now - previous <= self.cfg["loop_limit_ms"]
+        if not self.cycle_on_time:
+            # The pause may have tripped the hardware watchdog. WDI must not resume a stale duty.
+            self.stop(hard=True)
+        if self.guard.phase is not None and not (
+            self.cycle_on_time and raw is not None and self.vm_ok()
+        ):
+            # A pause, a lost expander or a missing supply spoils the WD levels: start over.
+            self.guard.begin(now, 0)
+        if raw is not None:
+            self.watch_driver(now, raw, currents)
+            self.watch_rotation(now, raw)
+        self.guard.step(now, inhibited)
+        if self.guard.fault and not self.fault:
+            self.fail(self.guard.fault)
+        if not self.fault:
+            self.supervise(now, raw)
+        self.inputs_ok = raw is not None
+        if self.server_seen and now - self.server_at >= self.cfg["lease_ms"]:
+            self.link_lost()
+        steady = self.steady.update(now, self.vm_ok())
+        if raw is not None:
+            self.panel(now, raw, steady)
+        self.permit = self.dry.update(
+            now,
+            not self.fault
+            and self.good
+            and self.server_seen
+            and not self.protect
+            and not self.buttons & 0x20,
+        )
+        if not self.fault:
+            self.secure()
+            self.orphan(now)
+            self.revisit(now)
+            if self.goal and now - self.goal_at > (
+                self.cfg["rotate_timeout_ms"]
+                if self.goal in ("rotate", "jog")
+                else self.cfg["seek_timeout_ms"]
+            ):
+                # A stuck pendant key must not latch a fault that would also refuse the close.
+                if self.goal == "jog":
+                    self.glitch = "goal_timeout"
+                    self.stop()
+                else:
+                    self.fail("goal_timeout")
+        self.drive.warm(now, currents)
+        if self.drive.axis is not None:
+            if not self.fault and not self.drive.stopping:
+                self.advance_travel(now, currents, peak)
+            allowed = self.valid and self.wdi.ready(now) and not self.inhibited
+            self.drive.step(now, currents, peak, self.vm, allowed)
+            if self.drive.error and not self.fault:
+                self.fail(self.drive.error)
+        elif not self.fault and self.ready:
+            self.idle(now, currents, peak, plate_mv)
+        level = self.guard.level()
+        self.clock_on, self.off_level = self.cycle_on_time and level is None, level or 0
+        return self.drive.outputs()
+
+    def watch_hand(self, now):
+        if self.drive.axis is not None or now < self.drive.coast_until:
+            self.still = False
+        elif self.az.last_edge == now:
+            if self.still and not self.by_hand:
+                # Edges on a settled dome with idle bridges: it was turned by hand.
+                self.by_hand = True
+                self.memory.set("hand", 1)
+            self.still = False
+        elif now - self.az.last_edge >= self.cfg["coast_ms"]:
+            self.still = True
+
+    def diagnose(self, now, channel, mv):
+        if channel >= 2:
+            return self.guard.sample(now, channel - 2, mv)
+        self.ntc[channel] = celsius(mv, self.cfg)
+        self.sampled[channel] = True
+        if not self.seeded[channel] and self.ntc[channel] is not None:
+            # The first valid reading replaces the restart guess. Until then the bridge stays hot.
+            self.seeded[channel] = True
+            self.drive.seed(channel, self.ntc[channel])
+
+    def watch_driver(self, now, raw, currents):
+        if raw & DRIVER_CAPTURED:
+            # The capture marks the rise, so each event keeps the current and VM it began with.
+            self.driver_flag = dict(at_ms=now, current_ma=currents, vm_mv=self.vm)
+        if not raw & DRIVER_FLAG:
+            self.flag_at = None
+        elif self.flag_at is None:
+            self.flag_at = now
+        elif now - self.flag_at >= self.cfg["driver_confirm_ms"]:
+            axis = self.drive.axis
+            # IS also follows the load, so the flag means a self-shutdown only once ACS712 agrees.
+            if (
+                axis is not None
+                and abs(currents[axis]) < self.cfg["current_floor_ma"]
+                and not self.fault
+            ):
+                self.fail("driver_shutdown", hard=True)
+
+    def watch_rotation(self, now, raw):
+        # ROT_CONNECTED means something only with INH=0 after a full stop.
+        if self.drive.axis is not None or now < self.drive.coast_until:
+            return
+        ready = self.rot_link.update(now, raw & ROT_LINK)
+        if self.rot_ready and not ready:
+            self.drop()
+        self.rot_ready = ready
+
+    def revisit(self, now):
+        if self.goal or self.drive.axis is not None or now < self.drive.coast_until:
+            return
+        if self.guard.phase is not None:
+            return
+        if self.by_hand and self.still and self.rot_ready and self.vm_ok():
+            if not self.buttons & 0x10:
+                # Before any server command: find HOME, compare the count and read the plates.
+                self.new_goal("home")
+        elif now - self.guard.passed_at >= self.cfg["wd_test_every_ms"]:
+            self.guard.begin(now, 2)
+
+    def supervise(self, now, raw):
+        lost = self.no_inputs.update(now, raw is None)
+        if raw is None and self.inputs_ok:
+            self.closing = False
+        if not self.valid:
+            self.fail("current_sensor", hard=True)
+        elif not self.vm_ok():
+            # ALL STOP or the supply. Motion stops at once and queued goals drop; rest latches nothing.
+            if self.drive.axis is not None:
+                self.transient(now, "vm_range", hard=True)
+            else:
+                self.stop()
+        elif not self.cycle_on_time:
+            self.transient(now, "loop_delay")
+        elif self.inhibited and self.wdi.ready(now) and not self.inhibit_seen:
+            # The watchdog dropped the bridges under a live heartbeat. Cut, never resume the goal.
+            self.inhibit_seen = True
+            self.transient(now, "bridge_inhibit", hard=True)
+        elif lost:
+            self.fail("invalid_inputs")
+        elif raw is None and self.inputs_ok:
+            # Without the expander BTS_FAULT, ROT_CONNECTED and the pendant are unknown: EN drops.
+            self.transient(now, "invalid_inputs", hard=True)
+
+    def idle(self, now, currents, peak, plate_mv):
+        if now < self.drive.coast_until or now - self.az.last_edge < self.cfg["coast_ms"]:
+            if self.plates.started is not None:
+                self.invalidate_probe()
+            return
+        self.az.direction(0)
+        if self.idle_current.update(now, max(map(abs, currents)) > self.cfg["current_idle_ma"]):
+            return self.fail("current_sensor")
+        quiet = peak[ROT] < self.cfg["coast_ma"][ROT] and peak[SHUT] < self.cfg["coast_ma"][SHUT]
+        # Without VM the output diodes clamp the probe, so the plates are read only with VM.
+        if quiet and self.vm_ok():
+            self.sample_home(now, plate_mv)
+            if self.wdi.ready(now) and not self.inhibited and self.guard.phase is None:
+                self.plan(now)
+        else:
+            self.invalidate_probe()
+
+    def notes(self):
+        notes = []
+        for axis, name in enumerate(("rot", "shut")):
+            reading = self.ntc[axis]
+            model = self.cfg["ambient_c"] + self.drive.tab[axis]
+            if self.sampled[axis] and reading is None:
+                notes.append("ntc_" + name)
+            elif reading is not None and reading > model + self.cfg["ntc_tolerance_k"]:
+                notes.append("heat_" + name)
+        if self.slow:
+            notes.append("rot_slow")
+        return notes
+
+    def snapshot(self):
+        busy = (
+            self.goal is not None
+            or self.drive.axis is not None
+            or (self.last or 0) < self.drive.coast_until
+        )
+        if self.fault:
+            mode = "fault"
+        elif self.drive.axis == ROT:
+            mode = "rotate"
+        elif self.drive.axis == SHUT:
+            mode = "travel"
+        elif busy:
+            mode = "settle"
+        else:
+            mode = "idle"
+        if not self.rot_ready or self.shut_lost:
+            panel = "disconnected"
+        else:
+            panel = "recheck" if self.by_hand else "confirmed"
+        return dict(
+            mode=mode,
+            self_test="ok" if self.ready else "pending",
+            fault=self.fault,
+            shutter=self.shutter,
+            shutter_confirmed=self.closed() and not busy,
+            az=self.azimuth(),
+            home=self.docked,
+            protect=self.protect,
+            permit=self.permit,
+            busy=busy,
+            recovering=False,
+            glitch=self.glitch,
+            watchdog=self.guard.fault or ("ok" if self.guard.phase is None else "testing"),
+            panel=dict(state=panel, rot=self.rot_ready, shut=not self.shut_lost),
+            edges=(self.az.edges_a, self.az.edges_b),
+            driver_flag=self.driver_flag,
+            rot_pace=self.rot_pace,
+            pause="thermal" if any(self.drive.hot) else "",
+            tj_c=[round(tj) for tj in self.drive.tj],
+            ntc_c=[None if reading is None else round(reading) for reading in self.ntc],
+            notes=self.notes(),
+            resume_ms=self.drive.resume_ms(),
+            vm_mv=self.vm,
+            position=dict(
+                available=self.azimuth() is not None,
+                source="plates",
+                review=self.by_hand,
+                correction_deg=self.az_check,
+                checks=0,
+                magnetic=None,
+            ),
+        )

@@ -5,10 +5,13 @@ import sys
 import time
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from examples import f0_logic as fixture
+from hardware.retrofit import bench
 from hardware.retrofit.bench import placement
 
 
@@ -88,6 +91,20 @@ def simulate(mode, state="ZERO", fault=None, profile="F0"):
 
 
 class BenchTest(unittest.TestCase):
+    def test_component_offer_must_match_every_kicad_reference(self):
+        with TemporaryDirectory() as tmp:
+            target = Path(tmp) / "export"
+            target.mkdir()
+            source = Path(tmp) / "register.csv"
+            source.write_text(
+                "Поз.;Кол.;Статус;Деталь;Условие;Дата;Цена;Ссылка;KiCad\n"
+                "C11 C31;2;По схеме;Kemet;;2026-12-13;21;https://example.com;100n | 100n / 16V\n"
+            )
+            with patch.object(bench, "COMPONENTS", source):
+                bench.export_components(target, {"C11": "100n", "C31": "100n / 16V"})
+                with self.assertRaisesRegex(ValueError, "C31 is 1u"):
+                    bench.export_components(target, {"C11": "100n", "C31": "1u"})
+
     def test_m1_octal_psram(self):
         self.assertFalse(set(fixture.M1_GPIO) & {35, 36, 37, 48})
         self.assertEqual(fixture.M1_GPIO[10:13], (47, 42, 38))

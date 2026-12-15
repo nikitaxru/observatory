@@ -1,0 +1,376 @@
+(kicad_sch (version 20260306) (generator "eeschema") (uuid "b03442c2-cfd1-5aff-8880-2fbb9a8c37cf") (paper "User" 480 475) (title_block (title "DDW F1 · Колодки и контрольные точки") (date "2026-12-15") (rev "8") (company "school29.ru") (comment 2 "German Zaitsev · Nikita Samoylov"))
+(lib_symbols
+(symbol "F1PCB:Interface1" (pin_names hide) (pin_numbers hide) (in_bom yes) (on_board yes) (property "Reference" "J" (at 0 3.81 0) (effects (font (size 1 1))))(property "Value" "Interface1" (at 0 1.905 0) (effects (font (size 1 1))))(symbol "Interface1_0_1" (circle (center -1.651 0) (radius 0.889) (stroke (width 0.254) (type default)) (fill (type none))))(symbol "Interface1_1_1" (pin passive line (at -5.08 -0 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1)))))))
+(symbol "F1PCB:ServiceLink" (pin_names hide) (pin_numbers hide) (in_bom yes) (on_board yes) (property "Reference" "JP" (at 0 3.81 0) (effects (font (size 1 1))))(property "Value" "ServiceLink" (at 0 1.905 0) (effects (font (size 1 1))))(symbol "ServiceLink_0_1" (circle (center -1.905 0) (radius 0.635) (stroke (width 0.254) (type default)) (fill (type none))) (circle (center -1.905 -2.54) (radius 0.635) (stroke (width 0.254) (type default)) (fill (type none))))(symbol "ServiceLink_1_1" (pin passive line (at -5.08 -0 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1))))) (pin passive line (at -5.08 -2.54 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "2" (effects (font (size 1 1)))))))
+(symbol "F1PCB:Interface2" (pin_names hide) (in_bom yes) (on_board yes) (property "Reference" "J" (at 0 3.81 0) (effects (font (size 1 1))))(property "Value" "Interface2" (at 0 1.905 0) (effects (font (size 1 1))))(symbol "Interface2_0_1" (rectangle (start -2.54 1.27) (end 2.54 -3.81) (stroke (width 0.254) (type default)) (fill (type background))))(symbol "Interface2_1_1" (pin passive line (at -5.08 -0 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1))))) (pin passive line (at -5.08 -2.54 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "2" (effects (font (size 1 1)))))))
+(symbol "F1PCB:Interface6" (pin_names hide) (in_bom yes) (on_board yes) (property "Reference" "J" (at 0 3.81 0) (effects (font (size 1 1))))(property "Value" "Interface6" (at 0 1.905 0) (effects (font (size 1 1))))(symbol "Interface6_0_1" (rectangle (start -2.54 1.27) (end 2.54 -13.97) (stroke (width 0.254) (type default)) (fill (type background))))(symbol "Interface6_1_1" (pin passive line (at -5.08 -0 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1))))) (pin passive line (at -5.08 -2.54 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "2" (effects (font (size 1 1))))) (pin passive line (at -5.08 -5.08 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "3" (effects (font (size 1 1))))) (pin passive line (at -5.08 -7.62 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "4" (effects (font (size 1 1))))) (pin passive line (at -5.08 -10.16 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "5" (effects (font (size 1 1))))) (pin passive line (at -5.08 -12.7 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "6" (effects (font (size 1 1)))))))	(symbol "F1:PowerFlag" (pin_names (offset 0.75)) (in_bom no) (on_board no)(property "Reference" "#FLG" (at 0.0000 8.2550 0) (effects (font (size 1.27 1.27)) ))(property "Value" "PowerFlag" (at 0.0000 5.7150 0) (effects (font (size 1.27 1.27)) ))(property "Footprint" "" (at 0.0000 0.0000 0) (effects (font (size 1.27 1.27)) hide))(symbol "PowerFlag_0_1" (rectangle (start -2.5400 3.1750) (end 2.5400 -3.1750) (stroke (width 0.24) (type default)) (fill (type background))))(symbol "PowerFlag_1_1" (pin power_out line (at 6.3500 0.0000 180) (length 3.8100) (name "~" (effects (font (size 1.08 1.08)) )) (number "1" (effects (font (size 0.95 0.95)) )))))
+(symbol "F1PCB:Interface8" (pin_names hide) (in_bom yes) (on_board yes) (property "Reference" "J" (at 0 3.81 0) (effects (font (size 1 1))))(property "Value" "Interface8" (at 0 1.905 0) (effects (font (size 1 1))))(symbol "Interface8_0_1" (rectangle (start -2.54 1.27) (end 2.54 -19.05) (stroke (width 0.254) (type default)) (fill (type background))))(symbol "Interface8_1_1" (pin passive line (at -5.08 -0 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1))))) (pin passive line (at -5.08 -2.54 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "2" (effects (font (size 1 1))))) (pin passive line (at -5.08 -5.08 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "3" (effects (font (size 1 1))))) (pin passive line (at -5.08 -7.62 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "4" (effects (font (size 1 1))))) (pin passive line (at -5.08 -10.16 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "5" (effects (font (size 1 1))))) (pin passive line (at -5.08 -12.7 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "6" (effects (font (size 1 1)))))(pin passive line (at -5.08 -15.24 0)(length 2.54)(name "~"(effects(font(size 1 1))))(number "7"(effects(font(size 1 1)))))(pin passive line (at -5.08 -17.78 0)(length 2.54)(name "~"(effects(font(size 1 1))))(number "8"(effects(font(size 1 1)))))))
+(symbol "F1PCB:Interface3" (pin_names hide) (in_bom yes) (on_board yes) (property "Reference" "J" (at 0 3.81 0) (effects (font (size 1 1))))(property "Value" "Interface3" (at 0 1.905 0) (effects (font (size 1 1))))(symbol "Interface3_0_1" (rectangle (start -2.54 1.27) (end 2.54 -6.35) (stroke (width 0.254) (type default)) (fill (type background))))(symbol "Interface3_1_1" (pin passive line (at -5.08 -0 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1))))) (pin passive line (at -5.08 -2.54 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "2" (effects (font (size 1 1))))) (pin passive line (at -5.08 -5.08 0) (length 2.54) (name "~" (effects (font (size 1 1)))) (number "3" (effects (font (size 1 1))))) ))
+
+(symbol "F1:Fuse" (pin_numbers hide) (pin_names hide) (in_bom yes) (on_board yes)(property "Reference" "F" (at 0.0000 7.6200 0) (effects (font (size 1.27 1.27)) ))(property "Value" "Fuse" (at 0.0000 5.0800 0) (effects (font (size 1.27 1.27)) ))(property "Footprint" "" (at 0.0000 0.0000 0) (effects (font (size 1.27 1.27)) hide))(symbol "Fuse_0_1" (rectangle (start -3.4290 1.0160) (end 3.4290 -1.0160) (stroke (width 0.24) (type default)) (fill (type background)))(polyline (pts (xy -3.8100 0.0000)(xy 3.8100 0.0000)) (stroke (width 0.24) (type default)) (fill (type none))))(symbol "Fuse_1_1" (pin passive line (at -7.6200 0.0000 0) (length 4.1910) (name "~" (effects (font (size 1.08 1.08)) )) (number "1" (effects (font (size 0.95 0.95)) )))(pin passive line (at 7.6200 0.0000 180) (length 4.1910) (name "~" (effects (font (size 1.08 1.08)) )) (number "2" (effects (font (size 0.95 0.95)) )))))
+
+(symbol "F1:R" (pin_numbers hide) (pin_names hide) (in_bom yes) (on_board yes)(property "Reference" "R" (at 0.0000 7.6200 0) (effects (font (size 1.27 1.27)) ))(property "Value" "R" (at 0.0000 5.0800 0) (effects (font (size 1.27 1.27)) ))(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal" (at 0.0000 0.0000 0) (effects (font (size 1.27 1.27)) hide))(symbol "R_0_1" (rectangle (start -3.4290 1.2065) (end 3.4290 -1.2065) (stroke (width 0.24) (type default)) (fill (type background))))(symbol "R_1_1" (pin passive line (at -7.6200 0.0000 0) (length 4.1910) (name "~" (effects (font (size 1.08 1.08)) )) (number "1" (effects (font (size 0.95 0.95)) )))(pin passive line (at 7.6200 0.0000 180) (length 4.1910) (name "~" (effects (font (size 1.08 1.08)) )) (number "2" (effects (font (size 0.95 0.95)) )))))
+
+
+
+
+
+(symbol "F1PCB:PanelReverser"(pin_names(offset .762))(in_bom yes)(on_board no)(property "Reference" "?"(at 0 12.7 0)(effects(font(size 1 1))))(property "Value" "PanelReverser"(at 0 10.16 0)(effects(font(size 1 1))))(symbol "PanelReverser_0_1" (rectangle(start -20.32 6.35)(end 20.32 -6.35)(stroke(width .254)(type default))(fill(type background))))(symbol "PanelReverser_1_1" (pin passive line (at -25.4 2.54 0)(length 5.08)(name "SUPPLY+"(effects(font(size 1 1))))(number "1"(effects(font(size 1 1)))))(pin passive line (at -25.4 -2.54 0)(length 5.08)(name "SUPPLY−"(effects(font(size 1 1))))(number "2"(effects(font(size 1 1)))))(pin passive line (at 25.4 2.54 180)(length 5.08)(name "OUT A"(effects(font(size 1 1))))(number "3"(effects(font(size 1 1)))))(pin passive line (at 25.4 -2.54 180)(length 5.08)(name "OUT B"(effects(font(size 1 1))))(number "4"(effects(font(size 1 1)))))))
+
+(symbol "F1PCB:MotorSelector" (pin_names(offset .762))(in_bom yes)(on_board no)
+(property "Reference" "U" (at 0 10.16 0)(effects(font(size 1 1))))
+(property "Value" "MotorSelector" (at 0 7.62 0)(effects(font(size 1 1))))
+(symbol "MotorSelector_0_1" (rectangle(start -12.7 5.08)(end 12.7 -5.08)(stroke(width .254)(type default))(fill(type background))))
+(symbol "MotorSelector_1_1" (pin passive line (at -17.78 2.54 0)(length 5.08)(name "LOAD A"(effects(font(size 1 1))))(number "1"(effects(font(size 1 1)))))(pin passive line (at -17.78 0 0)(length 5.08)(name "LOAD B"(effects(font(size 1 1))))(number "2"(effects(font(size 1 1)))))(pin passive line (at -17.78 -2.54 0)(length 5.08)(name "PCB A"(effects(font(size 1 1))))(number "3"(effects(font(size 1 1)))))(pin passive line (at 17.78 2.54 180)(length 5.08)(name "PCB B"(effects(font(size 1 1))))(number "4"(effects(font(size 1 1)))))(pin passive line (at 17.78 0 180)(length 5.08)(name "REV A"(effects(font(size 1 1))))(number "5"(effects(font(size 1 1)))))(pin passive line (at 17.78 -2.54 180)(length 5.08)(name "REV B"(effects(font(size 1 1))))(number "6"(effects(font(size 1 1)))))))
+)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(symbol (lib_id "F1PCB:ServiceLink") (at 63.5 91.44 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "10a7c90e-07b0-5df0-bfdf-09c82e9b426e") (property "Reference" "JP1" (at 63.5 87.04 0) (effects (font (size 1 1))))(property "Value" "Питание 5 В" (at 63.5 89.14 0) (effects (font (size 1 1))))(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical" (at 63.5 91.44 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "JP1") (unit 1)))))
+(wire (pts (xy 58.42 91.44) (xy 50.8 91.44)) (stroke (width 0) (type default)) (uuid "00d796cf-35cb-5e0e-a6b7-db082011367c"))
+(global_label "V5_RAW" (shape passive) (at 50.8 91.44 180) (effects (font (size 1 1)) (justify right)) (uuid "48bf5f00-64b9-5666-bd4f-4b5b6ab32ba7"))
+(wire (pts (xy 58.42 93.98) (xy 50.8 93.98)) (stroke (width 0) (type default)) (uuid "20d5bb9a-e7a9-50c9-924e-effb03747472"))
+(global_label "V5" (shape passive) (at 50.8 93.98 180) (effects (font (size 1 1)) (justify right)) (uuid "b167ace5-3b61-5482-9caa-b54cd140857d"))
+
+
+
+
+
+(symbol (lib_id "F1PCB:Interface1") (at 63.5 105.41 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "9ad5a1ca-b04a-5bbc-8d1f-457e39c3c2ba") (property "Reference" "TP10" (at 63.5 101.01 0) (effects (font (size 1 1))))(property "Value" "VIN_LOG" (at 63.5 103.11 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 63.5 105.41 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP10") (unit 1)))))
+(wire (pts (xy 58.42 105.41) (xy 50.8 105.41)) (stroke (width 0) (type default)) (uuid "6f1d1636-1617-57f3-a8c5-c09f6477de7a"))
+(global_label "VIN_LOG" (shape passive) (at 50.8 105.41 180) (effects (font (size 1 1)) (justify right)) (uuid "9224916f-358b-50e5-8e1b-1f5644d61f26"))
+(symbol (lib_id "F1PCB:Interface1") (at 127 105.41 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "609dbcf4-f35d-5e50-96c8-f7b1e536a00e") (property "Reference" "TP11" (at 127 101.01 0) (effects (font (size 1 1))))(property "Value" "V5" (at 127 103.11 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 127 105.41 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP11") (unit 1)))))
+(wire (pts (xy 121.92 105.41) (xy 114.3 105.41)) (stroke (width 0) (type default)) (uuid "25bbbe66-533f-5490-9b0d-36a4cbbb5953"))
+(global_label "V5" (shape passive) (at 114.3 105.41 180) (effects (font (size 1 1)) (justify right)) (uuid "9c2dfe5c-35fd-5263-aedb-cdae1b01ad04"))
+(symbol (lib_id "F1PCB:Interface1") (at 190.5 105.41 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "9c218bf1-cde5-5818-bbc5-d40099f66465") (property "Reference" "TP12" (at 190.5 101.01 0) (effects (font (size 1 1))))(property "Value" "V33" (at 190.5 103.11 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 190.5 105.41 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP12") (unit 1)))))
+(wire (pts (xy 185.42 105.41) (xy 177.8 105.41)) (stroke (width 0) (type default)) (uuid "08c6a5d7-db97-5d40-87e1-4f74908386dc"))
+(global_label "V33" (shape passive) (at 177.8 105.41 180) (effects (font (size 1 1)) (justify right)) (uuid "0b60e0a3-1d4a-5c1b-aed9-26dd65d6be24"))
+(symbol (lib_id "F1PCB:Interface1") (at 63.5 119.38 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "cb2c4c47-61a6-5d25-b429-038791f5f9e2") (property "Reference" "TP13" (at 63.5 114.98 0) (effects (font (size 1 1))))(property "Value" "GND" (at 63.5 117.08 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 63.5 119.38 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP13") (unit 1)))))
+(wire (pts (xy 58.42 119.38) (xy 50.8 119.38)) (stroke (width 0) (type default)) (uuid "0de71a15-39d6-58fa-985b-4c1d3538b6a6"))
+(global_label "GND" (shape passive) (at 50.8 119.38 180) (effects (font (size 1 1)) (justify right)) (uuid "b0a8d108-b06b-5704-89d1-5ffdbf44cbaf"))
+(symbol (lib_id "F1PCB:Interface1") (at 127 119.38 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "1124a880-b5d0-55f8-8344-aadbe023979c") (property "Reference" "TP14" (at 127 114.98 0) (effects (font (size 1 1))))(property "Value" "WDI" (at 127 117.08 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 127 119.38 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP14") (unit 1)))))
+(wire (pts (xy 121.92 119.38) (xy 114.3 119.38)) (stroke (width 0) (type default)) (uuid "435e1d1d-2536-53a1-be42-d699590e6380"))
+(global_label "WDI" (shape passive) (at 114.3 119.38 180) (effects (font (size 1 1)) (justify right)) (uuid "6ceac836-9d8e-5a56-9103-d8f6ad6ee75a"))
+(symbol (lib_id "F1PCB:Interface1") (at 190.5 119.38 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "0a73cd7a-061e-595f-92e8-f1df79cccf07") (property "Reference" "TP15" (at 190.5 114.98 0) (effects (font (size 1 1))))(property "Value" "BRIDGE_OE_N" (at 190.5 117.08 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 190.5 119.38 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP15") (unit 1)))))
+(wire (pts (xy 185.42 119.38) (xy 177.8 119.38)) (stroke (width 0) (type default)) (uuid "7f61f962-d239-5e89-8f63-fed9b5ad0a82"))
+(global_label "BRIDGE_OE_N" (shape passive) (at 177.8 119.38 180) (effects (font (size 1 1)) (justify right)) (uuid "c3801342-d650-59ca-81dc-e908ac351023"))
+(symbol (lib_id "F1PCB:Interface1") (at 63.5 133.35 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "2ac512d1-21f4-5a9c-a067-e418cbb6ca93") (property "Reference" "TP16" (at 63.5 128.95 0) (effects (font (size 1 1))))(property "Value" "VM_ADC" (at 63.5 131.05 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 63.5 133.35 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP16") (unit 1)))))
+(wire (pts (xy 58.42 133.35) (xy 50.8 133.35)) (stroke (width 0) (type default)) (uuid "ffb3f3fb-73ae-5c05-8571-24a6dd20fa39"))
+(global_label "VM_ADC" (shape passive) (at 50.8 133.35 180) (effects (font (size 1 1)) (justify right)) (uuid "746ff3fa-afba-5f52-969b-5feb4a0a7a4d"))
+(symbol (lib_id "F1PCB:Interface1") (at 127 133.35 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "5f427d0e-d09a-5020-bb10-5569b957fe24") (property "Reference" "TP17" (at 127 128.95 0) (effects (font (size 1 1))))(property "Value" "ENC_A" (at 127 131.05 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 127 133.35 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP17") (unit 1)))))
+(wire (pts (xy 121.92 133.35) (xy 114.3 133.35)) (stroke (width 0) (type default)) (uuid "b4478899-2a31-5ac8-98f4-b44d61af1a5f"))
+(global_label "ENC_A" (shape passive) (at 114.3 133.35 180) (effects (font (size 1 1)) (justify right)) (uuid "12597bb8-d54b-524b-a91d-e5b6b12c7ada"))
+(symbol (lib_id "F1PCB:Interface1") (at 190.5 133.35 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "f767759a-199e-5ec4-bf68-f17e7dc723f0") (property "Reference" "TP18" (at 190.5 128.95 0) (effects (font (size 1 1))))(property "Value" "ENC_B" (at 190.5 131.05 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 190.5 133.35 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP18") (unit 1)))))
+(wire (pts (xy 185.42 133.35) (xy 177.8 133.35)) (stroke (width 0) (type default)) (uuid "c17a5455-f425-51fc-a5ba-342ec75a72f5"))
+(global_label "ENC_B" (shape passive) (at 177.8 133.35 180) (effects (font (size 1 1)) (justify right)) (uuid "c04ab1ac-2790-51a8-9630-1a54f8578bd7"))
+(symbol (lib_id "F1PCB:Interface1") (at 63.5 147.32 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "235b48be-cc3a-5190-b669-ea6dab8d2bda") (property "Reference" "TP19" (at 63.5 142.92 0) (effects (font (size 1 1))))(property "Value" "ROT_RPWM_DRV" (at 63.5 145.02 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 63.5 147.32 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP19") (unit 1)))))
+(wire (pts (xy 58.42 147.32) (xy 50.8 147.32)) (stroke (width 0) (type default)) (uuid "7a9360d9-8863-5e4a-9c69-79b68ee1e2e6"))
+(global_label "ROT_RPWM_DRV" (shape passive) (at 50.8 147.32 180) (effects (font (size 1 1)) (justify right)) (uuid "5143f4ba-7b0c-5443-adc4-52890e7f2401"))
+(symbol (lib_id "F1PCB:Interface1") (at 127 147.32 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "4d93ef2b-4aad-53ec-af54-8f90051254f0") (property "Reference" "TP20" (at 127 142.92 0) (effects (font (size 1 1))))(property "Value" "ROT_LPWM_DRV" (at 127 145.02 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 127 147.32 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP20") (unit 1)))))
+(wire (pts (xy 121.92 147.32) (xy 114.3 147.32)) (stroke (width 0) (type default)) (uuid "79a14081-9535-5529-9c21-15b37fb140ee"))
+(global_label "ROT_LPWM_DRV" (shape passive) (at 114.3 147.32 180) (effects (font (size 1 1)) (justify right)) (uuid "9300c3fa-225c-5c34-a70f-ce35256c8a97"))
+(symbol (lib_id "F1PCB:Interface1") (at 190.5 147.32 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "e4f495ec-a0fb-5854-a0dd-796079bc2e8d") (property "Reference" "TP21" (at 190.5 142.92 0) (effects (font (size 1 1))))(property "Value" "ROT_EN" (at 190.5 145.02 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 190.5 147.32 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP21") (unit 1)))))
+(wire (pts (xy 185.42 147.32) (xy 177.8 147.32)) (stroke (width 0) (type default)) (uuid "5ac51151-1a5a-5f3b-bad0-00d910d6a39c"))
+(global_label "ROT_EN" (shape passive) (at 177.8 147.32 180) (effects (font (size 1 1)) (justify right)) (uuid "ed0b4f85-5562-5633-b3c3-cce2c4834af6"))
+(symbol (lib_id "F1PCB:Interface1") (at 63.5 161.29 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "57cc65d8-334f-5469-ba72-13bea0fcd6cc") (property "Reference" "TP22" (at 63.5 156.89 0) (effects (font (size 1 1))))(property "Value" "SH_RPWM_DRV" (at 63.5 158.99 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 63.5 161.29 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP22") (unit 1)))))
+(wire (pts (xy 58.42 161.29) (xy 50.8 161.29)) (stroke (width 0) (type default)) (uuid "e655f3d4-d33d-5c11-b2cf-fa88244b1cf5"))
+(global_label "SH_RPWM_DRV" (shape passive) (at 50.8 161.29 180) (effects (font (size 1 1)) (justify right)) (uuid "93b990a2-5e0d-569f-a8a3-83517cc1d673"))
+(symbol (lib_id "F1PCB:Interface1") (at 127 161.29 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "986b6b13-13c9-593d-a35a-db1c044fd25c") (property "Reference" "TP23" (at 127 156.89 0) (effects (font (size 1 1))))(property "Value" "SH_LPWM_DRV" (at 127 158.99 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 127 161.29 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP23") (unit 1)))))
+(wire (pts (xy 121.92 161.29) (xy 114.3 161.29)) (stroke (width 0) (type default)) (uuid "494e8382-9b7a-5d9f-9e02-b6adb02bd5b0"))
+(global_label "SH_LPWM_DRV" (shape passive) (at 114.3 161.29 180) (effects (font (size 1 1)) (justify right)) (uuid "5769d44f-f4eb-5270-a2bf-014bd4136c7b"))
+(symbol (lib_id "F1PCB:Interface1") (at 190.5 161.29 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "d6f0c798-fdb8-5853-ada8-69404b45c3e0") (property "Reference" "TP24" (at 190.5 156.89 0) (effects (font (size 1 1))))(property "Value" "SH_EN" (at 190.5 158.99 0) (effects (font (size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 190.5 161.29 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP24") (unit 1)))))
+(wire (pts (xy 185.42 161.29) (xy 177.8 161.29)) (stroke (width 0) (type default)) (uuid "72415608-f6a6-5f32-9841-d0a8c39ff996"))
+(global_label "SH_EN" (shape passive) (at 177.8 161.29 180) (effects (font (size 1 1)) (justify right)) (uuid "4e21cade-66b4-5a1c-a4dc-c09e52043af5"))
+(symbol (lib_id "F1:PowerFlag") (at 247.65 93.98 0) (unit 1) (in_bom no) (on_board no) (dnp no) (uuid "9a5255c1-5441-50a5-83f4-cd5e24605ff9") (property "Reference" "#FLG0701" (at 247.65 90 0) (effects (font (size 1 1)) (hide yes)))(property "Value" "PowerFlag" (at 247.65 88.9 0) (effects (font (size 1 1)) (hide yes)))(instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "#FLG0701") (unit 1)))))(wire (pts (xy 254 93.98) (xy 260.35 93.98)) (stroke (width 0) (type default)) (uuid "6ba08cd9-1760-5990-ba8e-13122b01a44c"))(global_label "V5" (shape passive) (at 260.35 93.98 0) (effects (font (size 1 1)) (justify left)) (uuid "feb769ed-4513-564d-9909-14c72894e613"))
+
+  (text "JP1 устанавливается после проверки питания." (at 63.5 99.06 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "3046245d-8d84-410d-b438-80bce8a9467f"))
+  (text "Питание V5 при замкнутой JP1" (at 221 103.505 0) (effects (font (size 1 1)) (justify left)) (uuid "413f0706-0bfe-4d0b-acb5-be5093746e4f"))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(symbol (lib_id "F1PCB:Interface1") (at 254 71.12 0)(unit 1)(in_bom yes)
+      (on_board yes)(dnp no)(uuid "29daac5d-9bca-5e5c-ad1b-547661e5c3eb")
+      (property "Reference" "TP29" (at 254 66.04 0)(effects(font(size 1 1))))(property "Value" "INT MCP23017" (at 254 68.58 0)(effects(font(size 1 1))))(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 254 71.12 0)(effects(font(size 1 1))(hide yes)))(property "Datasheet" "" (at 254 71.12 0)(effects(font(size 1 1))(hide yes)))(property "Description" "Диагностика, прошивка использует опрос." (at 254 71.12 0)(effects(font(size 1 1))(hide yes)))
+      (pin "1" (uuid "11fac30b-1bc1-5299-bb74-d09d90780209"))
+      (instances (project "f1" (path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf" (reference "TP29") (unit 1)))))
+(wire (pts (xy 248.92 71.12) (xy 242.57 71.12)) (stroke (width 0)(type default))(uuid "8b6a8a91-6c4e-5cf6-a4c9-88072b4d1419"))
+(global_label "I2C_INT_N" (shape passive) (at 242.57 71.12 180) (effects (font (size 0.95 0.95)) (justify right)) (uuid "763ad8b5-471e-54db-ad20-95a3f0bf7f70"))
+
+
+(symbol (lib_id "F1:Fuse")(at 78.7400 327.6600 0)(unit 1)(in_bom yes)(on_board no)
+      (dnp no)(uuid "36d340b1-bbca-5fda-bd84-c131932caf2a") (property "Reference" "F6" (at 78.7400 322.5800 0)(effects(font(size 1 1))))(property "Value" "20 A DC · ПАНЕЛЬ" (at 78.7400 325.1200 0)(effects(font(size 1 1))))(property "Footprint" "" (at 78.7400 327.6600 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 78.7400 327.6600 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "В жгуте · 20 А, ≥32 V DC" (at 78.7400 327.6600 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "53b03fbc-7d06-5750-b8ee-0c18206f7376"))(pin "2"(uuid "472d02ab-16cc-5ca0-84fa-374a9ae04a7a"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf"(reference "F6")(unit 1)))))
+(wire (pts (xy 71.1200 327.6600)(xy 67.3100 327.6600))(stroke(width 0)(type default))(uuid "c7a1f13b-989b-52fe-8efd-73773f9788b0"))
+(global_label "VM"(shape passive)(at 67.3100 327.6600 180)(effects(font(size 1 1))(justify right))(uuid "b1a17fb5-917c-5985-8296-74c74b3303fe"))
+(wire (pts (xy 86.3600 327.6600)(xy 90.1700 327.6600))(stroke(width 0)(type default))(uuid "92268d40-3e6d-54ef-9565-df2252be5840"))
+(global_label "VM_MAN_FUSED"(shape passive)(at 90.1700 327.6600 0)(effects(font(size 1 1))(justify left))(uuid "94b4bd61-0c90-5473-a624-b7904e9361b2"))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(text "Выбор источника разрывает обе жилы нагрузки. Переключать с разомкнутым ALL STOP."(at 26.0000 302.0000 0)(effects(font(size 1.4 1.4))(justify left))(uuid "41e5c91c-55a6-5978-8d0b-d1c59767e02c"))
+(symbol (lib_id "F1PCB:Interface1")(at 345.4400 176.5300 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "0a18763c-3675-55b7-b251-82332122ece5") (property "Reference" "TP30" (at 345.4400 171.4500 0)(effects(font(size 1 1))))(property "Value" "MCP_RST_N" (at 345.4400 173.9900 0)(effects(font(size 1 1))))(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm" (at 345.4400 176.5300 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 345.4400 176.5300 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Контрольная площадка 1,5 мм" (at 345.4400 176.5300 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "7542d1bb-2ed5-5775-8f8e-481bee1716ab"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf"(reference "TP30")(unit 1)))))
+(wire (pts (xy 340.3600 176.5300)(xy 336.5500 176.5300))(stroke(width 0)(type default))(uuid "eb59ebcb-f5e5-570d-8b98-268ff23e97d3"))
+(global_label "MCP_RST_N"(shape passive)(at 336.5500 176.5300 180)(effects(font(size 1 1))(justify right))(uuid "ae453ff3-03e2-52c4-80b5-c3bea459f985"))
+(symbol (lib_id "F1PCB:Interface1")(at 102.8700 214.6300 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "437d333d-0087-56ab-afd8-c548d2b5f471") (property "Reference" "TP31" (at 102.8700 209.5500 0)(effects(font(size 1 1))))(property "Value" "WD1_DIAG" (at 102.8700 212.0900 0)(effects(font(size 1 1))))(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm" (at 102.8700 214.6300 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 102.8700 214.6300 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Контрольная площадка 1,5 мм" (at 102.8700 214.6300 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "7b925646-ae33-5ff5-827a-988101114f19"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf"(reference "TP31")(unit 1)))))
+(wire (pts (xy 97.7900 214.6300)(xy 93.9800 214.6300))(stroke(width 0)(type default))(uuid "0a174eff-7626-5046-bdeb-a36f44ce3c01"))
+(global_label "WD1_DIAG"(shape passive)(at 93.9800 214.6300 180)(effects(font(size 1 1))(justify right))(uuid "219fb5d5-4d81-5301-957b-aa69ed01184b"))
+(symbol (lib_id "F1PCB:Interface1")(at 256.5400 214.6300 0)(unit 1)(in_bom yes)(on_board yes)
+      (dnp no)(uuid "598303b4-840a-5597-98c7-15f25af6de41") (property "Reference" "TP32" (at 256.5400 209.5500 0)(effects(font(size 1 1))))(property "Value" "WD2_DIAG" (at 256.5400 212.0900 0)(effects(font(size 1 1))))(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm" (at 256.5400 214.6300 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 256.5400 214.6300 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Контрольная площадка 1,5 мм" (at 256.5400 214.6300 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "14811054-9e35-521c-8843-4faa71793842"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf"(reference "TP32")(unit 1)))))
+(wire (pts (xy 251.4600 214.6300)(xy 247.6500 214.6300))(stroke(width 0)(type default))(uuid "1a3e409f-a1d7-5dc7-a763-7875c845b7ba"))
+(global_label "WD2_DIAG"(shape passive)(at 247.6500 214.6300 180)(effects(font(size 1 1))(justify right))(uuid "27adb509-89db-59fa-8eff-281b0925816b"))
+(symbol (lib_id "F1PCB:MotorSelector")(at 228.6000 373.3800 0)(unit 1)(in_bom yes)(on_board no)
+      (dnp no)(uuid "0d3e7e36-2e26-5163-a8fd-34f2c17f4549") (property "Reference" "SW25" (at 228.6000 365.7600 0)(effects(font(size 1 1))))(property "Value" "ROT · ПЛАТА / РУЧНОЕ" (at 228.6000 368.3000 0)(effects(font(size 1 1))))(property "Footprint" "" (at 228.6000 373.3800 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 228.6000 373.3800 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "В жгуте, DPDT ON–ON, ≥20 А DC, разрыв обеих жил до замыкания" (at 228.6000 373.3800 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "8f049109-66a1-55b3-b92f-bf4731f58c44"))(pin "2"(uuid "adce3cf0-a156-53c4-a5a9-4e1f913ada8c"))(pin "3"(uuid "452e37bb-7b21-53c0-8342-26144cd9a319"))(pin "4"(uuid "2a87422d-7316-5feb-ae73-9ffbf3aa309e"))(pin "5"(uuid "f6b055df-0e3d-5808-bebc-d4bcee925d4a"))(pin "6"(uuid "39743acb-1611-5b0d-bc77-dfcf680c753b"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf"(reference "SW25")(unit 1)))))
+(wire (pts (xy 210.8200 370.8400)(xy 207.0100 370.8400))(stroke(width 0)(type default))(uuid "d5d43239-c836-5f32-8f63-ade673eaa4e5"))
+(global_label "ROT_LOAD_A"(shape passive)(at 207.0100 370.8400 180)(effects(font(size 1 1))(justify right))(uuid "d8f22fb9-0ee3-5d72-b202-192d258eb975"))
+(wire (pts (xy 210.8200 373.3800)(xy 207.0100 373.3800))(stroke(width 0)(type default))(uuid "f2d6e08a-84e7-5bc8-bcc8-d3b11cde5518"))
+(global_label "ROT_LOAD_B"(shape passive)(at 207.0100 373.3800 180)(effects(font(size 1 1))(justify right))(uuid "91282044-d881-58c3-89ff-c8737e369493"))
+(wire (pts (xy 210.8200 375.9200)(xy 207.0100 375.9200))(stroke(width 0)(type default))(uuid "e569dfe1-522e-5372-acea-a22f102d81b2"))
+(global_label "ROT_A"(shape passive)(at 207.0100 375.9200 180)(effects(font(size 1 1))(justify right))(uuid "ff1f022d-b78e-54b4-8c56-fa0c1b596aa6"))
+(wire (pts (xy 246.3800 370.8400)(xy 250.1900 370.8400))(stroke(width 0)(type default))(uuid "a6f70317-328d-508b-ad21-1cdc8e0be76b"))
+(global_label "ROT_B"(shape passive)(at 250.1900 370.8400 0)(effects(font(size 1 1))(justify left))(uuid "03169686-367e-5420-9743-5d2e07b79aea"))
+(wire (pts (xy 246.3800 373.3800)(xy 250.1900 373.3800))(stroke(width 0)(type default))(uuid "6b22afc0-20df-5e2f-a83a-33455f79cfb3"))
+(global_label "ROT_REV_A"(shape passive)(at 250.1900 373.3800 0)(effects(font(size 1 1))(justify left))(uuid "411712e0-cd74-56ee-936a-430dc9900f03"))
+(wire (pts (xy 246.3800 375.9200)(xy 250.1900 375.9200))(stroke(width 0)(type default))(uuid "751fb723-b99b-519f-98ef-af9fe67296c7"))
+(global_label "ROT_REV_B"(shape passive)(at 250.1900 375.9200 0)(effects(font(size 1 1))(justify left))(uuid "91af9352-0099-5690-a279-8ab68b402539"))
+(symbol (lib_id "F1PCB:PanelReverser")(at 74.9300 373.3800 0)(unit 1)(in_bom yes)(on_board no)
+      (dnp no)(uuid "c3cdbd25-c364-5f08-84fd-02f2598a3197") (property "Reference" "SW26" (at 74.9300 365.7600 0)(effects(font(size 1 1))))(property "Value" "ROT · (ON)–OFF–(ON)" (at 74.9300 368.3000 0)(effects(font(size 1 1))))(property "Footprint" "" (at 74.9300 373.3800 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 74.9300 373.3800 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Возврат в центр, две жилы нагрузки разомкнуты, ≥20 А DC" (at 74.9300 373.3800 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "1ad9a6a1-599c-5aa7-b667-d8c71062edd8"))(pin "2"(uuid "9438becb-f2b1-5b45-b656-eaabbf74e7f1"))(pin "3"(uuid "158c2427-cef8-5200-8346-6384db3e5b80"))(pin "4"(uuid "6339b91e-da2b-50be-a32d-3ad9c26b9879"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf"(reference "SW26")(unit 1)))))
+(wire (pts (xy 49.5300 370.8400)(xy 45.7200 370.8400))(stroke(width 0)(type default))(uuid "5739f0d0-cbfc-5ea5-a6bc-bd1ff435a8ce"))
+(global_label "VM_MAN_FUSED"(shape passive)(at 45.7200 370.8400 180)(effects(font(size 1 1))(justify right))(uuid "b2111a20-506d-5ddb-b29c-dbd0a5088a51"))
+(wire (pts (xy 49.5300 375.9200)(xy 45.7200 375.9200))(stroke(width 0)(type default))(uuid "b7ea5457-1866-5f41-8016-7d80e88cf018"))
+(global_label "PGND"(shape passive)(at 45.7200 375.9200 180)(effects(font(size 1 1))(justify right))(uuid "3c2338f8-bb52-5513-b620-09ff6293ce21"))
+(wire (pts (xy 100.3300 370.8400)(xy 104.1400 370.8400))(stroke(width 0)(type default))(uuid "92e61beb-70b5-509c-b3da-7deb6d1c023f"))
+(global_label "ROT_REV_A"(shape passive)(at 104.1400 370.8400 0)(effects(font(size 1 1))(justify left))(uuid "fbb5d3e2-4e0e-5e80-9e0c-0827703e069b"))
+(wire (pts (xy 100.3300 375.9200)(xy 104.1400 375.9200))(stroke(width 0)(type default))(uuid "f626d52e-02e8-541f-b5ed-bc6073904132"))
+(global_label "ROT_REV_B"(shape passive)(at 104.1400 375.9200 0)(effects(font(size 1 1))(justify left))(uuid "96d53fdd-7963-5ac3-add4-ea6323574323"))
+(symbol (lib_id "F1PCB:MotorSelector")(at 228.6000 431.8000 0)(unit 1)(in_bom yes)(on_board no)
+      (dnp no)(uuid "7c29a097-1c80-55ea-8d3c-635e095148e0") (property "Reference" "SW28" (at 228.6000 424.1800 0)(effects(font(size 1 1))))(property "Value" "SHUT · ПЛАТА / РУЧНОЕ" (at 228.6000 426.7200 0)(effects(font(size 1 1))))(property "Footprint" "" (at 228.6000 431.8000 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 228.6000 431.8000 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "В жгуте, DPDT ON–ON, ≥20 А DC, разрыв обеих жил до замыкания" (at 228.6000 431.8000 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "a4dae7d6-690d-5a69-9974-40df7f02a7c9"))(pin "2"(uuid "625c6ab9-270c-5ca8-8eb2-23900e38e379"))(pin "3"(uuid "80fa961f-7426-58a0-9732-bd1a623fab69"))(pin "4"(uuid "1a6b5794-0552-5d8c-81cf-b112815e8e18"))(pin "5"(uuid "66d4b275-0202-58bd-8587-919ffb7ef4df"))(pin "6"(uuid "22622d53-62cf-5690-bb3e-6d60b89cc8c0"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf"(reference "SW28")(unit 1)))))
+(wire (pts (xy 210.8200 429.2600)(xy 207.0100 429.2600))(stroke(width 0)(type default))(uuid "7ef25a8f-2e93-56b4-aa9c-55fb0266b01f"))
+(global_label "SHUT_LOAD_A"(shape passive)(at 207.0100 429.2600 180)(effects(font(size 1 1))(justify right))(uuid "caf7e24f-0329-5717-8c56-cb1d56341b00"))
+(wire (pts (xy 210.8200 431.8000)(xy 207.0100 431.8000))(stroke(width 0)(type default))(uuid "8a5acc1a-0432-5071-8574-15a1633d2ff5"))
+(global_label "SHUT_LOAD_B"(shape passive)(at 207.0100 431.8000 180)(effects(font(size 1 1))(justify right))(uuid "9c8d37a1-2436-5714-8bd1-fa5b23dc2c59"))
+(wire (pts (xy 210.8200 434.3400)(xy 207.0100 434.3400))(stroke(width 0)(type default))(uuid "ca1e01a4-f2af-500f-ab76-f43d32347f56"))
+(global_label "PL_A"(shape passive)(at 207.0100 434.3400 180)(effects(font(size 1 1))(justify right))(uuid "f73f3a39-f1cc-51b9-a7c8-0fe6bebf3dbf"))
+(wire (pts (xy 246.3800 429.2600)(xy 250.1900 429.2600))(stroke(width 0)(type default))(uuid "1024c0fb-9f7d-5ac7-85aa-e18eac3851da"))
+(global_label "PL_B"(shape passive)(at 250.1900 429.2600 0)(effects(font(size 1 1))(justify left))(uuid "64abfe3a-3547-5fa3-ab9e-9a67bf9a3488"))
+(wire (pts (xy 246.3800 431.8000)(xy 250.1900 431.8000))(stroke(width 0)(type default))(uuid "ee324196-d83d-5163-ba7d-44645323d243"))
+(global_label "SHUT_REV_A"(shape passive)(at 250.1900 431.8000 0)(effects(font(size 1 1))(justify left))(uuid "ea070df0-c53c-58ce-8275-891b191f5b3f"))
+(wire (pts (xy 246.3800 434.3400)(xy 250.1900 434.3400))(stroke(width 0)(type default))(uuid "db43a111-3b5c-561b-a0d6-55483b6b737c"))
+(global_label "SHUT_REV_B"(shape passive)(at 250.1900 434.3400 0)(effects(font(size 1 1))(justify left))(uuid "88b72c88-61b0-5c74-b460-1446ff6add43"))
+(symbol (lib_id "F1PCB:PanelReverser")(at 74.9300 431.8000 0)(unit 1)(in_bom yes)(on_board no)
+      (dnp no)(uuid "69ead428-38ed-568c-a1ba-34f582595004") (property "Reference" "SW27" (at 74.9300 424.1800 0)(effects(font(size 1 1))))(property "Value" "SHUT · (ON)–OFF–(ON)" (at 74.9300 426.7200 0)(effects(font(size 1 1))))(property "Footprint" "" (at 74.9300 431.8000 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 74.9300 431.8000 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Возврат в центр, две жилы нагрузки разомкнуты, ≥20 А DC" (at 74.9300 431.8000 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "c1694d27-ffb7-50b4-9f6a-52c6671f9058"))(pin "2"(uuid "bcd9dd2d-5c73-5529-a5a9-37e75a901906"))(pin "3"(uuid "1263f0fd-32ad-5706-8578-03e799af8708"))(pin "4"(uuid "809aa7d2-f671-5a26-9fbd-5bf4bb7cc53d"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf"(reference "SW27")(unit 1)))))
+(wire (pts (xy 49.5300 429.2600)(xy 45.7200 429.2600))(stroke(width 0)(type default))(uuid "6890f290-7f84-579c-89ad-41bf0c098110"))
+(global_label "VM_MAN_FUSED"(shape passive)(at 45.7200 429.2600 180)(effects(font(size 1 1))(justify right))(uuid "2c5b79a0-06e9-5b6e-a4da-146896c2a372"))
+(wire (pts (xy 49.5300 434.3400)(xy 45.7200 434.3400))(stroke(width 0)(type default))(uuid "39b4b283-7e38-5138-802f-e4ee67d39a0a"))
+(global_label "PGND"(shape passive)(at 45.7200 434.3400 180)(effects(font(size 1 1))(justify right))(uuid "ec3e1b96-5561-56a8-a400-2721403b6cd9"))
+(wire (pts (xy 100.3300 429.2600)(xy 104.1400 429.2600))(stroke(width 0)(type default))(uuid "b94fe40c-4762-52a8-b6cc-23aefa598045"))
+(global_label "SHUT_REV_A"(shape passive)(at 104.1400 429.2600 0)(effects(font(size 1 1))(justify left))(uuid "1062aa7e-db65-5740-88db-5f3f0b2ab73f"))
+(wire (pts (xy 100.3300 434.3400)(xy 104.1400 434.3400))(stroke(width 0)(type default))(uuid "ad5ce370-9177-5f1c-9378-81bcaf1497b0"))
+(global_label "SHUT_REV_B"(shape passive)(at 104.1400 434.3400 0)(effects(font(size 1 1))(justify left))(uuid "9acdbaa4-27f3-51de-938a-48ca85378c16"))
+(symbol (lib_id "F1PCB:Interface2")(at 382.2700 373.3800 0)(unit 1)(in_bom yes)(on_board no)
+      (dnp no)(uuid "938e9ac3-fe15-5d8a-bc39-fef869858ac2") (property "Reference" "X2" (at 382.2700 368.3000 0)(effects(font(size 1 1))))(property "Value" "К двигателям вращения" (at 382.2700 370.8400 0)(effects(font(size 1 1))))(property "Footprint" "" (at 382.2700 373.3800 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 382.2700 373.3800 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Существующие два провода нагрузки, в жгуте." (at 382.2700 373.3800 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "93d3eaa8-6c61-5623-997c-dd2861245fa4"))(pin "2"(uuid "5e6cd2f3-ad9d-54e2-a5cb-2b3dae3bc949"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf"(reference "X2")(unit 1)))))
+(wire (pts (xy 377.1900 373.3800)(xy 373.3800 373.3800))(stroke(width 0)(type default))(uuid "9d4ed39f-048c-548f-8788-33b146b90e57"))
+(global_label "ROT_LOAD_A"(shape passive)(at 373.3800 373.3800 180)(effects(font(size 1 1))(justify right))(uuid "004e5b26-a787-578c-822a-58c9ae472d24"))
+(wire (pts (xy 377.1900 375.9200)(xy 373.3800 375.9200))(stroke(width 0)(type default))(uuid "0bbf6198-47bc-553d-9840-2988184b2af3"))
+(global_label "ROT_LOAD_B"(shape passive)(at 373.3800 375.9200 180)(effects(font(size 1 1))(justify right))(uuid "85fb6327-72ee-5219-b2a8-f2abbb07727a"))
+(symbol (lib_id "F1PCB:Interface2")(at 382.2700 431.8000 0)(unit 1)(in_bom yes)(on_board no)
+      (dnp no)(uuid "ddd8aac1-5065-5b13-a9e5-c623903d338b") (property "Reference" "X3" (at 382.2700 426.7200 0)(effects(font(size 1 1))))(property "Value" "К пластинам заслонки" (at 382.2700 429.2600 0)(effects(font(size 1 1))))(property "Footprint" "" (at 382.2700 431.8000 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 382.2700 431.8000 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Существующие два провода нагрузки, в жгуте." (at 382.2700 431.8000 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "cf22326c-8965-5a4a-b10d-0a2aecd51ae1"))(pin "2"(uuid "8d7cf70f-43ad-5fe5-a2bc-1a388504cf2d"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf"(reference "X3")(unit 1)))))
+(wire (pts (xy 377.1900 431.8000)(xy 373.3800 431.8000))(stroke(width 0)(type default))(uuid "9cf6915f-4275-53ec-aecb-fa92dfb3e657"))
+(global_label "SHUT_LOAD_A"(shape passive)(at 373.3800 431.8000 180)(effects(font(size 1 1))(justify right))(uuid "741c84b0-d9da-5cca-9508-5d7f6a254efe"))
+(wire (pts (xy 377.1900 434.3400)(xy 373.3800 434.3400))(stroke(width 0)(type default))(uuid "d6d42724-480b-51ea-aa87-2c5299e25550"))
+(global_label "SHUT_LOAD_B"(shape passive)(at 373.3800 434.3400 180)(effects(font(size 1 1))(justify right))(uuid "6048d182-40eb-5c75-a443-8e63c30e54e6"))
+(symbol (lib_id "F1PCB:Interface2")(at 320.0400 326.3900 0)(unit 1)(in_bom yes)(on_board no)
+      (dnp no)(uuid "baeb3d88-b135-561e-971e-297d6a004c04") (property "Reference" "X1" (at 320.0400 321.3100 0)(effects(font(size 1 1))))(property "Value" "XT60, пара" (at 320.0400 323.8500 0)(effects(font(size 1 1))))(property "Footprint" "" (at 320.0400 326.3900 0)(effects(font(size 1 1)) (hide yes)))(property "Datasheet" "" (at 320.0400 326.3900 0)(effects(font(size 1 1)) (hide yes)))(property "Description" "Разъём с ключом в жгуте DLED, ≥30 А DC; со стороны источника утопленные контакты." (at 320.0400 326.3900 0)(effects(font(size 1 1)) (hide yes)))
+      (pin "1"(uuid "21d4205e-2ec0-5a9e-a7b8-164a8ffc8c3b"))(pin "2"(uuid "57cf4fcb-1d9d-53d3-bf1f-a3c002dea544"))
+      (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f/b03442c2-cfd1-5aff-8880-2fbb9a8c37cf"(reference "X1")(unit 1)))))
+(wire (pts (xy 314.9600 326.3900)(xy 311.1500 326.3900))(stroke(width 0)(type default))(uuid "1f0c5999-4bb7-584d-a34d-aa6e191fb8a4"))
+(global_label "VIN_FUSED"(shape passive)(at 311.1500 326.3900 180)(effects(font(size 1 1))(justify right))(uuid "49d760ba-c79a-5c1d-ab43-6e9363b43ab6"))
+(wire (pts (xy 314.9600 328.9300)(xy 311.1500 328.9300))(stroke(width 0)(type default))(uuid "f04cae6b-48b5-5537-8db7-a4afa64e51fb"))
+(global_label "PGND"(shape passive)(at 311.1500 328.9300 180)(effects(font(size 1 1))(justify right))(uuid "e95ea28f-8bcf-52be-8b15-e20c91a3bde8"))
+
+)

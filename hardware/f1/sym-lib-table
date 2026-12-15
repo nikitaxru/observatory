@@ -1,0 +1,2 @@
+(sym_lib_table (version 7) (lib (name "F1") (type "KiCad") (uri "${KIPRJMOD}/F1.kicad_sym") (options "") (descr ""))  (lib (name "F1PCB") (type "KiCad") (uri "${KIPRJMOD}/F1PCB.kicad_sym") (options "") (descr ""))
+)

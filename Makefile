@@ -5,6 +5,7 @@ PY := .venv/bin/python
 SOURCES := host firmware factory sim tests scripts hardware examples
 
 .PHONY: conform help setup verify lint test firmware service simulate hardware assembly demo pico-setup pico boards viewer kit cabinet-setup cabinet
+.PHONY: f1-verify f1-firmware f1-service f1-test f1-lint
 help:
 	@printf '%s\n' 'setup     Install the locked environment with uv' \
 	    'verify    Run the standard offline checks, including KiCad and ngspice' \
@@ -13,6 +14,9 @@ help:
 	    'lint      Check formatting, imports and module boundaries' \
 	    'test      Run software and loopback integration tests' \
 	    'firmware  Cross-compile for RP2040, without flashing' \
+	    'f1-verify   Prepare F1 service/site images and run model checks' \
+	    'f1-pcb-preflight  Check the native F1 project and ngspice models' \
+	    'f1-pcb    Export F1 manufacturing files after clean schematic and PCB checks' \
 	    'service   Cross-compile isolated fixture programs' \
 	    'simulate  Run the endurance, recovery and two-night scenarios' \
 	    'hardware  Verify CAD, extract the BOM and run circuit simulations' \
@@ -78,6 +82,38 @@ firmware:
 	    mpy-cross -march=armv6m -o build/mpy/$$mod.mpy firmware/$$mod.py; \
 	done
 
+F1 := build/f1
+F1_SOURCES := $(wildcard firmware/f1/*.py) firmware/control.py firmware/sensors.py tests/test_f1.py \
+    tests/test_f1_sim.py sim/f1.py
+
+f1-lint:
+	ruff check $(F1_SOURCES)
+	ruff format --check $(F1_SOURCES)
+	$(PY) scripts/check_project.py
+
+f1-test:
+	$(PY) -m unittest tests.test_f1 tests.test_f1_sim -v
+
+f1-service:
+	@mkdir -p $(F1)/service/firmware/f1
+	cp firmware/__init__.py firmware/sensors.py firmware/wire.py $(F1)/service/firmware/
+	cp firmware/f1/*.py $(F1)/service/firmware/f1/
+	printf '%s\n' 'from machine import Pin' 'for number in (47, 15, 48):' \
+	    '    Pin(number, Pin.OUT, value=0)' 'from firmware.f1.app import run' \
+	    'run("service")' >$(F1)/service/main.py
+
+f1-firmware: f1-service
+	@mkdir -p $(F1)/compiled $(F1)/site/firmware/f1
+	cp $(F1)/service/firmware/*.py $(F1)/site/firmware/
+	cp $(F1)/service/firmware/f1/*.py $(F1)/site/firmware/f1/
+	sed 's/run("service")/run("site")/' $(F1)/service/main.py >$(F1)/site/main.py
+	@set -e; for path in firmware/f1/*.py firmware/sensors.py firmware/wire.py $(F1)/site/main.py; do \
+	    .venv/bin/mpy-cross -march=xtensawin -o $(F1)/compiled/$$(basename "$$path" .py).mpy "$$path"; \
+	done
+	.venv/bin/mpy-cross -march=xtensawin -o $(F1)/compiled/service_main.mpy $(F1)/service/main.py
+
+f1-verify: f1-firmware f1-lint f1-test
+
 simulate:
 	@mkdir -p build
 	$(PY) -m sim.endurance
@@ -130,6 +166,23 @@ conform:
 
 .PHONY: retrofit retrofit-bench retrofit-fit retrofit-modules retrofit-motors retrofit-bench-zip retrofit-legacy
 KICAD_CLI ?= kicad-cli
+.PHONY: f1-pcb-preflight f1-pcb
+F1_CHECKS := build/f1/checks
+f1-pcb-preflight:
+	@mkdir -p $(F1_CHECKS)
+	"$(KICAD_CLI)" sch erc --severity-all --exit-code-violations -o $(F1_CHECKS)/erc.rpt hardware/f1/f1.kicad_sch
+	"$(KICAD_CLI)" pcb drc --schematic-parity --severity-all --exit-code-violations -o $(F1_CHECKS)/drc.rpt hardware/f1/f1.kicad_pcb
+	"$(KICAD_CLI)" sch export netlist --format kicadxml -o $(F1_CHECKS)/f1.xml hardware/f1/f1.kicad_sch
+	$(PY) hardware/f1/check.py $(F1_CHECKS)/f1.xml
+	$(PY) hardware/f1/plates.py $(F1_CHECKS)/f1.xml
+	$(PY) hardware/f1/az.py $(F1_CHECKS)/f1.xml
+	$(PY) hardware/f1/diagnostics.py $(F1_CHECKS)/f1.xml
+	$(PY) hardware/f1/faults.py $(F1_CHECKS)/f1.xml --csv $(F1_CHECKS)/faults.csv
+	$(PY) hardware/f1/faults.py $(F1_CHECKS)/f1.xml --block pilot-dnp
+
+f1-pcb:
+	$(PY) -m hardware.f1.pcb --kicad-cli "$(KICAD_CLI)"
+
 F0 := build/retrofit
 FIT := $(F0)/4p4c/DDW-F0
 retrofit:

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
-<title>DDW · M1 · __TITLE__</title>
+<title>DDW · __REV__ · __TITLE__</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2f5f2;color:#183139;font:16px/1.5 system-ui,sans-serif}
@@ -54,7 +54,7 @@ pre{padding:14px;white-space:pre-wrap}
 }
 @media print{header,button,.bar span,.pick tr:has(input:not(:checked)){display:none}aside{position:static}tr{break-inside:avoid}body,table{font-size:10pt}}
 </style>
-<header><nav><b>DDW · M1</b><a href="purchase.html">Покупки</a><a href="modules.html">Инструкция</a><a href="index.html">Монтаж</a><a href="modules.pdf">Схема</a></nav></header>
+<header><nav><b>DDW · __REV__</b><a href="index.html">Монтаж</a>__LINKS__</nav></header>
 <aside hidden><div class="bar"><b>Выбрано</b><output aria-live="polite"></output><span>Только строки с ценой</span><button id="reset">Весь стенд</button><button id="power">Добавить к M1</button><button id="base">Только M1</button><button id="print">Печать</button></div></aside>
 <main>__CONTENT__</main>
 <script>

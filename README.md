@@ -1,8 +1,8 @@
 # DDW · Meade LX90 AudioStar
 
-Для синего корпуса Technical Innovations Model 4 проектируется **один контроллер F0**. На столе подключаем имитаторы и малые моторы, в обсерватории меняем только внешние соединения. Та же сборка остаётся в корпусе. Сейчас доступна механическая примерка без питания.
+Для синего корпуса Technical Innovations Model 4 проектируется **один контроллер F0**. На столе подключаем имитаторы и эквиваленты нагрузки, в обсерватории меняем только внешние соединения. Та же сборка остаётся в корпусе. Сейчас доступна механическая примерка без питания.
 
-[Монтаж и этапы приёмки](docs/bench.md) · [Схема F0](hardware/retrofit/retrofit.kicad_pro) · [Электрика DDW](docs/retrofit.md) · [Крепление и размеры](docs/ddw-fit.md) · [Сеть и GPIO](docs/lan.md)
+[Монтаж и этапы приёмки](docs/bench.md) · [Реестр компонентов F0](hardware/retrofit/components.csv) · [Закупка F0 и B1](docs/procurement.md) · [Схема F0](hardware/retrofit/retrofit.kicad_pro) · [Электрика DDW](docs/retrofit.md) · [Крепление и размеры](docs/ddw-fit.md) · [Сеть и GPIO](docs/lan.md)
 
 **У F0 ещё нет производственных файлов и допуска к пуску.** Ведомости и программы M1/M2 для этой сборки не применять.
 
@@ -20,9 +20,22 @@ dev-gate make retrofit-fit KICAD_CLI=/Applications/KiCad/KiCad.app/Contents/MacO
 
 Откройте `build/retrofit/bench/index.html` в браузере или `build/retrofit/4p4c/DDW-F0.kicad_pro` в KiCad. Рядом с 3D-моделью находятся `DDW-F0-fit.pdf` для примерки в масштабе 1:1 и `DDW-F0.step` для проверки габаритов.
 
+### Где править исходники F0
+
+| Что изменить | Исходник в Git | Что создаёт `make retrofit-bench` |
+|---|---|---|
+| Номиналы, позиционные обозначения, электрические связи | [Проект KiCad](hardware/retrofit/retrofit.kicad_pro) | Схема `retrofit.pdf`, таблица связей `schematic.csv` и монтажные карты |
+| Артикулы, состояние выбора, ссылки и условия закупки | [Реестр](hardware/retrofit/components.csv) | `components.csv` со значениями KiCad. Сборка сверяет позиции реестра со схемой |
+| Порядок работ | [Инструкция](docs/bench.md) | `bench.html` |
+| Критерии приёмки | [Исходный протокол F0](hardware/retrofit/acceptance.csv) | `protocol.csv` и таблица протокола на монтажной карте |
+
+Реестр включает альтернативы для одной и той же позиции. Статус «По схеме» описывает текущий проект. Колонка «Ожидаемые значения KiCad» связывает артикул со схемой. При расхождении сборка останавливается. Статусы «Кандидат», «Подбор» и «Требует переразводки» указывают, какие позиции остаются открытыми. Строки с `@` описывают комплектующие и оснастку вне схемы. Цены датированы. Состав экземпляра и результаты приёмки храните в отдельной локальной копии протокола.
+
 ## Предыдущие конструкции и стендовые программы
 
 [Архитектура](docs/architecture.md) · [LX90 и AudioStar](docs/audiostar.md) · [Station E](hardware/station/station.kicad_pro) · [Guard C](hardware/guard/guard.kicad_pro) · [Разбор электроники](docs/electronics.md) · [Самопроверка](docs/assembly.md) · [Приёмка](docs/commissioning.md)
+
+Для старых стендов сохранены [инструкция M1](docs/archive/retrofit/modules.md), [инструкция M2](docs/archive/retrofit/motors.md) и [их ведомость](docs/archive/retrofit/purchase.md). Выгрузку этих стендов создаёт `dev-gate make retrofit-legacy`.
 
 ### Прежний шкаф 01 со встроенным компьютером
 
@@ -84,7 +97,7 @@ dev-gate make demo
 - [sim](sim/demo.py) содержит модели оборудования. [tests](tests/test_control.py) проверяет поведение, [scripts](scripts/check_hardware.py) проверяет проект и экспортирует результаты.
 - `build/` целиком воспроизводится. Конфигурация площадки, журналы и FITS из `observations/` остаются локальными.
 
-## С чего начать на объекте
+## Работа на объекте со Station E
 
 До подключения плат можно [проверить метеостанцию](docs/integration.md#проверка-метеостанции-без-приводов) командой `.venv/bin/python -m host.weather --site site.json`. Достаточно указать настройки MQTT и погодные пороги.
 
