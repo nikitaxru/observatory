@@ -16,6 +16,8 @@ INPUTS = (
     "rot_connected",
 )
 OUTPUTS = ("user1", "user2", "user3", "user4", "pilot", "buzzer")
+# The four direction keys and B5: any of them held stops the bench as it stops the dome.
+HELD = 0x1F
 
 
 class Service:
@@ -86,9 +88,12 @@ class Service:
                 self.drive.axis is not None
                 or now < self.drive.coast_until
                 or self.buttons is None
-                or self.buttons & 15
+                or self.buttons & HELD
             ):
                 return "busy"
+            # Without VM the output diodes pull the probe down, and the plates read false.
+            if not self.vm_ok():
+                return "vm_range"
             self.plates.cancel()
             self.probing = True
             return "pending; read status after two phases"
@@ -129,11 +134,11 @@ class Service:
             vm = self.readings[0]
             diagnostic = fields[0] == "signals"
             if diagnostic and vm >= 2000:
-                return "remove_f2"
+                return "open_all_stop"
             if not diagnostic and (
-                not self.cfg["vm_min_mv"] <= vm <= self.cfg["vm_max_mv"]
+                not self.vm_ok()
                 or self.buttons is None
-                or self.buttons & 15
+                or self.buttons & HELD
                 or not self.readings[4]
             ):
                 return "supply_or_pendant"
@@ -185,16 +190,22 @@ class Service:
                     self.clock_on
                     and valid
                     and buttons is not None
-                    and not buttons & 15
+                    and not buttons & HELD
                     and not inhibited,
                 )
         if self.probing:
-            if buttons is None or buttons & 15 or self.drive.axis is not None:
+            if buttons is None or buttons & HELD or self.drive.axis is not None or not self.vm_ok():
                 self.plates.cancel()
                 self.probing = False
             elif self.plates.update(now, plate_mv):
                 self.probing = False
         return self.drive.outputs()
+
+    def vm_ok(self):
+        return (
+            self.readings is not None
+            and self.cfg["vm_min_mv"] <= self.readings[0] <= self.cfg["vm_max_mv"]
+        )
 
     def input_view(self):
         if self.buttons is None:

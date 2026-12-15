@@ -3,9 +3,9 @@
 import unittest
 from types import SimpleNamespace
 
-from firmware.control import Core
 from host.api import Dome
 from host.links import secured
+from sim.core import Core
 from sim.simulator import SIM, Plant
 
 

@@ -24,9 +24,9 @@ class Board:
     STARTUP_S = 3.0
     REPLY_S = 0.5
 
-    def __init__(self, port, *, pico_id=None):
+    def __init__(self, port, *, board_id=None):
         self.port = port
-        self.pico_id = pico_id
+        self.board_id = board_id
         self.token = None
         self.session = secrets.token_hex(4)
         self.seq = itertools.count()
@@ -40,7 +40,7 @@ class Board:
 
     def exchange(self, good, command=""):
         seq = next(self.seq)
-        if self.pico_id is not None and seq:
+        if self.board_id is not None and seq:
             if not self.token:
                 raise IOError("LAN session lost")
             command_body = self.token + "," + command
@@ -63,8 +63,8 @@ class Board:
         packet = json.loads(decode(raw), object_pairs_hook=unique_fields)
         if packet["session"] != self.session or packet["seq"] != seq:
             raise IOError("stale controller response")
-        if self.pico_id is not None:
-            if packet.get("pico_id") != self.pico_id:
+        if self.board_id is not None:
+            if packet.get("board_id") != self.board_id:
                 raise IOError("unexpected LAN station")
             if not re.fullmatch("[0-9a-f]{8}", packet.get("token") or ""):
                 raise IOError("invalid LAN challenge")

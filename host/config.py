@@ -1,7 +1,6 @@
 """Reject partially specified site profiles before touching equipment."""
 
 from .audiostar import validate_profile
-from .cabinet import validate_cabinet
 from .lan import validate_lan
 from .links import number
 
@@ -33,8 +32,6 @@ def validate(site):
         raise ValueError("uncommissioned station")
     if "lan" in site:
         validate_lan(site)
-    if "cabinet" in site:
-        validate_cabinet(site)
     for field, low, high in [
         ("lat", -90, 90),
         ("lon", -180, 180),

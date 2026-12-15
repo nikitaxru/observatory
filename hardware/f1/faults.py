@@ -166,10 +166,21 @@ def hand_input_faults(xml):
         if i == 4:
             expected_raw.add(("R319", "2"))
         sense_members = {node for node, net in nodes.items() if net == sense}
-        if raw_members != expected_raw or sense_members != {
-            (series, "2"), (pull, "2"), (clamp, "3"), (cap, "1"), ("U34", str(21 + i)),
-        } or {raw, sense} & bridge_nodes:
-            raise ValueError(f"unexpected direct path from {raw} toward a driver: {raw_members}, {sense_members}")
+        if (
+            raw_members != expected_raw
+            or sense_members
+            != {
+                (series, "2"),
+                (pull, "2"),
+                (clamp, "3"),
+                (cap, "1"),
+                ("U34", str(21 + i)),
+            }
+            or {raw, sense} & bridge_nodes
+        ):
+            raise ValueError(
+                f"unexpected direct path from {raw} toward a driver: {raw_members}, {sense_members}"
+            )
     # With watchdog outputs high-Z the pulldowns decide the voltage. Use the
     # BTS §4.4.5 input data as a signed 125 µA source at each input.
     max_bts = max(125e-6 * count * 1.01 * ohms(items, r) for r, count in BTS_INPUT_PULLS)
@@ -191,7 +202,7 @@ def hand_input_faults(xml):
             vectors = []
             for case, states in enumerate(uniform + mixed):
                 rail = f"rail_{case}"
-                body.append(f"Rrail{case} {rail} 0 {ohms(items,'R63')*1.05}")
+                body.append(f"Rrail{case} {rail} 0 {ohms(items, 'R63') * 1.05}")
                 if supply:
                     body.append(f"Vpower{case} {rail} 0 {supply}")
                 for i, state in enumerate(states):
@@ -202,30 +213,46 @@ def hand_input_faults(xml):
                         body.append(f"Vkey{token} {lead} 0 {state}")
                     else:
                         body.append(f"Ropen{token} {lead} 0 1e12")
-                    body.extend((
-                        f"Rs{token} {lead} {pad} {ohms(items, series)*tol}",
-                        f"Rp{token} {rail} {pad} {ohms(items, pull)*(2-tol)}",
-                        f"Dhi{token} {pad} {rail} BAT54",
-                        f"Dlo{token} 0 {pad} BAT54",
-                        f"Cf{token} {pad} 0 {int(items[cap][0].split()[0])}n",
-                    ))
+                    body.extend(
+                        (
+                            f"Rs{token} {lead} {pad} {ohms(items, series) * tol}",
+                            f"Rp{token} {rail} {pad} {ohms(items, pull) * (2 - tol)}",
+                            f"Dhi{token} {pad} {rail} BAT54",
+                            f"Dlo{token} 0 {pad} BAT54",
+                            f"Cf{token} {pad} 0 {int(items[cap][0].split()[0])}n",
+                        )
+                    )
                     vectors.append(f"v({pad})")
                 vectors.append(f"v({rail})")
-            commands = ["print " + " ".join(vectors[i:i+8]) for i in range(0, len(vectors), 8)]
+            commands = ["print " + " ".join(vectors[i : i + 8]) for i in range(0, len(vectors), 8)]
             body.extend((".control", "op", *commands, "quit", ".endc", ".end"))
             path.write_text("\n".join(body), encoding="utf-8")
-            result = subprocess.run(["ngspice", "-b", path], capture_output=True, text=True, check=True, timeout=12)
-            readings = {n: float(v) for n, v in re.findall(r"^(v\([a-z0-9_]+\))\s*=\s*([-+.\deE]+)", result.stdout, re.M)}
+            result = subprocess.run(
+                ["ngspice", "-b", path], capture_output=True, text=True, check=True, timeout=12
+            )
+            readings = {
+                n: float(v)
+                for n, v in re.findall(
+                    r"^(v\([a-z0-9_]+\))\s*=\s*([-+.\deE]+)", result.stdout, re.M
+                )
+            }
             for case, states in enumerate(uniform + mixed):
                 repl = readings[f"v(rail_{case})"]
                 for i, state in enumerate(states):
                     pad = readings[f"v(pad_{case}_{i})"]
                     if not -0.6 < pad < repl + 0.6 or (not supply and repl >= 1):
-                        raise ValueError(f"J7/J9 clamp: {temp=}, {supply=}, {tol=}, {state=}, {pad=}, {repl=}")
-                    if supply and ((state == 0 and pad > 0.2*supply) or (state is None and pad < 0.8*supply)):
+                        raise ValueError(
+                            f"J7/J9 clamp: {temp=}, {supply=}, {tol=}, {state=}, {pad=}, {repl=}"
+                        )
+                    if supply and (
+                        (state == 0 and pad > 0.2 * supply)
+                        or (state is None and pad < 0.8 * supply)
+                    ):
                         raise ValueError(f"J7/J9 logic: {temp=}, {supply=}, {state=}, {pad=}")
-                    stats.append((pad, pad-repl, repl if not supply else 0))
-    print(f"J7/J9: {len(decks)*(len(uniform)+len(mixed))} fault combinations, {len(stats)} pin readings")
+                    stats.append((pad, pad - repl, repl if not supply else 0))
+    print(
+        f"J7/J9: {len(decks) * (len(uniform) + len(mixed))} fault combinations, {len(stats)} pin readings"
+    )
     print(
         f"MCP input >= {min(v[0] for v in stats):.3f} V and <= VDD + {max(v[1] for v in stats):.3f} V, "
         f"V33 off <= {max(v[2] for v in stats):.3f} V, BTS inputs held below {max_bts:.3f} V"
@@ -252,17 +279,17 @@ def fault_indicator(xml):
         edges = []
         peaks = []
         for rs, rt, rb, tol, bias, offset in product(
-            (0.99, 1.01), (0.99, 1.01), (0.99, 1.01), (0.99, 1.01), (-15e-9,15e-9), (-0.1,0.1)
+            (0.99, 1.01), (0.99, 1.01), (0.99, 1.01), (0.99, 1.01), (-15e-9, 15e-9), (-0.1, 0.1)
         ):
-            a,b,c = r_sh*rs, r_top*rt, r_bottom*rb
+            a, b, c = r_sh * rs, r_top * rt, r_bottom * rb
             values = []
-            for threshold in (1.194*tol, 1.134*tol):
-                divider = threshold/c + bias
-                values.append(((threshold + divider*b - offset)/a + divider)*1000)
+            for threshold in (1.194 * tol, 1.134 * tol):
+                divider = threshold / c + bias
+                values.append(((threshold + divider * b - offset) / a + divider) * 1000)
             edges.append(values)
-            peaks.append((0.014*a + offset - bias*(a+b)) * c/(a+b+c))
+            peaks.append((0.014 * a + offset - bias * (a + b)) * c / (a + b + c))
         on, off = zip(*edges, strict=True)
-        if not (3.2 < min(on) < max(on) < 4 and max(peaks) < 5.5 and 3.465/r_out < .001):
+        if not (3.2 < min(on) < max(on) < 4 and max(peaks) < 5.5 and 3.465 / r_out < 0.001):
             raise ValueError(f"IS comparator headroom: {axis}, {min(on):.3f}–{max(on):.3f} mA")
         print(
             f"IS {('ROT' if axis == 56 else 'SHUT')}: {len(edges)} corners, "
@@ -351,9 +378,7 @@ def examine(xml, selected=None):
         (block, supply, temp)
         for block in BLOCKS
         if selected is None or selected == block
-        for supply, temp in product(
-            PLATE_STRESS, TEMPERATURES
-        )
+        for supply, temp in product(PLATE_STRESS, TEMPERATURES)
     )
 
     def corner(case):
@@ -410,7 +435,9 @@ def regen_bounds(xml):
     _, items = netlist(xml)
     ce2_uF = float(items["CE2"][0].split()[0])
     bridge_uF = sum(float(items[ref][0].split()[0]) for ref in ("CE520", "CE530"))
-    bridge_uF += 1e-3 * sum(float(items[ref][0].split()[0]) for ref in ("C601", "C602", "C701", "C702"))
+    bridge_uF += 1e-3 * sum(
+        float(items[ref][0].split()[0]) for ref in ("C601", "C602", "C701", "C702")
+    )
     cap_local = 0.8e-6 * bridge_uF
     cap_total = 0.8e-6 * (ce2_uF + bridge_uF)
     capacitances = (cap_local, cap_total)
@@ -436,7 +463,7 @@ def regen_bounds(xml):
         coast_j = 0.5 * winding_l * coast_current**2
         abrupt_j = 0.5 * winding_l * sum(i**2 for i in winding_currents)
         abrupt = [sqrt(v0**2 + 2 * abrupt_j / c) for c in capacitances]
-        regen = [v0 + return_current * .005 / c for c in capacitances]
+        regen = [v0 + return_current * 0.005 / c for c in capacitances]
         coast = [sqrt(v0**2 + 2 * coast_j / c) for c in capacitances]
         print(
             f"{axis} (illustrative): EN=0 after unloaded decay {coast[0]:.2f} / {coast[1]:.2f} V, "
@@ -463,8 +490,8 @@ def acs_adc_bounds(xml):
         for supply, sensitivity, r_in, r_out, current in product(
             (4.75, 5.25), (0.096, 0.104), (0.99, 1.01), (0.99, 1.01), (-20, -16, -10, 0, 10, 16, 20)
         ):
-            ratio = (load*r_out)/(feed*r_in+load*r_out)
-            voltage = (0.5+sensitivity*current/5)*supply*ratio
+            ratio = (load * r_out) / (feed * r_in + load * r_out)
+            voltage = (0.5 + sensitivity * current / 5) * supply * ratio
             readings.append(voltage)
     low, high = min(readings), max(readings)
     if low < 0 or high > 3.15:
@@ -475,7 +502,9 @@ def acs_adc_bounds(xml):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("xml", type=Path)
-    parser.add_argument("--block", choices=(*BLOCKS, "watchdog", "inputs", "indicator", "regen", "pilot-dnp", "acs"))
+    parser.add_argument(
+        "--block", choices=(*BLOCKS, "watchdog", "inputs", "indicator", "regen", "pilot-dnp", "acs")
+    )
     parser.add_argument("--csv", type=Path)
     args = parser.parse_args()
     outcomes = examine(args.xml, args.block) if args.block in (None, "plates") else []

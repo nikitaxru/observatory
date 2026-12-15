@@ -1,4 +1,4 @@
-"""Entire virtual night, including the Pico wire protocol and FITS writer."""
+"""Entire virtual night, including the board wire protocol and FITS writer."""
 
 import json
 from datetime import datetime, timedelta, timezone

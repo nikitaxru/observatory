@@ -13,17 +13,17 @@ NETWORKS = tuple(map(IPv4Network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/1
 
 def validate_lan(site):
     cfg = site["lan"]
-    if "cabinet" in site or "usb" in site:
+    if "usb" in site:
         raise ValueError("select either LAN or USB")
-    if not isinstance(cfg, dict) or set(cfg) != {"ip", "pico_id"}:
-        raise ValueError("expected LAN station IP and Pico ID")
+    if not isinstance(cfg, dict) or set(cfg) != {"ip", "board_id"}:
+        raise ValueError("expected LAN station IP and board ID")
     if not isinstance(cfg["ip"], str) or not any(IPv4Address(cfg["ip"]) in n for n in NETWORKS):
         raise ValueError("expected an isolated private IPv4 network")
-    serial = cfg["pico_id"]
-    if not isinstance(serial, str) or not re.fullmatch("[0-9a-f]{16}", serial):
-        raise ValueError("read Pico unique_id().hex() locally")
-    if serial in ("0" * 16, "f" * 16):
-        raise ValueError("invalid Pico ID")
+    board_id = cfg["board_id"]
+    if not isinstance(board_id, str) or not re.fullmatch("[0-9a-f]{16}", board_id):
+        raise ValueError("read the board ID from the F1 LAN id line at boot")
+    if board_id in ("0" * 16, "f" * 16):
+        raise ValueError("invalid board ID")
     if site["telescope"] != "http://127.0.0.1:11111/api/v1/telescope/0":
         raise ValueError("the Windows server must own the local Meade driver")
 
@@ -66,4 +66,4 @@ def connect(stack, site):
         socket.create_connection((cfg["ip"], DOME_PORT), timeout=Board.STARTUP_S)
     )
     sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-    return Board(TcpPort(sock), pico_id=cfg["pico_id"])
+    return Board(TcpPort(sock), board_id=cfg["board_id"])

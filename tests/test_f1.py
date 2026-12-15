@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from firmware.f1.board import MCP23017, Board, Memory
 from firmware.f1.motion import ROT, SHUT, Azimuth, Drive, Guard, Heartbeat, Plates, celsius
 from firmware.f1.service import Service
-from firmware.f1.settings import calibration
+from firmware.f1.settings import calibration, configured
 from firmware.f1.site import DRIVER_CAPTURED, DRIVER_FLAG, ROT_LINK, Site
 from firmware.f1.transport import AudioStar, Framed, Lines
 from firmware.f1.w5500 import Channel
@@ -26,11 +26,44 @@ def passed(guard):
 
 
 class Store(dict):
-    def get(self, key):
-        return super().get(key, 0)
+    error = 0
 
     def set(self, key, value):
         self[key] = value
+
+    def text(self, key):
+        return super().get(key, "")
+
+    def saved(self, key):
+        return True
+
+    set_text = set
+
+
+def flash(stored, failing, commits=None):
+    def get(key, buffer=None):
+        if key not in stored:
+            raise OSError(-0x1102, "ESP_ERR_NVS_NOT_FOUND")
+        if isinstance(stored[key], OSError):
+            raise stored[key]
+        if buffer is None:
+            return stored[key]
+        buffer[: len(stored[key])] = stored[key]
+        return len(stored[key])
+
+    def commit():
+        if commits is not None:
+            commits.append(not failing)
+        if failing:
+            raise OSError(-0x1105, "ESP_ERR_NVS_NOT_ENOUGH_SPACE")
+
+    return SimpleNamespace(
+        get_i32=get,
+        set_i32=stored.__setitem__,
+        get_blob=get,
+        set_blob=stored.__setitem__,
+        commit=commit,
+    )
 
 
 def check(guard, drops=(300, 300), stuck=None, low=300):
@@ -220,7 +253,7 @@ class BridgeTests(unittest.TestCase):
                 self.assertEqual((drive.hot[ROT], drive.hot[SHUT]), (hot, True))
                 self.assertAlmostEqual(drive.tab[ROT], tab)
 
-    def test_ntc_reading_follows_the_readme_table_and_rejects_open_and_short(self):
+    def test_ntc_reading_follows_the_contract_table_and_rejects_open_and_short(self):
         cfg = calibration()
         for mv, expected in ((2840, -30), (1895, 0), (1100, 25), (622, 50), (274, 100), (218, 125)):
             with self.subTest(mv=mv):
@@ -246,6 +279,8 @@ class BridgeTests(unittest.TestCase):
             ((100, 300), None, "watchdog_wd1"),
             ((150, 300), None, "watchdog_wd1"),
             ((165, 300), None, ""),
+            ((480, 500), None, "watchdog_wd2"),
+            ((500, 480), None, "watchdog_wd1"),
             ((300, 300), None, ""),
         ):
             with self.subTest(drops=drops, stuck=stuck):
@@ -283,11 +318,54 @@ class BridgeTests(unittest.TestCase):
             ("ntc_mv", (180, 3200)),
             ("v33_mv", 2800),
             ("rot_pace_share", 1.0),
+            ("pwm_hz", 1000.0),
+            ("audiostar_port", "4002"),
+            ("audiostar_port", 4001),
+            ("audiostar_baud", 0),
         ):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 calibration({field: value})
         with self.assertRaises(ValueError):
             calibration(dict(bench_verified=True, ticks_per_turn=360, seek_step_ticks=10))
+
+    def test_goal_timer_must_hold_a_search_by_steps_over_a_whole_turn(self):
+        site = dict(
+            bench_verified=True, ticks_per_turn=1440, seek_step_ticks=6, rot_deg_s_per_v=0.6
+        )
+        calibration(site)
+        for timeout in (180000, 320000):
+            with self.subTest(timeout=timeout), self.assertRaises(ValueError):
+                calibration(dict(site, seek_timeout_ms=timeout))
+
+    def test_broken_settings_start_safe_defaults_and_keep_a_working_network(self):
+        def broken():
+            raise SyntaxError("invalid syntax")
+
+        def missing():
+            raise ImportError("no module named 'f1helpers'")
+
+        def settings(**config):
+            network = dict(ip="10.0.0.5", lan_peer="10.0.0.1")
+            return lambda: SimpleNamespace(config=dict(network, **config))
+
+        for load, ip, problem in (
+            (settings(pwm_hz=1000), "10.0.0.5", ""),
+            (settings(pwm_hz=2500), "10.0.0.5", "ValueError"),
+            (settings(ip="10.0.0.1", pwm_hz=2500), "", "ValueError"),
+            (settings(gateway="10.0.0.256"), "", "ValueError"),
+            (settings(audiostar_baud=0), "", "ValueError"),
+            (broken, "", "SyntaxError"),
+            (missing, "", "ImportError"),
+            (lambda: None, "", ""),
+            (lambda: SimpleNamespace(confg={}), "", "AttributeError"),
+        ):
+            with self.subTest(ip=ip, problem=problem):
+                cfg, error = configured(load)
+                self.assertEqual((cfg["ip"], error.split("(")[0]), (ip, problem))
+                self.assertEqual(cfg["pwm_hz"], 1000 if not problem else calibration()["pwm_hz"])
+        cfg, problem = configured(lambda: SimpleNamespace(config=dict(pwm_hz=2500)))
+        site = Site(cfg, Store(open=0), problem)
+        self.assertEqual((site.fault, site.snapshot()["config"]), ("config", problem))
 
     def test_trip_current_cuts_at_once(self):
         self.full_duty()
@@ -334,7 +412,11 @@ class BridgeTests(unittest.TestCase):
 
     def test_expander_zeroes_latches_before_directions_and_captures_the_driver_flag(self):
         writes, reads = [], []
-        frames = [bytes((0x40, 0, 0x40, 0, 0x2E, 0x40)), bytes((0, 0, 0x40, 0, 0x7F, 0x80))]
+        frames = [
+            bytes((4, 4, 0, 0, 0x40, 0, 0x40, 0, 0x2E, 0x40)),
+            bytes((4, 4, 0, 0, 0, 0, 0x40, 0, 0x7F, 0x80)),
+            bytes((0, 0, 0, 0, 0, 0, 0, 0, 0x3F, 0)),
+        ]
         bus = SimpleNamespace(
             writeto_mem=lambda address, reg, val: writes.append((address, reg, bytes(val))),
             readfrom_mem=lambda address, reg, size: reads.append((reg, size)) or frames.pop(0),
@@ -348,11 +430,14 @@ class BridgeTests(unittest.TestCase):
                 (32, 0x01, b"\x40"),
                 (32, 0x08, b"\x00"),
                 (32, 0x04, b"\x40"),
+                (32, 0x0A, b"\x04"),
             ],
         )
         self.assertEqual(mcp.read(), 0x11 | DRIVER_CAPTURED | ROT_LINK)
         self.assertEqual(mcp.read(), DRIVER_FLAG)
-        self.assertEqual(reads, [(0x0E, 6)] * 2)
+        with self.assertRaises(OSError):
+            mcp.read()
+        self.assertEqual(reads, [(0x0A, 10)] * 3)
         mcp.set_outputs(0x80, 0x90)
         self.assertEqual(writes[-1], (32, 0x14, b"\x80\x90"))
 
@@ -397,26 +482,43 @@ class BridgeTests(unittest.TestCase):
                 self.assertEqual(board.diagnostic(), (selected, expected))
                 self.assertEqual(adc.atten, 3)
 
-    def test_memory_reads_an_unset_key_as_zero_and_raises_other_flash_errors(self):
-        stored = {}
-
-        def get(key):
-            if key == "bad":
-                raise OSError(-0x1101, "ESP_ERR_NVS_NOT_INITIALIZED")
-            if key not in stored:
-                raise OSError(-0x1102, "ESP_ERR_NVS_NOT_FOUND")
-            return stored[key]
-
-        commits = []
-        nvs = SimpleNamespace(
-            get_i32=get, set_i32=stored.__setitem__, commit=lambda: commits.append(1)
-        )
-        memory = Memory(nvs)
-        self.assertEqual(memory.get("open"), 0)
+    def test_memory_reads_lost_keys_as_none_and_keeps_failed_writes_until_the_next_set(self):
+        stored, commits, failing = {}, [], []
+        memory = Memory(lambda: flash(stored, failing, commits))
+        self.assertEqual((memory.get("open"), memory.text("fault"), memory.error), (None, "", 0))
         memory.set("open", 1)
-        self.assertEqual((memory.get("open"), commits), (1, [1]))
-        with self.assertRaises(OSError):
-            memory.get("bad")
+        memory.set_text("fault", "watchdog_switch1")
+        self.assertEqual((stored, commits, memory.saved("open")), ({}, [], False))
+        memory.flush()
+        memory.flush()
+        self.assertEqual(
+            (memory.get("open"), memory.text("fault"), commits, memory.saved("open")),
+            (1, "watchdog_switch1", [True], True),
+        )
+        failing.append(True)
+        memory.set("open", 0)
+        memory.flush()
+        failing.clear()
+        memory.flush()
+        self.assertEqual((memory.saved("open"), memory.error), (False, -0x1105))
+        self.assertEqual((stored["open"], memory.get("open")), (0, 1))
+        memory.set("hand", 1)
+        memory.flush()
+        self.assertEqual(commits, [True, False, True])
+        self.assertEqual((memory.saved("open"), memory.error, memory.get("open")), (True, 0, 0))
+        stored["bad"] = OSError(-0x1101, "ESP_ERR_NVS_NOT_INITIALIZED")
+        self.assertIsNone(memory.get("bad"))
+        self.assertEqual(memory.error, -0x1101)
+
+    def test_memory_without_its_namespace_reports_the_error_and_keeps_writes(self):
+        def missing():
+            raise OSError(-0x1101, "ESP_ERR_NVS_NOT_INITIALIZED")
+
+        memory = Memory(missing)
+        memory.set("open", 1)
+        memory.flush()
+        self.assertEqual((memory.get("open"), memory.text("fault")), (None, ""))
+        self.assertEqual((memory.saved("open"), memory.error), (False, -0x1101))
 
     def test_expander_write_failure_reads_as_missing_inputs(self):
         failing = []
@@ -427,13 +529,14 @@ class BridgeTests(unittest.TestCase):
 
         board = Board.__new__(Board)
         board.bus = SimpleNamespace(
-            writeto_mem=write, readfrom_mem=lambda *_: bytes((0, 0, 0, 0, 0x3F, 0))
+            writeto_mem=write, readfrom_mem=lambda *_: bytes((4, 4, 0, 0, 0, 0, 0, 0, 0x3F, 0))
         )
         board.clock = SimpleNamespace(ticks_ms=lambda: 0)
         board.io, board.i2c_retry, board.channel, board.selected = None, 0, 0, 0
         self.assertEqual(board.inputs(0), 0)
+        self.assertTrue(board.accessory(5, 0x10))
         failing.append(True)
-        board.accessory(5, 0x10)
+        self.assertFalse(board.accessory(5, 0x20))
         self.assertIsNone(board.inputs(10))
         failing.clear()
         self.assertIsNone(board.inputs(400))
@@ -500,7 +603,7 @@ class Rig:
             pre_move_ms=0,
         )
         defaults.update(config)
-        self.memory = Store() if memory is None else memory
+        self.memory = Store(open=0) if memory is None else memory
         self.site = Site(calibration(defaults), self.memory)
         cold(self.site.drive)
         passed(self.site.guard)
@@ -678,7 +781,7 @@ class SiteTests(unittest.TestCase):
         site.receive("", True)
         rig.run(50)
         self.assertEqual(site.command("OPEN"), "ok")
-        rig.run(70)
+        rig.run(320)
         self.assertIs(site.drive.axis, SHUT)
         rig.position = "home"
         rig.keys = 16
@@ -696,16 +799,99 @@ class SiteTests(unittest.TestCase):
         rig.run(30)
         self.assertEqual(site.buttons, 1)
 
-    def test_shutter_contact_dropout_before_one_second_is_a_fault(self):
+    def test_shutter_current_lost_early_in_a_full_stroke_stops_and_latches_on_repetition(self):
         rig = Rig()
-        rig.position = "home"
         site = rig.start()
-        self.assertEqual(site.command("CLOSE"), "ok")
-        rig.run(30)
-        rig.run(200, (0, -2000))
+        for fault in ("", "shutter_early_current_loss"):
+            site.receive("", True)
+            rig.run(50)
+            self.assertEqual(site.receive("OPEN", True), "ok")
+            rig.run(320)
+            rig.run(200, (0, 2000))
+            rig.run(240)
+            self.assertEqual(
+                (site.fault, site.glitch, site.shutter, site.drive.axis),
+                (fault, "shutter_early_current_loss", "unknown", None),
+            )
+            self.assertLess(site.snapshot()["shutter_travel_ms"], 1000)
+            rig.run(400)
+
+    def test_pause_waits_for_fresh_plates_before_it_clears_or_starts_a_close(self):
+        rig = Rig(lease_ms=1000)
+        site = rig.start()
+        site.receive("", True)
+        rig.run(50)
+        site.blocked_ms = 2000
+        rig.now += 1990
+        rig.run(10)
+        site.blocked_ms = 0
+        seen = set()
+        for _ in range(20):
+            rig.run(10)
+            status = site.snapshot()
+            seen.add((site.goal, site.lost, status["shutter_confirmed"], status["home"]))
+        self.assertEqual(seen, {(None, True, False, False)})
+        rig.run(300)
+        status = site.snapshot()
+        self.assertEqual(
+            (site.goal, site.lost, status["shutter_confirmed"], status["home"]),
+            (None, False, True, True),
+        )
+
+    def test_close_owed_to_a_lost_link_survives_a_pause_that_hides_the_plates(self):
+        rig = Rig(lease_ms=1000)
+        site = rig.start()
+        site.receive("", True)
+        rig.run(50)
+        site.blocked_ms, rig.position = 2000, "away"
+        rig.now += 1990
+        rig.run(10)
+        site.blocked_ms = 0
+        rig.run(600)
+        self.assertEqual(
+            (site.lost, site.shut_lost, site.snapshot()["shutter_confirmed"]), (True, "away", False)
+        )
+        rig.position = "home"
+        rig.run(600)
+        self.assertEqual((site.goal, site.drive.axis), ("close", SHUT))
+
+    def test_shutter_travel_ends_at_the_first_low_sample(self):
+        rig = Rig()
+        site = rig.start()
+        site.receive("", True)
+        rig.run(50)
+        self.assertEqual(site.receive("OPEN", True), "ok")
+        rig.serve(lambda: site.drive.axis == SHUT, 500)
+        started = site.drive.started
+        rig.run(900, (0, 2000))
+        low = rig.now + 10
         rig.run(240)
-        self.assertEqual(site.fault, "shutter_early_current_loss")
-        self.assertEqual(site.shutter, "unknown")
+        self.assertEqual(site.snapshot()["shutter_travel_ms"], low - started)
+        self.assertEqual((site.glitch, site.shutter), ("shutter_early_current_loss", "unknown"))
+
+    def test_shutter_stopped_short_while_opening_still_closes(self):
+        for close in ("CLOSE", "link"):
+            with self.subTest(close=close):
+                rig = Rig(lease_ms=1000)
+                site = rig.start()
+                site.receive("", True)
+                rig.run(50)
+                self.assertEqual(site.receive("OPEN", True), "ok")
+                rig.run(320)
+                rig.run(200, (0, 2000))
+                rig.run(240)
+                self.assertEqual(site.glitch, "shutter_early_current_loss")
+                rig.position = "home"
+                if close == "CLOSE":
+                    self.assertEqual(site.receive("CLOSE", True), "ok")
+                rig.run(1000)
+                self.assertEqual((site.goal, site.drive.axis), ("close", SHUT))
+                self.assertLess(site.drive.outputs()[SHUT], 0)
+                rig.run(200, (0, -2000))
+                rig.run(240)
+                rig.position = "closed"
+                rig.run(1000)
+                self.assertEqual((site.fault, site.shutter, site.goal), ("", "closed", None))
 
     def test_late_cycle_cuts_once_and_latches_on_repetition(self):
         rig = Rig()
@@ -884,11 +1070,16 @@ class SiteTests(unittest.TestCase):
                 rig.run(100, vm=vm)
                 self.assertIsNone(site.goal)
                 rig.keys = 0
-                rig.run(200)
+                rig.run(400)
                 self.assertEqual(site.goal, "close")
 
-    def test_stop_a_selector_or_the_expander_drops_a_server_close_put_off_by_b5(self):
-        for cause in ("STOP", "shut", "expander", "expander without VM"):
+    def test_only_stop_or_a_selector_drops_a_server_close_put_off_by_b5(self):
+        for cause, goal in (
+            ("STOP", None),
+            ("shut", None),
+            ("expander", "close"),
+            ("expander without VM", "close"),
+        ):
             with self.subTest(cause=cause):
                 rig = Rig()
                 rig.position = "home"
@@ -907,7 +1098,7 @@ class SiteTests(unittest.TestCase):
                 rig.run(10, vm=vm, raw=not cause.startswith("expander"))
                 rig.keys = 0
                 rig.run(400)
-                self.assertIsNone(site.goal)
+                self.assertEqual(site.goal, goal)
 
     def test_server_close_sent_during_an_expander_outage_is_kept(self):
         rig = Rig()
@@ -922,6 +1113,69 @@ class SiteTests(unittest.TestCase):
         rig.keys = 0
         rig.run(400)
         self.assertEqual(site.goal, "close")
+
+    def test_close_owed_to_a_lost_link_outlives_handshakes_until_stop_or_a_permit(self):
+        for cancel, goal in (("", "close"), ("STOP", None), ("permit", None)):
+            with self.subTest(cancel=cancel):
+                rig = Rig(lease_ms=500)
+                rig.position = "home"
+                site = rig.start()
+                site.receive("", True)
+                rig.keys = 16
+                rig.run(600)
+                self.assertEqual((site.lost, site.goal), (True, None))
+                for _ in range(3):
+                    site.receive("STOP" if cancel == "STOP" else "", cancel == "permit")
+                    rig.run(100)
+                rig.keys = 0
+                rig.run(200)
+                self.assertEqual(site.goal, goal)
+
+    def test_restart_waits_for_the_close_owed_to_a_lost_link(self):
+        rig = Rig(lease_ms=500)
+        rig.position = "home"
+        site = rig.start()
+        site.receive("", True)
+        rig.keys = 16
+        rig.run(600)
+        self.assertEqual((site.receive("RESTART", False), site.restart), ("busy", False))
+        site.receive("STOP", False)
+        self.assertEqual((site.receive("RESTART", False), site.restart), ("ok", True))
+
+    def test_lost_inputs_cut_the_soft_stop_after_a_fault(self):
+        rig = Rig(stall_ms=300)
+        site = rig.start()
+        rig.keys = 1
+        rig.run(50)
+        rig.run(200, (6000, 0), moving=True)
+        rig.run(300, (6000, 0))
+        self.assertEqual((site.fault, site.drive.stopping), ("az_no_pulses", True))
+        self.assertGreater(site.drive.outputs()[ROT], 0)
+        rig.run(10, (6000, 0), raw=False)
+        self.assertEqual(site.drive.outputs(), (0, 0))
+
+    def test_lost_inputs_take_back_home_until_two_fresh_plate_readings(self):
+        rig = Rig()
+        rig.position = "home"
+        site = rig.start()
+        site.receive("", True)
+        rig.run(10, raw=False)
+        rig.position = "away"
+        self.assertEqual(site.receive("CLOSE", True), "ok")
+        rig.run(10)
+        self.assertEqual((site.docked, site.drive.axis), (False, None))
+        rig.run(400)
+        self.assertEqual((site.shut_lost, site.goal, site.drive.axis), ("away", None, None))
+
+    def test_rot_connected_dwells_again_after_lost_inputs(self):
+        rig = Rig()
+        site = rig.start()
+        site.receive("", True)
+        rig.run(10, raw=False)
+        rig.run(10)
+        self.assertEqual(site.receive("HOME", True), "rot_disconnected")
+        rig.run(100)
+        self.assertEqual(site.receive("HOME", True), "ok")
 
     def test_close_refused_for_an_axis_off_the_board_is_not_kept(self):
         for vm in (12000, 0):
@@ -966,6 +1220,7 @@ class SiteTests(unittest.TestCase):
         rig.now += 490
         rig.run(10)
         self.assertEqual((site.fault, site.glitch), ("", "loop_delay"))
+        rig.run(300)
         rig.keys = 1
         rig.run(50)
         rig.serve(lambda: site.glitch == "goal_timeout", 3000, (6000, 0), moving=True)
@@ -1069,16 +1324,20 @@ class SiteTests(unittest.TestCase):
         self.assertIs(site.drive.axis, ROT)
 
     def test_resting_close_stays_off_the_goal_timer_and_warns_before_moving_again(self):
-        rig = Rig(pre_move_ms=300, seek_timeout_ms=4000)
+        rig = Rig(
+            pre_move_ms=300, seek_timeout_ms=10000, seek_step_ticks=44, shutter_timeout_ms=2000
+        )
         rig.position = "away"
         site = rig.start()
         site.receive("", True)
         self.assertEqual(site.receive("CLOSE", True), "ok")
         rig.serve(lambda: site.drive.axis == ROT, 1000)
-        site.drive.tab[ROT] = 75.0
+        site.drive.tab[ROT] = 90.0
         rig.run(10)
         self.assertEqual((site.drive.axis, site.drive.hot[ROT]), (None, True))
-        rig.serve(lambda: not site.drive.hot[ROT], 10000)
+        rested = rig.now
+        rig.serve(lambda: not site.drive.hot[ROT], 15000)
+        self.assertGreater(rig.now - rested, 10000)
         rig.run(10)
         self.assertEqual((site.goal, site.drive.axis, site.fault), ("close", None, ""))
         self.assertTrue(site.buzzer(rig.now))
@@ -1356,6 +1615,16 @@ class SiteTests(unittest.TestCase):
         rig.run(20, hand=1)
         self.assertTrue(site.by_hand)
 
+    def test_hand_turn_that_starts_in_a_pause_is_rechecked_at_home(self):
+        rig = Rig()
+        site = rig.start()
+        site.blocked_ms = 100
+        rig.now += 90
+        rig.run(10, hand=1)
+        site.blocked_ms = 0
+        rig.run(2000)
+        self.assertEqual((site.by_hand, rig.memory["hand"]), (False, 0))
+
     def test_hand_latch_survives_a_restart_and_is_cleared_at_home(self):
         rig = Rig(Store(hand=1))
         rig.position = "home"
@@ -1373,15 +1642,60 @@ class SiteTests(unittest.TestCase):
         rig.run(400)
         self.assertEqual((site.docked, site.shutter), (True, "closed"))
 
-    def test_opening_marks_the_shutter_as_left_open_by_this_controller(self):
+    def test_open_starts_once_its_mark_is_in_flash_and_is_refused_when_it_is_not(self):
+        for failed in (False, True):
+            with self.subTest(failed=failed):
+                stored, failing = dict(open=0), [True] * failed
+                memory = Memory(lambda: flash(stored, failing))
+                rig = Rig(memory)
+                site = rig.start()
+                site.receive("", True)
+                rig.run(50)
+                self.assertEqual(site.receive("OPEN", True), "ok")
+                rig.run(400)
+                self.assertEqual((site.goal, site.drive.axis, stored["open"]), ("open", None, 0))
+                self.assertEqual(site.snapshot()["open_mark"], "clear")
+                memory.flush()
+                rig.run(10)
+                if failed:
+                    self.assertEqual((site.goal, site.drive.axis), (None, None))
+                    self.assertEqual(site.glitch, "nvs_error")
+                    self.assertEqual(site.snapshot()["nvs_error"], -0x1105)
+                    failing.clear()
+                    self.assertEqual(site.command("OPEN"), "ok")
+                    memory.flush()
+                rig.run(320)
+                self.assertEqual((site.drive.axis, stored["open"]), (SHUT, 1))
+                self.assertEqual(site.snapshot()["open_mark"], "set")
+
+    def test_open_starts_only_on_plates_read_after_its_mark_is_in_flash(self):
+        for position, lost in (("away", "away"), ("home", None)):
+            with self.subTest(position=position):
+                memory = Memory(lambda: flash(dict(open=0), []))
+                rig = Rig(memory)
+                site = rig.start()
+                site.receive("", True)
+                rig.run(50)
+                self.assertEqual(site.receive("OPEN", True), "ok")
+                rig.run(400)
+                memory.flush()
+                rig.position = position
+                rig.run(600)
+                self.assertEqual((site.drive.axis, site.goal, site.shut_lost), (None, None, lost))
+
+    def test_plates_read_before_a_pause_do_not_start_the_shutter(self):
         rig = Rig()
+        rig.position = "home"
         site = rig.start()
         site.receive("", True)
-        rig.run(50)
-        self.assertEqual(site.receive("OPEN", True), "ok")
-        self.assertEqual(rig.memory.get("open"), 0)
-        rig.run(30)
-        self.assertEqual((site.drive.axis, rig.memory["open"]), (SHUT, 1))
+        rig.run(80)
+        site.blocked_ms, rig.position = 100, "away"
+        rig.now += 90
+        rig.run(10)
+        site.blocked_ms = 0
+        self.assertEqual(site.receive("CLOSE", True), "ok")
+        rig.run(400)
+        self.assertEqual((site.drive.axis, site.goal, site.shut_lost), (None, None, "away"))
 
     def test_reboot_closes_only_a_shutter_this_controller_left_open(self):
         for left_open in (1, 0):
@@ -1401,6 +1715,19 @@ class SiteTests(unittest.TestCase):
                     self.assertEqual(
                         (site.shutter, site.goal, rig.memory["open"]), ("closed", None, 0)
                     )
+
+    def test_missing_open_mark_reads_as_possibly_open_and_closes_after_the_boot_wait(self):
+        rig = Rig(Store(), boot_close_ms=60000, boot_warn_ms=10000)
+        rig.position = "home"
+        site = rig.run(1000)
+        self.assertEqual(site.snapshot()["open_mark"], "unknown")
+        rig.run(69100)
+        self.assertEqual(site.goal, "close")
+        rig.run(1200, (0, -2500))
+        rig.position = "closed"
+        rig.run(900)
+        self.assertEqual((site.shutter, rig.memory["open"]), ("closed", 0))
+        self.assertEqual(site.snapshot()["open_mark"], "clear")
 
     def test_b5_during_the_boot_warning_cancels_and_counts_again(self):
         rig = Rig(Store(open=1), boot_close_ms=60000, boot_warn_ms=10000)
@@ -1473,6 +1800,55 @@ class SiteTests(unittest.TestCase):
         rig.position = "home"
         self.assertIsNone(rig.run(71000).goal)
 
+    def test_restart_waits_for_rest_and_is_taken_in_a_fault(self):
+        rig = Rig(pre_move_ms=300)
+        rig.position = "away"
+        site = rig.start()
+        site.receive("", True)
+        self.assertEqual(site.receive("CLOSE", True), "ok")
+        rig.run(10)
+        self.assertEqual((site.goal, site.drive.axis), ("close", None))
+        self.assertEqual((site.receive("RESTART", True), site.restart), ("busy", False))
+        rig = Rig()
+        site = rig.start()
+        site.receive("", True)
+        rig.keys = 1
+        rig.run(50)
+        rig.run(200, (6000, 0), moving=True)
+        self.assertEqual((site.receive("RESTART", True), site.restart), ("busy", False))
+        rig.keys = 0
+        rig.serve(lambda: site.manual is None, 500, (6000, 0), True)
+        self.assertEqual((site.manual, site.drive.stopping), (None, True))
+        self.assertEqual((site.receive("RESTART", True), site.restart), ("busy", False))
+        rig.serve(lambda: site.drive.axis is None, 1000)
+        self.assertEqual((site.receive("RESTART", True), site.restart), ("busy", False))
+        rig.serve(lambda: rig.now >= site.drive.coast_until, 1000)
+        self.assertEqual((site.receive("RESTART", True), site.restart), ("ok", True))
+        self.assertEqual((site.receive("", False), site.goal), ("busy", None))
+        self.assertEqual(site.receive("HOME", True), "busy")
+        rig = Rig()
+        rig.position = "away"
+        site = rig.start()
+        site.receive("", True)
+        rig.keys = 16
+        rig.run(100)
+        self.assertEqual(site.receive("CLOSE", True), "local_stop")
+        self.assertEqual((site.receive("RESTART", True), site.restart), ("busy", False))
+        rig.run(1000, (1500, 0))
+        self.assertEqual((site.fault, site.close_owed), ("current_sensor", True))
+        self.assertEqual((site.receive("RESTART", True), site.restart), ("ok", True))
+
+    def test_latched_fault_is_stored_once_and_shown_after_the_next_start(self):
+        memory = Store(open=0)
+        writes = []
+        memory.set_text = lambda key, value: writes.append((key, value))
+        site = Rig(memory).site
+        for error in ("current_sensor", "current_sensor", "overcurrent"):
+            site.fail(error)
+        self.assertEqual(writes, [("fault", "current_sensor")])
+        site = Rig(Store(fault="driver_shutdown")).run(10)
+        self.assertEqual((site.fault, site.snapshot()["last_fault"]), ("", "driver_shutdown"))
+
 
 class ServiceTests(unittest.TestCase):
     def test_boot_idle_and_bridge_exercise_requires_command_and_wdi(self):
@@ -1501,10 +1877,20 @@ class ServiceTests(unittest.TestCase):
         service.command("wdi on", 0)
         service.wdi.step(0, True)
         service.step(200, IDLE, None, NO_EDGES, 0, False, None)
-        self.assertEqual(service.command("signals close 45 100", 200), "remove_f2")
+        self.assertEqual(service.command("signals close 45 100", 200), "open_all_stop")
         service.step(205, (0, *IDLE[1:]), None, NO_EDGES, 0, False, None)
         self.assertEqual(service.command("signals close 45 100", 205), "ok")
         self.assertEqual(service.step(215, (0, *IDLE[1:]), None, NO_EDGES, 0, False, None), (0, -1))
+
+    def test_plate_poll_needs_vm_from_start_to_end(self):
+        service = Service(calibration())
+        for vm in (0, 15000):
+            service.step(0, (vm, *IDLE[1:]), 0, NO_EDGES, 200, False, None)
+            self.assertEqual(service.command("plates", 0), "vm_range")
+        service.step(5, IDLE, 0, NO_EDGES, 200, False, None)
+        self.assertIn("pending", service.command("plates", 5))
+        service.step(10, (0, *IDLE[1:]), 0, NO_EDGES, 200, False, None)
+        self.assertEqual((service.probing, service.plates.state), (False, "invalid"))
 
     def test_plate_poll_aborts_on_button_press(self):
         service = Service(calibration())
@@ -1513,6 +1899,26 @@ class ServiceTests(unittest.TestCase):
         service.step(10, IDLE, 1, NO_EDGES, 200, False, None)
         self.assertFalse(service.probing)
         self.assertEqual(service.plates.state, "invalid")
+
+    def test_b5_held_refuses_and_stops_a_bench_drive_and_the_plates(self):
+        service = Service(calibration())
+        cold(service.drive)
+        service.command("wdi on", 0)
+        service.wdi.step(0, True)
+        service.step(180, IDLE, 16, NO_EDGES, 200, False, None)
+        self.assertEqual(
+            (service.command("drive cw 30 1000", 180), service.command("plates", 180)),
+            ("supply_or_pendant", "busy"),
+        )
+        service.step(185, IDLE, 0, NO_EDGES, 200, False, None)
+        self.assertIn("pending", service.command("plates", 185))
+        service.step(190, IDLE, 16, NO_EDGES, 200, False, None)
+        self.assertFalse(service.probing)
+        self.assertEqual(service.command("drive cw 30 1000", 190), "supply_or_pendant")
+        service.step(195, IDLE, 0, NO_EDGES, 200, False, None)
+        self.assertEqual(service.command("drive cw 30 1000", 195), "ok")
+        service.step(205, IDLE, 16, NO_EDGES, 200, False, None)
+        self.assertEqual(service.step(215, IDLE, 16, NO_EDGES, 200, False, None), (0, 0))
 
     def test_load_test_lease_requires_periodic_local_hold(self):
         service = Service(calibration())
@@ -1618,11 +2024,38 @@ class TransportTests(unittest.TestCase):
         clock = SimpleNamespace(ticks_ms=lambda: rig.now, ticks_diff=lambda a, b: a - b)
         proto = Framed(clock, lambda _: b"1234", "ff00000000000001")
         start = json.loads(decode(proto.request(site, frame("12345678,0,0,"))))
-        self.assertEqual(start["pico_id"], "ff00000000000001")
+        self.assertEqual(start["board_id"], "ff00000000000001")
         payload = frame("12345678,1,1," + start["token"] + ",HOME")
         rig.now += 1600
         self.assertIsNone(proto.request(site, payload))
         self.assertIsNone(site.goal)
+
+    def test_lan_connection_without_a_valid_frame_for_three_minutes_is_closed(self):
+        rig = Rig()
+        site = rig.start()
+        clock = SimpleNamespace(ticks_ms=lambda: rig.now, ticks_diff=lambda a, b: a - b)
+        proto = Framed(clock, lambda _: b"1234", "ff00000000000001")
+        incoming, closed = [], []
+        channel = SimpleNamespace(
+            epoch=1,
+            read=lambda _: incoming.pop(0) if incoming else b"",
+            send=lambda _: True,
+            close=lambda: closed.append(True),
+        )
+        for now, data in ((0, b""), (1000, b"noise\n"), (179990, b"")):
+            incoming.append(data)
+            proto.poll(channel, site, now)
+            proto.reset()
+        self.assertEqual(closed, [])
+        proto.poll(channel, site, 180000)
+        self.assertEqual(closed, [True])
+        channel.epoch = 3
+        incoming.append(frame("12345678,0,0,"))
+        for now in (181000, 181010, 360990):
+            proto.poll(channel, site, now)
+        self.assertEqual((closed, site.server_seen), ([True], True))
+        proto.poll(channel, site, 361000)
+        self.assertEqual((closed, site.server_seen), ([True, True], False))
 
     def test_w5500_poll_rejects_wrong_peer_and_moves_data_across_ring_boundary(self):
         regs = {}
@@ -1648,6 +2081,7 @@ class TransportTests(unittest.TestCase):
         write(1, 12, chip.peer)
         socket.poll(True)
         self.assertTrue(socket.connected)
+        self.assertEqual(read(1, 0x2F, 1), b"\x0c")
         write(1, 0x26, b"\x00\x04\x07\xfe")
         write(3, 2046, b"ab")
         write(3, 0, b"cd")
@@ -1659,3 +2093,8 @@ class TransportTests(unittest.TestCase):
         self.assertTrue(socket.send(b"abc"))
         self.assertEqual(read(2, 2047, 1) + read(2, 0, 2), b"abc")
         self.assertEqual(read(1, 0x24, 2), b"\x08\x02")
+        socket.close()
+        write(1, 1, b"\x00")
+        write(1, 3, b"\x16")
+        socket.poll(True)
+        self.assertEqual(read(1, 1, 1), b"\x00")

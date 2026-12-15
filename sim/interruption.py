@@ -121,7 +121,7 @@ def scenario(downtime_ms):
     lab = AudioStarLab()
     with tempfile.TemporaryDirectory() as root, loopback(lab, root, {"audiostar": PROFILE}) as make:
         s = make()
-        cfg = dict(s.cfg, telescope=s.telescope.url, camera=s.camera.url, usb="virtual-pico")
+        cfg = dict(s.cfg, telescope=s.telescope.url, camera=s.camera.url, usb="virtual-board")
         graceful = downtime_ms is None
         interrupt(lab, plan, root, cfg, graceful)
         record = next((Path(root) / "windows").glob("*.json"))

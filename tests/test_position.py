@@ -5,93 +5,21 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from firmware.control import Core
-from firmware.restart import MARK
 from firmware.sensors import delta
 from host.api import Dome, server
 from host.links import Alpaca, Board
 from host.position import request
 from host.ring import Check, Decoder, validate_ring
 from host.session import Session
+from sim.core import Core
 from sim.demo import SITE, Lab
-from sim.recovery import SEARCH, RestartPlant, displaced
 from sim.ring_demo import RING, view
-from sim.simulator import EmulatedPort, Plant
+from sim.simulator import SIM, EmulatedPort, Plant
 
-
-class Origin(unittest.TestCase):
-    def test_reacquire_zero_without_scale_change(self):
-        for start in (50, 310):
-            for error in (-12, 12):
-                p = displaced(start, error)
-                a = p.c.az
-                self.assertEqual(p.c.snapshot()["position"]["state"], "estimated")
-                self.assertAlmostEqual(delta(p.az - a), error, delta=0.2)
-                state = p.action("CAL")
-                self.assertFalse(state["fault"] or state["position"]["review"], p.trace)
-                self.assertTrue(state["home"])
-                self.assertEqual(state["shutter"], "closed")
-                self.assertAlmostEqual(state["position"]["correction_deg"], error, delta=0.3)
-                self.assertEqual(p.c.rev, SEARCH["ticks"])
-                self.assertAlmostEqual(p.c.az % 360, p.az % 360, delta=0.3)
-                self.assertFalse(p.c.permit)
-
-    def test_passive_drift_both_directions(self):
-        for start, end in [(45, 310), (315, 60)]:
-            for error in (2.25, -2.25, 3.75, -3.75, 6, -6, 14, -14):
-                p = displaced(start, error)
-                initial = p.az
-                state = p.action("AZ " + str(end))
-                self.assertLess(abs(initial - p.az), 63)
-                self.assertFalse(state["fault"], p.trace)
-                self.assertEqual(state["shutter"], "closed")
-                self.assertTrue(state["position"]["review"])
-                self.assertIn(
-                    state["position"]["source"], ("missed_reference", "index_disagreement")
-                )
-                self.assertAlmostEqual(state["position"]["correction_deg"], error, delta=0.5)
-                self.assertAlmostEqual(delta(p.az - state["az"]), 0, delta=0.5)
-                self.assertFalse(p.advance(5000)["permit"])
-                self.assertFalse(p.memory[MARK])
-                self.assertEqual(p.tick("OPEN")["reply"], "unsafe")
-                self.assertEqual(p.tick("CAL")["reply"], "review_required")
-                self.assertEqual(p.tick("ACK")["reply"], "ok")
-                self.assertFalse(p.c.permit)
-                self.assertTrue(p.advance(1300)["permit"])
-
-    def test_unknown_cold_start_within_index_is_not_drift(self):
-        for initial in (-1.18, -1, -0.75, -0.4, 0, 0.4, 0.75, 1, 1.18):
-            for start, end in ((45, 310), (315, 55)):
-                with self.subTest(initial=initial, start=start):
-                    p = displaced(start, 0, initial)
-                    s = p.action("AZ " + str(end))
-                    self.assertFalse(s["fault"] or s["position"]["review"], p.trace)
-                    self.assertEqual(s["shutter"], "open")
-
-    def test_crossing_wrap_and_reversal_without_false_alarm(self):
-        p = displaced(45, 0)
-        for az in (3, 20, 355, 5, 344, 185, 145, 194, 310, 40):
-            s = p.action("AZ " + str(az))
-            self.assertFalse(s["fault"] or s["position"]["review"], p.trace)
-        self.assertGreaterEqual(s["position"]["checks"], 4)
-
-    def test_uncommissioned_and_interlocked(self):
-        p = Plant()
-        p.advance(2000)
-        self.assertEqual(p.tick("CAL")["reply"], "cannot_calibrate")
-        p = displaced(30, 4)
-        p.tick("CAL")
-        p.advance(1800)
-        p.override["key"] = False
-        self.assertEqual(p.tick()["fault"], "key_inhibit")
-        self.assertFalse(p.c.duty or p.c.relay)
-        p.tick("CAL")
-        self.assertTrue(p.c.error)
-
-    def test_bad_marker_width(self):
-        for v in (0, -1, 8, float("nan")):
-            with self.assertRaises(ValueError):
-                Core(dict(SEARCH, index_half_deg=v))
+# The ring camera is allowed only on a dome whose HOME search has been accepted.
+SEARCH = dict(
+    SIM, index_half_deg=1.2, recovery_verified=True, seek_pwm=30, seek_timeout=90000, seek_max_dps=6
+)
 
 
 class Optical(unittest.TestCase):
@@ -146,7 +74,9 @@ class Station(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
         self.lab = Lab()
-        self.p = self.lab.plant = RestartPlant()
+        self.p = self.lab.plant = Plant()
+        self.p.c = Core(SEARCH)
+        self.p.override["key"] = True
         self.lab.board = Board(EmulatedPort(self.p))
         self.camera = SimpleNamespace(latest=None)
         self.s = Session(

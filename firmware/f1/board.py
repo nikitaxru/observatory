@@ -11,30 +11,79 @@ AZ_PINS = (39, 40)
 SPI_PINS = (10, 12, 11, 13)
 WIZ_RESET_PIN = 14
 UART_PINS = (17, 18)
+# A text kept in flash, such as the last fault, is cut to this many bytes.
+TEXT_BYTES = 32
+# ODR marks a configured MCP23017 and keeps INTA on TP29 active low under R334. A chip reset on
+# its own clears it.
+IOCON = 0x04
 
 
 class Memory:
-    """Flags that must outlive a restart or a power loss, in an ESP32 NVS namespace."""
+    """Flags that must outlive a restart or a power loss, in an ESP32 NVS namespace.
 
-    def __init__(self, nvs):
-        self.nvs = nvs
+    Writes wait for flush(), which the loop calls after the outputs: a flash erase can take tens
+    of ms and must not hold back a cut. A key that cannot be read comes back as None. A failed
+    write stays queued and shows in error, and the next set() tries it again. get() answers what
+    flash held at boot or what a commit since confirmed.
+    """
+
+    def __init__(self, open_nvs):
+        self.writes, self.flashed, self.error, self.stalled = {}, {}, 0, False
+        try:
+            self.nvs = open_nvs()
+        except OSError as error:
+            self.nvs, self.error = None, error.args[0]
 
     def get(self, key):
-        try:
-            return self.nvs.get_i32(key)
-        except OSError as error:
-            # A key never written reads ESP_ERR_NVS_NOT_FOUND. Any other flash error must surface.
-            if error.args[0] != -0x1102:
-                raise
-            return 0
+        if key not in self.flashed:
+            self.flashed[key] = None if self.nvs is None else self.found(self.nvs.get_i32, key)
+        return self.flashed[key]
 
     def set(self, key, value):
-        self.nvs.set_i32(key, value)
-        self.nvs.commit()
+        self.writes[key], self.stalled = value, False
+
+    def text(self, key):
+        buffer = bytearray(TEXT_BYTES)
+        length = None if self.nvs is None else self.found(self.nvs.get_blob, key, buffer)
+        return bytes(buffer[: length or 0]).decode()
+
+    def set_text(self, key, value):
+        self.set(key, value.encode()[:TEXT_BYTES])
+
+    def saved(self, key):
+        return key not in self.writes
+
+    def flush(self):
+        if not self.writes or self.stalled:
+            return
+        if self.nvs is None:
+            # The namespace did not open at boot: nothing is written and the writes stay unsaved.
+            self.stalled = True
+            return
+        try:
+            for key, value in self.writes.items():
+                write = self.nvs.set_blob if isinstance(value, bytes) else self.nvs.set_i32
+                write(key, value)
+            self.nvs.commit()
+        except OSError as error:
+            # The loop and its status stay up. The writes wait in RAM for the next set().
+            self.error, self.stalled = error.args[0], True
+            return
+        self.flashed.update(self.writes)
+        self.writes, self.error = {}, 0
+
+    def found(self, read, *args):
+        try:
+            return read(*args)
+        except OSError as error:
+            # ESP_ERR_NVS_NOT_FOUND is a key never written. Any other error shows in the status.
+            if error.args[0] != -0x1102:
+                self.error = error.args[0]
+            return None
 
 
 class MCP23017:
-    """INTA is not wired. The loop reads the BTS_FAULT capture with the inputs every cycle.
+    """INTA reaches only TP29. The loop reads the BTS_FAULT capture with the inputs every cycle.
 
     read() packs the pendant and contacts active in bits 0-5, BTS_FAULT in bit 6, its captured
     rising edge in bit 7 and ROT_CONNECTED in bit 8.
@@ -51,6 +100,7 @@ class MCP23017:
         # Interrupt on any change of GPA6. INTCAP keeps the level of the first change only.
         self.write(0x08, 0)
         self.write(0x04, 0x40)
+        self.write(0x0A, IOCON)
 
     def write(self, register, *values):
         self.bus.writeto_mem(self.ADDR, register, bytes(values))
@@ -61,17 +111,21 @@ class MCP23017:
             self.last = (port_a, port_b)
 
     def read(self):
-        # INTFA up to GPIOB in one transfer, so the capture is read before the live level.
-        flags, _, captured, _, port_a, port_b = self.bus.readfrom_mem(self.ADDR, 0x0E, 6)
+        # IOCON to GPIOB in one transfer, so the capture is read before the live level.
+        data = self.bus.readfrom_mem(self.ADDR, 0x0A, 10)
+        if data[0] != IOCON:
+            # Directions, OLAT and the BTS_FAULT capture are back at reset: start over.
+            raise OSError("MCP23017 reset")
+        flags, _, captured, _, port_a, port_b = data[4:]
         return (
             ~port_a & 0x3F | port_a & 0x40 | (flags & captured & 0x40) << 1 | (port_b & 0x40) << 2
         )
 
 
 class Board:
-    def __init__(self, machine, clock, cfg, nvs):
+    def __init__(self, machine, clock, cfg, open_nvs):
         self.machine, self.clock, self.cfg = machine, clock, cfg
-        self.memory = Memory(nvs)
+        self.memory = Memory(open_nvs)
         pin = machine.Pin
         self.en = [pin(group[2], pin.OUT, value=0) for group in DRIVE_PINS]
         self.wdi = pin(WDI_PIN, pin.OUT, value=0)
@@ -125,6 +179,7 @@ class Board:
         return sample
 
     def accessory(self, now, value):
+        """False when the write failed: the expander is lost from this cycle on."""
         # DIAG_SEL0 is GPA7 and DIAG_SEL1 is GPB7, next to the accessory outputs on GPB0-5.
         try:
             if self.io is not None:
@@ -133,6 +188,8 @@ class Board:
                     self.selected, self.selected_at = self.channel, self.clock.ticks_ms()
         except OSError:
             self.io, self.i2c_retry = None, now + 500
+            return False
+        return True
 
     def attach(self):
         self.encoder = self.machine.Encoder(0, self.az_a, self.az_b, phases=4, filter_ns=1000)
@@ -166,7 +223,8 @@ class Board:
                 for channel in self.pwm[axis]:
                     channel.duty_u16(0)
             if duty:
-                self.pwm[axis][duty < 0].duty_u16(abs(duty) * 65535 // 100)
+                # Fractional ramp steps give a float duty, and duty_u16 takes only an int.
+                self.pwm[axis][duty < 0].duty_u16(int(abs(duty) * 65535 // 100))
         for axis, duty in enumerate(demand):
             if duty and self.issued[axis] * duty <= 0:
                 self.en[axis](1)

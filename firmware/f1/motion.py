@@ -191,6 +191,9 @@ class Guard:
             # A drop after a running heartbeat is timed. The boot check only reads the rest level.
             if hold and self.phase and min(self.reached) < early:
                 return self.failed(self.reached.index(min(self.reached)))
+            # The channel that completes the pair may land past the window.
+            if max(self.reached) > late:
+                return self.failed(self.reached.index(max(self.reached)))
             if self.phase == len(CHECK_PHASES) - 1:
                 self.phase, self.passed_at = None, now
             else:

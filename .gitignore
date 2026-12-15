@@ -1,7 +1,6 @@
 # Machine-specific configuration, logs and observing data
 /.local/
 /site.json
-/firmware/sitecfg.py
 /observations/
 .env
 .env.*
@@ -13,7 +12,6 @@
 /tmp/
 .cache/
 .venv/
-/scripts/viewer/node_modules/
 __pycache__/
 *.py[cod]
 *.mpy

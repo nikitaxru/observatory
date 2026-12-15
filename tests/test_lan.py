@@ -13,7 +13,7 @@ from host.links import Board
 
 ID = "1234567890abcdef"
 SITE = dict(
-    lan={"ip": "192.168.12.73", "pico_id": ID},
+    lan={"ip": "192.168.12.73", "board_id": ID},
     telescope="http://127.0.0.1:11111/api/v1/telescope/0",
 )
 
@@ -28,13 +28,12 @@ class Lan(unittest.TestCase):
         validate_lan(SITE)
         for update in [
             {"usb": "COM4"},
-            {"cabinet": {}},
             {"telescope": "http://elsewhere"},
             {"lan": None},
             {"lan": dict(SITE["lan"], ip="8.8.8.8")},
             {"lan": dict(SITE["lan"], ip="localhost")},
-            {"lan": dict(SITE["lan"], pico_id="f" * 16)},
-            {"lan": dict(SITE["lan"], pico_id=None)},
+            {"lan": dict(SITE["lan"], board_id="f" * 16)},
+            {"lan": dict(SITE["lan"], board_id=None)},
             {"lan": dict(SITE["lan"], port=4002)},
         ]:
             with (
@@ -70,7 +69,7 @@ class Lan(unittest.TestCase):
                         seq=self.rx.last,
                         fault=None,
                         reply="ok",
-                        pico_id=ID,
+                        board_id=ID,
                         token=self.rx.challenge(),
                     )
                     bridge.sendall(frame(json.dumps(packet)))
@@ -107,10 +106,10 @@ class Lan(unittest.TestCase):
     def test_wrong_board_never_receives_a_permit(self):
         port = Mock()
         port.write.side_effect = len
-        packet = dict(session="abcde123", seq=0, pico_id="0" * 16, token="00000000")
+        packet = dict(session="abcde123", seq=0, board_id="0" * 16, token="00000000")
         port.read_until.return_value = frame(json.dumps(packet))
         with patch("secrets.token_hex", return_value="abcde123"), self.assertRaises(OSError):
-            Board(port, pico_id=ID)
+            Board(port, board_id=ID)
         port.write.assert_called_once_with(frame("abcde123,0,0,"))
 
     def test_standby_poll_after_a_minute_can_only_revoke(self):

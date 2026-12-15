@@ -8,7 +8,7 @@ from itertools import product
 from math import exp
 from pathlib import Path
 
-MOD1 = Path(__file__).resolve().parent.parent / "spice" / "mod1.cir"
+MOD1 = Path(__file__).resolve().parent / "mod1.cir"
 TEMPS = (-15, 25, 55)
 STATES = {"outside": None, "dsr_open": "1T", "dsr_closed": "200", "dsr_220": "220"}
 # BTS7960B §4.2.2/4.2.5: +50/−15 µA at Tj=150 °C, ±1 µA below 85 °C.
@@ -234,7 +234,9 @@ def stress_check():
         f"off-rail up to {max(x[1] for x in limits if not x[3]):.3f} V."
     )
     resistor_power = (EXTERNAL_PEAK / 2) ** 2 / (RETURN_RESISTOR * (1 + min(TOLERANCE)))
-    print(f"R61 and R75 dissipate at most {resistor_power:.3f} W each, rated at least 1 W each in 2512.")
+    print(
+        f"R61 and R75 dissipate at most {resistor_power:.3f} W each, rated at least 1 W each in 2512."
+    )
     return resistor_power <= 0.5 and all(
         -0.30 <= a <= r + 0.30 and i <= 0.005 and (on or r <= 0.52) for a, r, i, on in limits
     )
@@ -258,7 +260,9 @@ def check():
     # R71 shunts that source to ground even outside HOME.
     settle_tau = (BIAS["R62"] + BIAS["R71"]) * 1.01 * C21 * 1.10
     settling_error = 1.0 * exp(-0.070 / settle_tau)
-    print(f"C21 0805 X7R: tau <= {settle_tau * 1e3:.2f} ms; <= {settling_error * 1e3:.1f} mV after 70 ms per 1 V step.")
+    print(
+        f"C21 0805 X7R: tau <= {settle_tau * 1e3:.2f} ms; <= {settling_error * 1e3:.1f} mV after 70 ms per 1 V step."
+    )
     if settling_error > 0.005:
         raise ValueError("C21 no longer settles in the prescribed probe interval")
     differential_ok = delta_check()

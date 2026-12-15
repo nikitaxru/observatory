@@ -25,11 +25,26 @@ GROUND_PLANES = frozenset(("In1.Cu", "In4.Cu"))
 BUS_MINIMUM = {"VM": 25.99, "PGND": 25.40}
 REFERENCE_LAYER = {"F.Cu": "In1.Cu", "In2.Cu": "In1.Cu", "In3.Cu": "In4.Cu", "B.Cu": "In4.Cu"}
 DRIVE_OUTPUTS = frozenset({"ROT_R_OUT", "ROT_B", "SH_R_OUT", "PL_B"})
-POWER_NETS = frozenset({
-    "GND", "PGND", "VIN_LOG_FUSED", "VIN_LOG", "V5_RAW", "V5", "ESP_5V", "V33",
-    "VIN_FUSED", "VM",
-    "ROT_R_OUT", "ROT_A", "ROT_B", "SH_R_OUT", "PL_A", "PL_B",
-})
+POWER_NETS = frozenset(
+    {
+        "GND",
+        "PGND",
+        "VIN_LOG_FUSED",
+        "VIN_LOG",
+        "V5_RAW",
+        "V5",
+        "ESP_5V",
+        "V33",
+        "VIN_FUSED",
+        "VM",
+        "ROT_R_OUT",
+        "ROT_A",
+        "ROT_B",
+        "SH_R_OUT",
+        "PL_A",
+        "PL_B",
+    }
+)
 SIZE = (160, 146)
 SLOT_CENTERS = ((8, 6), (152, 6), (152, 140), (8, 140))
 SLOT = HERE / "F1.pretty" / "MountingSlot_7x5_NPTH.kicad_mod"
@@ -41,7 +56,9 @@ def call(cli, *args):
 
 def outline_board(out):
     """Reuse the NPTH footprint in a mechanical PCB and a 1:1 paper template."""
-    slot = re.sub(r'\(layers "F.Cu"(?: "In[1-4].Cu")+ "B.Cu"\)', '(layers "F.Cu" "B.Cu")', SLOT.read_text())
+    slot = re.sub(
+        r'\(layers "F.Cu"(?: "In[1-4].Cu")+ "B.Cu"\)', '(layers "F.Cu" "B.Cu")', SLOT.read_text()
+    )
     x, y = ORIGIN
     width, height = SIZE
     pieces = [
@@ -91,9 +108,18 @@ def outline_board(out):
     return board
 
 
-def audit_fabrication(fab):
-    from scripts.fabricate import edges
+def edges(text):
+    points = []
+    segments = []
+    for x, y, mode in re.findall(r"^X(-?\d+)Y(-?\d+)D0([12])\*", text, re.M):
+        point = int(x) / 1e6, -int(y) / 1e6
+        if mode == "1":
+            segments.append(frozenset((points[-1], point)))
+        points.append(point)
+    return set(segments)
 
+
+def audit_fabrication(fab):
     specs = json.loads((fab / "f1-job.gbrjob").read_text())["GeneralSpecs"]
     if (specs["LayerNumber"], specs["BoardThickness"]) != (len(COPPER_LAYERS), BOARD_THICKNESS_MM):
         raise ValueError(f"F1 manufacturing stack must be six layers and {BOARD_THICKNESS_MM} mm")
@@ -129,8 +155,8 @@ def audit_native_rules(cli, work, board):
     # Dedicate no board space to the test. Shrink a known motor via on a
     # disposable copy to sizes still accepted by the global board rules.
     witness = re.compile(
-        r'(?m)^\t\(via\n\t\t\(at 77\.28 104\.16\)\n'
-        r'\t\t\(size 0\.8\)\n\t\t\(drill 0\.4\)\n'
+        r"(?m)^\t\(via\n\t\t\(at 77\.28 104\.16\)\n"
+        r"\t\t\(size 0\.8\)\n\t\t\(drill 0\.4\)\n"
         r'(?:(?!^\t\)).*\n)*?\t\t\(net "ROT_B"\)\n'
         r'\t\t\(uuid "([^"]+)"\)'
     )
@@ -146,36 +172,96 @@ def audit_native_rules(cli, work, board):
             shutil.copyfile(board.with_suffix(suffix), probe.with_suffix(suffix))
         shutil.copyfile(HERE / "fp-lib-table", probe.parent / "fp-lib-table")
         (probe.parent / "F1.pretty").symlink_to(HERE / "F1.pretty", target_is_directory=True)
-        probe.write_text(cad[:via.start()] + altered + cad[via.end():])
+        probe.write_text(cad[: via.start()] + altered + cad[via.end() :])
         report = probe.parent / "canary.json"
         result = subprocess.run(
-            [cli, "pcb", "drc", "--severity-all", "--exit-code-violations",
-             "--format", "json", "-o", str(report), str(probe)],
-            cwd=HERE, check=False, capture_output=True, text=True,
+            [
+                cli,
+                "pcb",
+                "drc",
+                "--severity-all",
+                "--exit-code-violations",
+                "--format",
+                "json",
+                "-o",
+                str(report),
+                str(probe),
+            ],
+            cwd=HERE,
+            check=False,
+            capture_output=True,
+            text=True,
         )
         if result.returncode not in (0, 5) or not report.is_file():
-            raise ValueError(f"KiCad was unable to run the DRC rules canary: {result.stderr or result.stdout}")
+            raise ValueError(
+                f"KiCad was unable to run the DRC rules canary: {result.stderr or result.stdout}"
+            )
         issues = json.loads(report.read_text())["violations"]
         hits = [
-            issue for issue in issues
-            if issue["type"] in expected and issue["severity"] == "error"
+            issue
+            for issue in issues
+            if issue["type"] in expected
+            and issue["severity"] == "error"
             and "Power and thermal vias" in issue["description"]
             and any(item["uuid"] == via[1] for item in issue["items"])
         ]
         if result.returncode != 5 or {issue["type"] for issue in hits} != expected:
             raise ValueError(f"{board.name}: .kicad_dru did not catch both DRC canary violations")
         (work / "drc-rules-canary.json").write_text(json.dumps(hits, indent=2) + "\n")
-    print("DRC rules canary: Power and thermal vias caught the undersized diameter and drill", flush=True)
+    print(
+        "DRC rules canary: Power and thermal vias caught the undersized diameter and drill",
+        flush=True,
+    )
 
 
-CRITICAL = frozenset((
-    "SPI_CS", "SPI_MOSI", "SPI_MISO", "SPI_SCK", "I2C_SCL", "I2C_SDA", "I2C_INT_N",
-    "DIAG_ADC", "TEMP_ROT", "TEMP_SHUT", "WD1_DIAG", "WD2_DIAG", "ROT_PRESENT_IN", "UART_TX", "UART_RX", "AS_TX", "AS_RX", "WDI", "WDI_MID", "WDI_BUF_IN", "WDI_5V",
-    "WD1_REF", "WD1_SENSE", "WD2_REF", "WD2_SENSE", "WD2_GATE",
-    "PL_ADC", "PL_A", "PL_B", "PL_PROBE", "PL_B_RETURN", "VM_ADC",
-    "ROT_I_RAW", "ROT_I_ADC", "SH_I_RAW", "SH_I_ADC", "ROT_IS", "SH_IS",
-    "AZA_RAW", "AZB_RAW", "ENC_A", "ENC_B", "ROT_IS_1V", "SH_IS_1V",
-))
+CRITICAL = frozenset(
+    (
+        "SPI_CS",
+        "SPI_MOSI",
+        "SPI_MISO",
+        "SPI_SCK",
+        "I2C_SCL",
+        "I2C_SDA",
+        "I2C_INT_N",
+        "DIAG_ADC",
+        "TEMP_ROT",
+        "TEMP_SHUT",
+        "WD1_DIAG",
+        "WD2_DIAG",
+        "ROT_PRESENT_IN",
+        "UART_TX",
+        "UART_RX",
+        "AS_TX",
+        "AS_RX",
+        "WDI",
+        "WDI_MID",
+        "WDI_BUF_IN",
+        "WDI_5V",
+        "WD1_REF",
+        "WD1_SENSE",
+        "WD2_REF",
+        "WD2_SENSE",
+        "WD2_GATE",
+        "PL_ADC",
+        "PL_A",
+        "PL_B",
+        "PL_PROBE",
+        "PL_B_RETURN",
+        "VM_ADC",
+        "ROT_I_RAW",
+        "ROT_I_ADC",
+        "SH_I_RAW",
+        "SH_I_ADC",
+        "ROT_IS",
+        "SH_IS",
+        "AZA_RAW",
+        "AZB_RAW",
+        "ENC_A",
+        "ENC_B",
+        "ROT_IS_1V",
+        "SH_IS_1V",
+    )
+)
 SLOW = re.compile(
     r"(?:HC_(?:KEY_)?(?:CW|CCW|OPEN|CLOSE)(?:_SENSE)?|HC_B5|"
     r"USER[1-4]_(?:CMD|OUT)|BUZZ(?:_CMD)?|PILOT_(?:CMD|BASE|OC)|"
@@ -196,8 +282,9 @@ def grounding(cad):
     rings = {layer: [] for layer in COPPER_LAYERS}
     counts = Counter()
     areas = Counter()
-    power_edges = {name: {layer: [] for layer in COPPER_LAYERS}
-                   for name in DRIVE_OUTPUTS | {"VM", "PGND"}}
+    power_edges = {
+        name: {layer: [] for layer in COPPER_LAYERS} for name in DRIVE_OUTPUTS | {"VM", "PGND"}
+    }
     islands = 0
     for zone in re.findall(r"(?m)^\t\(zone\n[\s\S]*?^\t\)", cad):
         match = re.search(r'\(net "([^"]+)"\)', zone)
@@ -205,7 +292,9 @@ def grounding(cad):
             continue
         net = match[1]
         for layer, points in re.findall(
-            r'\(filled_polygon\s+\(layer "([^"]+)"\)[\s\S]*?\(pts(.*?)^\t\t\t\)', zone, re.M | re.S,
+            r'\(filled_polygon\s+\(layer "([^"]+)"\)[\s\S]*?\(pts(.*?)^\t\t\t\)',
+            zone,
+            re.M | re.S,
         ):
             counts[net, layer] += 1
             if net != "GND" and net not in DRIVE_OUTPUTS | {"VM", "PGND"}:
@@ -217,7 +306,7 @@ def grounding(cad):
             if net == "GND":
                 rings[layer].extend(edges)
             else:
-                areas[net, layer] += abs(sum(x*yy - xx*y for (x, y), (xx, yy) in edges))/2
+                areas[net, layer] += abs(sum(x * yy - xx * y for (x, y), (xx, yy) in edges)) / 2
                 if net in power_edges:
                     power_edges[net][layer].append(edges)
         islands += len(re.findall(r"\(island\)", zone))
@@ -228,10 +317,11 @@ def filled_width(polygons, y, left, right):
     pieces = []
     for edges in polygons:
         crossings = sorted(
-            x + (xx - x) * (y - a) / (b - a)
-            for (x, a), (xx, b) in edges if (a > y) != (b > y)
+            x + (xx - x) * (y - a) / (b - a) for (x, a), (xx, b) in edges if (a > y) != (b > y)
         )
-        pieces.extend((max(left, a), min(right, b)) for a, b in zip(crossings[::2], crossings[1::2]))
+        pieces.extend(
+            (max(left, a), min(right, b)) for a, b in zip(crossings[::2], crossings[1::2])
+        )
     width = 0.0
     end = left
     for a, b in sorted(pieces):
@@ -278,18 +368,31 @@ def cooling_copper(cad, power_edges):
         # Adjacent tab centers are 24 mm apart in the revised placement.
         # Estimate the union area in a 28 × 22 mm window sampled at 0.1 mm.
         areas = {
-            layer: round(sum(filled_width(polygons, y + 0.1 * row + 0.05, x - 14, x + 14)
-                             for row in range(-110, 110)) * 0.1, 1)
+            layer: round(
+                sum(
+                    filled_width(polygons, y + 0.1 * row + 0.05, x - 14, x + 14)
+                    for row in range(-110, 110)
+                )
+                * 0.1,
+                1,
+            )
             for layer, polygons in layers.items()
         }
         count = sum(
-            abs(vx - x) <= 14 and abs(vy - y) <= 11
-            and all(filled_width(layers[layer], vy, vx - 0.1, vx + 0.1) >= 0.19
-                    for layer in ("F.Cu", "B.Cu"))
+            abs(vx - x) <= 14
+            and abs(vy - y) <= 11
+            and all(
+                filled_width(layers[layer], vy, vx - 0.1, vx + 0.1) >= 0.19
+                for layer in ("F.Cu", "B.Cu")
+            )
             for vx, vy in vias[net]
         )
-        results[ref] = {"center_mm": [x, y], "local_area_mm2": areas,
-                        "total_area_mm2": round(sum(areas.values()), 1), "outer_layer_vias": count}
+        results[ref] = {
+            "center_mm": [x, y],
+            "local_area_mm2": areas,
+            "total_area_mm2": round(sum(areas.values()), 1),
+            "outer_layer_vias": count,
+        }
     return results
 
 
@@ -309,13 +412,15 @@ def signal_terminations(cad):
                 continue
             x, y = map(float, placement.search(pad).groups()[:2])
             width, height = coordinates("size", pad)
-            terms.setdefault(match[1], []).append(((fx+x*c+y*s, fy-x*s+y*c), .27+math.hypot(width, height)/2))
+            terms.setdefault(match[1], []).append(
+                ((fx + x * c + y * s, fy - x * s + y * c), 0.27 + math.hypot(width, height) / 2)
+            )
     for via in re.findall(r"(?m)^\t\(via\n[\s\S]*?^\t\)", cad):
         match = re.search(r'\(net "([^"]+)"\)', via)
         if match is None or match[1] in supply_only:
             continue
-        radius = float(re.search(r"\(size ([.\d]+)\)", via)[1])/2
-        terms.setdefault(match[1], []).append((coordinates("at", via), radius+.27))
+        radius = float(re.search(r"\(size ([.\d]+)\)", via)[1]) / 2
+        terms.setdefault(match[1], []).append((coordinates("at", via), radius + 0.27))
     return terms
 
 
@@ -326,13 +431,13 @@ def reference_checks(rings, terminations, segments):
         bins = indexed[layer] = {}
         for start, end in rings[layer]:
             lo, hi = sorted((start[1], end[1]))
-            for row in range(math.floor(lo*2), math.floor(hi*2)+1):
+            for row in range(math.floor(lo * 2), math.floor(hi * 2) + 1):
                 bins.setdefault(row, []).append((start, end))
 
     def covered(bins, x, y):
         crossings = (
-            x < a+(c-a)*(y-b)/(d-b)
-            for (a, b), (c, d) in bins.get(math.floor(y*2), ())
+            x < a + (c - a) * (y - b) / (d - b)
+            for (a, b), (c, d) in bins.get(math.floor(y * 2), ())
             if (b > y) != (d > y)
         )
         return sum(crossings) % 2 == 1
@@ -343,48 +448,57 @@ def reference_checks(rings, terminations, segments):
         if layer not in REFERENCE_LAYER:
             continue
         bins = indexed[REFERENCE_LAYER[layer]]
-        dx, dy = b[0]-a[0], b[1]-a[1]
+        dx, dy = b[0] - a[0], b[1] - a[1]
         length = math.hypot(dx, dy)
         if length == 0:
             continue
         checked[layer] += 1
-        cuts = {0., 1.}
+        cuts = {0.0, 1.0}
         lo, hi = sorted((a[1], b[1]))
         edges = {
-            edge for row in range(math.floor(lo*2), math.floor(hi*2)+1)
+            edge
+            for row in range(math.floor(lo * 2), math.floor(hi * 2) + 1)
             for edge in bins.get(row, ())
         }
         for (x, y), (xx, yy) in edges:
             if max(x, xx) < min(a[0], b[0]) or min(x, xx) > max(a[0], b[0]):
                 continue
-            wx, wy = xx-x, yy-y
-            det = dx*wy-dy*wx
+            wx, wy = xx - x, yy - y
+            det = dx * wy - dy * wx
             if abs(det) < 1e-12:
                 continue
-            vx, vy = x-a[0], y-a[1]
-            t, edge_t = (vx*wy-vy*wx)/det, (vx*dy-vy*dx)/det
+            vx, vy = x - a[0], y - a[1]
+            t, edge_t = (vx * wy - vy * wx) / det, (vx * dy - vy * dx) / det
             if 0 < t < 1 and 0 <= edge_t <= 1:
                 cuts.add(t)
         holes = []
         for (x, y), radius in terminations.get(net, ()):
-            vx, vy = a[0]-x, a[1]-y
-            along = (dx*vx+dy*vy)/length
-            discriminant = along**2-vx**2-vy**2+radius**2
+            vx, vy = a[0] - x, a[1] - y
+            along = (dx * vx + dy * vy) / length
+            discriminant = along**2 - vx**2 - vy**2 + radius**2
             if discriminant > 0:
                 stem = math.sqrt(discriminant)
                 holes.append(((x, y), radius))
-                cuts.update(t for t in ((-along-stem)/length, (-along+stem)/length) if 0 < t < 1)
+                cuts.update(
+                    t for t in ((-along - stem) / length, (-along + stem) / length) if 0 < t < 1
+                )
         pieces = sorted(cuts)
         for first, last in zip(pieces, pieces[1:]):
-            if (last-first)*length < .001:
+            if (last - first) * length < 0.001:
                 continue
-            t = (first+last)/2
-            pos = (a[0]+dx*t, a[1]+dy*t)
-            if not any(math.dist(pos, xy)<radius for xy, radius in holes) and not covered(bins, *pos):
-                missing.append({
-                    "net": net, "layer": layer, "at_mm": [round(v, 4) for v in pos],
-                    "length_mm": round((last-first)*length, 4),
-                })
+            t = (first + last) / 2
+            pos = (a[0] + dx * t, a[1] + dy * t)
+            if not any(math.dist(pos, xy) < radius for xy, radius in holes) and not covered(
+                bins, *pos
+            ):
+                missing.append(
+                    {
+                        "net": net,
+                        "layer": layer,
+                        "at_mm": [round(v, 4) for v in pos],
+                        "length_mm": round((last - first) * length, 4),
+                    }
+                )
     return dict(checked), missing
 
 
@@ -404,7 +518,9 @@ def audit_copper(cli, work, board, report, *, validate=True):
         # The production file also declares a copper clearance constraint.
         # Override it only on this copy to obtain the measured minimum.
         with (probe / "f1.kicad_dru").open("a") as rules_file:
-            rules_file.write('\n(rule "Measurement clearance" (constraint clearance (min 0.36mm)))\n')
+            rules_file.write(
+                '\n(rule "Measurement clearance" (constraint clearance (min 0.36mm)))\n'
+            )
         shutil.copyfile(board, probe / board.name)
         (probe / "F1.pretty").symlink_to(HERE / "F1.pretty", target_is_directory=True)
         data = probe / "clearance.json"
@@ -463,14 +579,20 @@ def audit_copper(cli, work, board, report, *, validate=True):
         re.search(r'\(pad "9" smd [^\n]+\s+\(at ([.\d-]+) ([.\d-]+)', uln).groups(),
     )
     theta = math.radians(angle)
-    com = (x + dx * math.cos(theta) + dy * math.sin(theta), y - dx * math.sin(theta) + dy * math.cos(theta))
+    com = (
+        x + dx * math.cos(theta) + dy * math.sin(theta),
+        y - dx * math.sin(theta) + dy * math.cos(theta),
+    )
     for trace in curves if validate else ():
         if '(net "VIN_LOG")' not in trace:
             continue
         width = float(re.search(r"\(width ([.\d]+)\)", trace)[1])
         if width >= 1.5:
             continue
-        ends = [tuple(map(float, point)) for point in re.findall(r"\((?:start|end) ([.\d-]+) ([.\d-]+)\)", trace)]
+        ends = [
+            tuple(map(float, point))
+            for point in re.findall(r"\((?:start|end) ([.\d-]+) ([.\d-]+)\)", trace)
+        ]
         if width < 0.60 or len(ends) != 2 or any(math.dist(com, point) > 2.2 for point in ends):
             raise ValueError("VIN_LOG is narrower than 1.5 mm outside the short U33 COM fan-out")
     lengths = Counter()
@@ -486,7 +608,7 @@ def audit_copper(cli, work, board, report, *, validate=True):
             continue
         role = match[1].rsplit("/", 1)[-1]
         width = float(re.search(r"\(width ([.\d]+)\)", track)[1])
-        if match[1] in POWER_NETS and (role not in {"PL_A", "PL_B"} or width >= .65):
+        if match[1] in POWER_NETS and (role not in {"PL_A", "PL_B"} or width >= 0.65):
             continue
         start = coordinates("start", track)
         end = coordinates("end", track)
@@ -511,13 +633,16 @@ def audit_copper(cli, work, board, report, *, validate=True):
         if item["layer"] == "B.Cu" and SLOW.fullmatch(item["net"].rsplit("/", 1)[-1]):
             slow_gap_lengths[item["net"]] += item["length_mm"]
     allowed_gaps = [
-        item for item in gaps_in_planes
+        item
+        for item in gaps_in_planes
         if item["layer"] == "B.Cu" and 0 < slow_gap_lengths[item["net"]] <= 8
     ]
     required_refs_missing = [item for item in gaps_in_planes if item not in allowed_gaps]
     ground = {layer: copper_zones["GND", layer] for layer in COPPER_LAYERS}
     power_polygons = {
-        net: count for (net, layer), count in sorted(copper_zones.items()) if layer == "In3.Cu" and net != "GND"
+        net: count
+        for (net, layer), count in sorted(copper_zones.items())
+        if layer == "In3.Cu" and net != "GND"
     }
     results = {
         "min_track_mm": min_track,
@@ -529,7 +654,9 @@ def audit_copper(cli, work, board, report, *, validate=True):
         "ground_fragments": ground,
         "power_polygons_in3": power_polygons,
         "power_zone_area_mm2": {
-            name: {layer: round(areas[name, layer], 1) for layer in COPPER_LAYERS if areas[name, layer]}
+            name: {
+                layer: round(areas[name, layer], 1) for layer in COPPER_LAYERS if areas[name, layer]
+            }
             for name in sorted(DRIVE_OUTPUTS | {"VM", "PGND"})
         },
         "minimum_sampled_bus_pour_width_mm": bus_sections(power_edges, windows),
@@ -537,24 +664,37 @@ def audit_copper(cli, work, board, report, *, validate=True):
         "minimum_bts_pitch_mm": round(tab_pitch, 2),
         "floating_copper_fragments": islands,
         "tracks_on_ground_planes": plane_tracks,
-        "critical_other_layers_mm": {name: round(length, 2) for name, length in critical_other_layers.items()},
+        "critical_other_layers_mm": {
+            name: round(length, 2) for name, length in critical_other_layers.items()
+        },
         "reference_checked_segments": checked,
         "reference_gaps": gaps_in_planes,
         "reference_gaps_required": required_refs_missing,
         "reference_gaps_slow": allowed_gaps,
-        "ground_stitch_vias": len(re.findall(r'(?m)^\t\(via\n(?:(?!^\t\)).)*?\(net "GND"\)', cad, re.S)),
+        "ground_stitch_vias": len(
+            re.findall(r'(?m)^\t\(via\n(?:(?!^\t\)).)*?\(net "GND"\)', cad, re.S)
+        ),
     }
     report.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n")
     print({**results, "reference_gaps": len(gaps_in_planes)})
     if validate and (
-        any(ground[layer] != 1 for layer in GROUND_PLANES) or plane_tracks or islands or required_refs_missing
+        any(ground[layer] != 1 for layer in GROUND_PLANES)
+        or plane_tracks
+        or islands
+        or required_refs_missing
         or any(net != "GND" and layer in GROUND_PLANES for net, layer in copper_zones)
     ):
         raise ValueError("F1 release requires the routing and reference-plane checks to pass")
-    if validate and (tab_pitch < 22 or any(
-        part["total_area_mm2"] < 600 or not 16 <= part["outer_layer_vias"] <= 20 for part in cooling.values()
-    )):
-        raise ValueError("F1 release requires 22 mm BTS spacing, 600 mm² of local copper and 16–20 vias per BTS")
+    if validate and (
+        tab_pitch < 22
+        or any(
+            part["total_area_mm2"] < 600 or not 16 <= part["outer_layer_vias"] <= 20
+            for part in cooling.values()
+        )
+    ):
+        raise ValueError(
+            "F1 release requires 22 mm BTS spacing, 600 mm² of local copper and 16–20 vias per BTS"
+        )
     if validate and any(
         widths["parallel_width_mm"] < BUS_MINIMUM[net]
         for net, widths in results["minimum_sampled_bus_pour_width_mm"].items()
@@ -578,10 +718,26 @@ def pcb_bom(xml, destination):
 
 def render(cli, board, output, angles, zoom=0.86):
     call(
-        cli, "pcb", "render", "--quality", "high", "--floor",
-        "--use-board-stackup-colors", "--background", "opaque",
-        "--width", 2100, "--height", 1600, "--zoom", zoom,
-        "--rotate", angles, "-o", output, board,
+        cli,
+        "pcb",
+        "render",
+        "--quality",
+        "high",
+        "--floor",
+        "--use-board-stackup-colors",
+        "--background",
+        "opaque",
+        "--width",
+        2100,
+        "--height",
+        1600,
+        "--zoom",
+        zoom,
+        "--rotate",
+        angles,
+        "-o",
+        output,
+        board,
     )
 
 
@@ -629,7 +785,16 @@ def release(cli, *, review=False, review_board=None):
                 "gerbers",
                 "--subtract-soldermask",
                 "--layers",
-                ",".join((*COPPER_LAYERS, "F.Mask", "B.Mask", "F.Silkscreen", "B.Silkscreen", "Edge.Cuts")),
+                ",".join(
+                    (
+                        *COPPER_LAYERS,
+                        "F.Mask",
+                        "B.Mask",
+                        "F.Silkscreen",
+                        "B.Silkscreen",
+                        "Edge.Cuts",
+                    )
+                ),
                 "-o",
                 fab,
                 board,
@@ -649,14 +814,41 @@ def release(cli, *, review=False, review_board=None):
                 board,
             )
             actual = Counter(item.suffix for item in fab.iterdir())
-            expected = Counter((".gtl", ".g1", ".g2", ".g3", ".g4", ".gbl", ".gts", ".gbs", ".gto", ".gbo", ".gm1", ".gbrjob"))
+            expected = Counter(
+                (
+                    ".gtl",
+                    ".g1",
+                    ".g2",
+                    ".g3",
+                    ".g4",
+                    ".gbl",
+                    ".gts",
+                    ".gbs",
+                    ".gto",
+                    ".gbo",
+                    ".gm1",
+                    ".gbrjob",
+                )
+            )
             expected[".drl"] = 2
             if actual != expected:
                 raise ValueError(f"unexpected fabrication files: {actual}")
             audit_fabrication(fab)
             call(
-                cli, "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
-                "--exclude-dnp", "-o", out / "F1-positions.csv", board,
+                cli,
+                "pcb",
+                "export",
+                "pos",
+                "--format",
+                "csv",
+                "--units",
+                "mm",
+                "--side",
+                "both",
+                "--exclude-dnp",
+                "-o",
+                out / "F1-positions.csv",
+                board,
             )
         call(cli, "sch", "export", "pdf", "-o", out / "F1-schematic.pdf", schematic)
         for side in ("F", "B"):
@@ -709,8 +901,19 @@ def release(cli, *, review=False, review_board=None):
             )
         for name, angles in (("F1-3D-top.png", "0,0,0"), ("F1-3D.png", "-40,0,-31")):
             render(cli, board, out / name, angles)
-        call(cli, "pcb", "export", "step", "--subst-models", "--no-dnp",
-             "--user-origin", "50x25mm", "-o", out / "F1.step", board)
+        call(
+            cli,
+            "pcb",
+            "export",
+            "step",
+            "--subst-models",
+            "--no-dnp",
+            "--user-origin",
+            "50x25mm",
+            "-o",
+            out / "F1.step",
+            board,
+        )
         shutil.copyfile(HERE / "smd-pinout.csv", out / "F1-SMD-pinout.csv")
         shutil.copyfile(HERE / "smd-sourcing.csv", out / "F1-SMD-sourcing.csv")
         shutil.copyfile(HERE / "harness.csv", out / "F1-external-harness.csv")
@@ -738,7 +941,11 @@ def release(cli, *, review=False, review_board=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kicad-cli", default="kicad-cli")
-    parser.add_argument("--review", action="store_true", help="export models and reports without electronics Gerbers")
+    parser.add_argument(
+        "--review",
+        action="store_true",
+        help="export models and reports without electronics Gerbers",
+    )
     parser.add_argument("--review-board", type=Path, help="use a staged board for review exports")
     args = parser.parse_args()
     if args.review_board and not args.review:

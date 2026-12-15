@@ -8,9 +8,11 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from firmware.f1 import app
+from firmware.f1.board import DRIVE_PINS
 from firmware.f1.motion import ROT, SHUT
+from firmware.f1.settings import configured
 from firmware.sensors import delta
-from sim.f1 import Dome, night
+from sim.f1 import SITE, Dome, Plant, night
 
 PHASES = ("opening", "slewing", "tracking", "homing", "closing")
 
@@ -29,6 +31,9 @@ def slewing(target=150, **figures):
     assert dome.command(f"AZ {target}") == "ok"
     dome.until(lambda: dome.site.drive.axis == ROT and dome.site.drive.duty >= 30, 5000)
     return dome
+
+
+WITH_F1CFG = SimpleNamespace(stat=lambda _: None, urandom=os.urandom)
 
 
 def staged(phase, **figures):
@@ -142,6 +147,23 @@ class NightTests(unittest.TestCase):
                 dome.until(lambda: dome.site.snapshot()["shutter_confirmed"], 240000)
                 self.assertEqual((dome.plant.shutter, dome.plant.at_home()), (0, True))
 
+    def test_close_from_just_past_home_searches_a_whole_turn_and_closes(self):
+        for cause in ("reboot", "link"):
+            with self.subTest(cause=cause):
+                dome = opened(config=dict(boot_close_ms=60000, boot_warn_ms=10000))
+                self.assertEqual(dome.command("AZ 8"), "ok")
+                dome.until(lambda: not dome.site.goal, 60000)
+                self.assertGreater(dome.plant.az, 4)
+                dome.server.online = cause == "link"
+                dome.reset()
+                if cause == "link":
+                    dome.start()
+                    dome.run(3000)
+                    dome.server.online = False
+                dome.until(lambda: dome.site and dome.site.snapshot()["shutter_confirmed"], 600000)
+                plant = dome.plant
+                self.assertEqual((plant.shutter, plant.at_home(), dome.site.fault), (0, True, ""))
+
     def test_reboot_with_the_shutter_closed_and_no_server_moves_nothing(self):
         dome = Dome(config=dict(boot_close_ms=60000, boot_warn_ms=10000))
         night(dome)
@@ -181,6 +203,150 @@ class WatchdogTests(unittest.TestCase):
                 dome = Dome(wdi_trip_ms=trip, gc_ms=5)
                 dome.start()
                 self.assertEqual(dome.site.fault, "")
+
+    def test_frozen_firmware_with_the_shutter_open_closes_after_the_reboot(self):
+        dome = staged("tracking", config=dict(boot_close_ms=60000, boot_warn_ms=10000))
+        booted = dome.booted_at
+        dome.server.online = False
+        dome.freeze(3000)
+        dome.until(lambda: dome.booted_at > booted and buzzing(dome), 90000)
+        dome.until(lambda: dome.site.snapshot()["shutter_confirmed"], 400000)
+        plant = dome.plant
+        self.assertEqual((plant.shutter, plant.at_home(), dome.site.fault), (0, True, ""))
+        self.assertEqual(plant.flash.stored["open"], 0)
+
+    def test_restart_command_clears_a_latched_fault_through_a_full_start(self):
+        dome = slewing()
+        dome.plant.faults["driver"] = ROT
+        dome.until(lambda: dome.site.fault, 1000)
+        dome.plant.faults["driver"] = None
+        dome.run(2000)
+        booted = dome.booted_at
+        self.assertEqual(dome.command("RESTART"), "ok")
+        dome.until(lambda: dome.booted_at > booted, 5000)
+        self.assertEqual(
+            [text for _, text in dome.plant.trace if "reset" in text][-1], "machine.reset"
+        )
+        dome.start()
+        dome.run(2000)
+        status = dome.server.status
+        self.assertEqual(
+            (status["fault"], status["last_fault"], status["watchdog"]),
+            ("", "driver_shutdown", "ok"),
+        )
+        self.assertEqual(dome.plant.flash.stored["open"], 1)
+
+    def test_restart_with_its_cause_alive_latches_the_fault_again(self):
+        dome = Dome()
+        dome.plant.faults["wd_stuck"] = 1
+        dome.until(lambda: dome.site is not None and dome.site.fault, 5000)
+        dome.run(2000)
+        booted = dome.booted_at
+        self.assertEqual(dome.command("RESTART"), "ok")
+        dome.until(lambda: dome.booted_at > booted and dome.site is not None, 5000)
+        dome.until(lambda: dome.site.fault, 5000)
+        dome.run(2000)
+        status = dome.server.status
+        self.assertEqual((status["fault"], status["last_fault"]), ("watchdog_wd2", "watchdog_wd2"))
+
+    def test_slow_flash_write_of_a_fault_does_not_hold_back_the_cut(self):
+        dome = slewing()
+        dome.until(lambda: dome.site.drive.duty == 100, 5000)
+        dome.run(1000)
+        dome.plant.figures["flash_ms"] = 60
+        dome.plant.faults["jam"] = True
+        dome.run(500)
+        self.assertIn("PSU OVP latched", dome.timeline())
+
+    def test_slow_flash_write_of_a_fault_keeps_its_soft_stop(self):
+        dome = slewing(flash_ms=45)
+        dome.until(lambda: dome.site.drive.duty == 100, 5000)
+        dome.plant.faults["cable"] = True
+        dome.until(lambda: dome.site.fault, 5000)
+        dome.until(lambda: dome.site.drive.axis is None, 5000)
+        self.assertEqual((dome.site.fault, dome.site.glitch), ("az_no_pulses", ""))
+        self.assertNotIn("EN dropped under load", dome.timeline())
+
+    def test_slow_flash_write_of_the_open_mark_is_not_a_late_cycle(self):
+        dome = Dome(flash_ms=60)
+        dome.start()
+        dome.run(1500)
+        self.assertEqual(dome.command("OPEN"), "ok")
+        dome.until(lambda: dome.site.shutter == "open" and not dome.site.goal, 30000)
+        self.assertEqual((dome.site.glitch, dome.plant.flash.stored["open"]), ("", 1))
+
+    def test_pause_past_the_watchdog_window_waits_for_a_new_prime(self):
+        for cause in ("flash", "gc"):
+            with self.subTest(cause=cause):
+                dome = Dome(flash_ms=300 if cause == "flash" else 5, wdi_trip_ms=200)
+                dome.start()
+                dome.run(1500)
+                if cause == "gc":
+                    dome.plant.pause_ms = 300
+                    dome.until(lambda: dome.site.glitch, 1000)
+                    dome.run(1000)
+                self.assertEqual(dome.command("OPEN"), "ok")
+                dome.until(lambda: dome.site.shutter == "open" and not dome.site.goal, 30000)
+                glitch = "" if cause == "flash" else "loop_delay"
+                self.assertEqual((dome.site.fault, dome.site.glitch), ("", glitch))
+
+    def test_full_flash_refuses_the_open_with_the_reason_and_keeps_the_loop(self):
+        dome = Dome()
+        dome.start()
+        dome.run(1500)
+        dome.plant.faults["nvs"] = "full"
+        self.assertEqual(dome.command("OPEN"), "ok")
+        dome.until(lambda: dome.site.glitch == "nvs_error", 5000)
+        dome.run(2000)
+        self.assertEqual((dome.plant.shutter, dome.site.goal), (0, None))
+        self.assertEqual(dome.server.status["nvs_error"], -0x1105)
+        dome.plant.faults["nvs"] = None
+        self.assertEqual(dome.command("OPEN"), "ok")
+        dome.until(lambda: dome.site.shutter == "open" and not dome.site.goal, 30000)
+        self.assertEqual((dome.plant.flash.stored["open"], dome.server.status["nvs_error"]), (1, 0))
+
+    def test_dead_flash_and_ethernet_at_boot_leave_the_local_close_working(self):
+        dome = staged("tracking", config=dict(boot_close_ms=60000, boot_warn_ms=10000))
+        plant = dome.plant
+        plant.faults.update(nvs="open", spi=True)
+        booted = dome.booted_at
+        dome.reset()
+        dome.until(lambda: dome.booted_at > booted, 5000)
+        booted = dome.booted_at
+        self.assertIsNone(dome.loop.network)
+        dome.until(lambda: dome.site.drive.axis is not None, 90000)
+        plant.faults["spi"] = False
+        dome.until(lambda: dome.loop.network is not None, 30000)
+        dome.until(lambda: dome.site.snapshot()["shutter_confirmed"], 400000)
+        self.assertEqual((plant.shutter, plant.at_home(), dome.site.fault), (0, True, ""))
+        dome.run(2000)
+        self.assertEqual((dome.server.status["nvs_error"], dome.booted_at), (-0x1101, booted))
+
+    def test_dead_ethernet_never_holds_back_the_local_close(self):
+        for probe_ms, uart in ((70, True), (300, True), (70, False), (300, False)):
+            with self.subTest(probe_ms=probe_ms, uart=uart):
+                config = dict(
+                    probe_ms=probe_ms, seek_timeout_ms=800000, boot_close_ms=60000, boot_warn_ms=0
+                )
+                dome = staged("tracking", config=config)
+                plant = dome.plant
+                plant.faults.update(w5500=True, uart=uart)
+                booted = dome.booted_at
+                dome.reset()
+                dome.until(lambda: dome.booted_at > booted, 5000)
+                dome.until(lambda: dome.site.snapshot()["shutter_confirmed"], 400000)
+                self.assertEqual((plant.shutter, plant.at_home(), dome.site.fault), (0, True, ""))
+
+    def test_broken_settings_boot_without_motion_and_tell_the_server_why(self):
+        dome = Dome(config=dict(pwm_hz=2500))
+        dome.run(3000)
+        status = dome.server.status
+        self.assertEqual(
+            (status["fault"], status["config"].split("(")[0]), ("config", "ValueError")
+        )
+        self.assertEqual(dome.command("HOME"), "fault")
+        self.assertEqual(sum("firmware started" in text for _, text in dome.plant.trace), 1)
+        self.assertIn("/f1cfg.py rejected", dome.timeline())
 
     def test_frozen_firmware_is_cut_by_the_watchdog_then_reboots_disarmed(self):
         for axis, trip in ((ROT, 200), (SHUT, 200), (ROT, 450), (SHUT, 450)):
@@ -290,6 +456,13 @@ class SensorTests(unittest.TestCase):
         dome.run(1000)
         self.assertLess(dome.plant.regen[-1][2], 12.5)
 
+    def test_fractional_ramp_steps_reach_the_bridges_as_whole_duty(self):
+        dome = slewing(config=dict(ramp_up=0.5, ramp_down=0.5))
+        dome.until(lambda: dome.site.drive.duty == 100, 10000)
+        self.assertEqual(dome.command("STOP"), "ok")
+        dome.until(lambda: dome.site.drive.axis is None, 10000)
+        self.assertEqual(dome.site.fault, "")
+
     def test_one_open_rotation_motor_warns_and_still_reaches_the_target(self):
         for open_motor, notes in ((False, []), (True, ["rot_slow"])):
             with self.subTest(open_motor=open_motor):
@@ -370,6 +543,20 @@ class SensorTests(unittest.TestCase):
                 self.assertEqual(dome.command("CLOSE"), "ok")
                 dome.until(lambda: dome.site.snapshot()["shutter_confirmed"], 30000)
 
+    def test_shutter_stopped_short_by_lost_current_closes_when_the_link_goes(self):
+        dome = Dome()
+        dome.start()
+        dome.run(1500)
+        self.assertEqual(dome.command("OPEN"), "ok")
+        dome.until(lambda: dome.plant.shutter > 0.02, 20000)
+        dome.plant.faults["open_shut"] = True
+        dome.until(lambda: dome.site.glitch == "shutter_early_current_loss", 3000)
+        self.assertLess(dome.site.snapshot()["shutter_travel_ms"], 1000)
+        dome.plant.faults["open_shut"] = False
+        lose_link(dome, "silence")
+        dome.until(lambda: dome.site.snapshot()["shutter_confirmed"], 120000)
+        self.assertEqual((dome.plant.shutter, dome.site.fault), (0, ""))
+
     def test_current_sensor_faults_cut_hard_and_report(self):
         for fault, value in (("stuck", True), ("sign", -1)):
             with self.subTest(fault=fault):
@@ -384,6 +571,15 @@ class SensorTests(unittest.TestCase):
         dome.start()
         dome.until(lambda: dome.site.fault, 2000)
         self.assertEqual(dome.site.fault, "current_sensor")
+
+    def test_driver_that_switches_itself_off_stops_with_its_own_reason(self):
+        dome = slewing()
+        dome.plant.faults["driver"] = ROT
+        dome.until(lambda: dome.site.fault, 1000)
+        dome.run(2000)
+        status = dome.server.status
+        self.assertEqual(status["fault"], "driver_shutdown")
+        self.assertLess(abs(status["driver_flag"]["current_ma"][ROT]), 1000)
 
 
 class InputTests(unittest.TestCase):
@@ -414,6 +610,129 @@ class InputTests(unittest.TestCase):
         dome.run(100)
         self.assertEqual((dome.site.glitch, dome.site.fault), ("invalid_inputs", ""))
 
+    def test_write_nack_cuts_in_the_same_cycle(self):
+        dome = slewing()
+        dome.until(lambda: dome.site.drive.duty == 100, 5000)
+        expander = dome.plant.expander
+        expander.nack_writes = 1
+        dome.until(lambda: not expander.nack_writes, 1000)
+        self.assertFalse(dome.plant.level(DRIVE_PINS[ROT][2]))
+
+    def test_expander_reset_on_its_own_cuts_and_restores_its_setup(self):
+        dome = slewing()
+        dome.until(lambda: dome.site.drive.duty == 100, 5000)
+        expander = dome.plant.expander
+        expander.reset()
+        dome.cycle()
+        self.assertFalse(dome.plant.level(DRIVE_PINS[ROT][2]))
+        self.assertEqual(dome.site.glitch, "invalid_inputs")
+        dome.run(600)
+        registers = expander.registers
+        self.assertEqual((registers[0x00], registers[0x01], registers[0x0A]), (0x7F, 0x40, 4))
+
+    def test_close_taken_after_a_write_nack_is_kept(self):
+        dome = opened()
+        dome.plant.held.add("b5")
+        dome.run(500)
+        expander, loop = dome.plant.expander, dome.loop
+        answers = []
+        serve = loop.serve
+
+        def close(now):
+            serve(now)
+            if not expander.nack_writes and not answers:
+                answers.append(dome.site.receive("CLOSE", True))
+
+        expander.nack_writes = 1
+        with patch.object(loop, "serve", close):
+            dome.until(lambda: answers, 1000)
+        dome.run(1000)
+        self.assertEqual((answers, dome.site.close_owed), (["local_stop"], True))
+
+    def test_driver_capture_pulls_i2c_int_n_low_until_the_loop_reads_it(self):
+        dome = Dome()
+        dome.start()
+        expander = dome.plant.expander
+        self.assertTrue(expander.interrupt_level())
+        expander.edge(1)
+        self.assertFalse(expander.interrupt_level())
+        dome.cycle()
+        self.assertTrue(expander.interrupt_level())
+
+    def test_bench_cut_reaches_en_before_the_reply_and_the_gc(self):
+        for typed in (b"off\n", b"\x03"):
+            with self.subTest(typed=typed):
+                plant = Plant()
+                enable = DRIVE_PINS[ROT][2]
+                keys, levels = bytearray(), []
+
+                def write(data, offset, size):
+                    levels.append(plant.level(enable))
+                    return size
+
+                usb = SimpleNamespace(
+                    read=lambda _: bytes((keys.pop(0),)),
+                    write=len,
+                    buffer=SimpleNamespace(write=write),
+                )
+                poll = SimpleNamespace(
+                    register=lambda *_: None,
+                    poll=lambda _: bool(keys),
+                    ipoll=lambda _: [(usb.buffer, 4)],
+                )
+                select = SimpleNamespace(poll=lambda: poll, POLLIN=1, POLLOUT=4)
+                gc = SimpleNamespace(collect=lambda: levels.append(plant.level(enable)))
+                with patch.object(sys, "stdin", usb), patch.object(sys, "stdout", usb):
+                    loop = app.start(
+                        "service",
+                        plant.machine(),
+                        plant.clock,
+                        plant.open_flash,
+                        None,
+                        select,
+                        gc,
+                        lambda: SimpleNamespace(config=SITE),
+                    )
+                plant.all_stop = True
+                for line in (b"wdi on\n", b"signals cw 30 1000\n"):
+                    keys.extend(line)
+                    for _ in range(60):
+                        loop.cycle()
+                self.assertTrue(plant.level(enable))
+                levels.clear()
+                keys.extend(typed)
+                for _ in range(5):
+                    loop.cycle()
+                self.assertEqual(set(levels), {False})
+
+    def test_a_cut_reaches_the_bridges_before_the_network_is_served(self):
+        dome = slewing()
+        dome.until(lambda: dome.site.drive.duty == 100, 5000)
+        plant, loop = dome.plant, dome.loop
+        enabled = []
+        serve = loop.serve
+
+        def slow(now):
+            enabled.append(plant.level(DRIVE_PINS[ROT][2]))
+            serve(now)
+
+        plant.expander.nack_reads = 1
+        with patch.object(loop, "serve", slow):
+            dome.cycle()
+        self.assertEqual(enabled, [False])
+
+    def test_host_gone_without_a_fin_frees_the_dome_port_for_the_next_one(self):
+        dome = Dome()
+        dome.start()
+        dome.run(2000)
+        server = dome.server
+        server.online = False
+        dome.run(1000)
+        server.session, server.online = None, True
+        gone = dome.plant.us // 1000
+        dome.until(lambda: server.sessions == 2, 200000)
+        self.assertGreater(dome.plant.us // 1000 - gone, 175000)
+
     def test_w5500_is_reset_at_boot_then_recovered_softly_before_rstn(self):
         dome = Dome()
         dome.run(500)
@@ -425,6 +744,38 @@ class InputTests(unittest.TestCase):
         wiz.hung = True
         dome.run(3000)
         self.assertEqual((wiz.resets, dome.server.sessions), (2, 3))
+        wiz.reset()
+        dome.run(3000)
+        self.assertEqual(bytes(wiz.common[0x0F:0x13]), bytes((192, 168, 44, 20)))
+
+    def test_audiostar_error_keeps_the_dome_host(self):
+        def broken(*_):
+            raise OSError(5, "EIO")
+
+        for part in ("uart", "socket"):
+            with self.subTest(part=part):
+                dome = opened()
+                if part == "uart":
+                    dome.plant.handset.any = broken
+                else:
+                    dome.loop.network[2].poll = broken
+                dome.run(5000)
+                self.assertEqual(
+                    (dome.site.lost, dome.site.goal, dome.plant.shutter), (False, None, 1)
+                )
+
+    def test_audiostar_uart_that_fails_to_start_keeps_port_4001_and_is_tried_again(self):
+        dome = Dome()
+        dome.plant.faults["uart"] = True
+        dome.run(3000)
+        self.assertEqual((dome.server.sessions, dome.loop.audio), (1, None))
+        dome.plant.faults["uart"] = False
+        dome.run(1500)
+        wiz = dome.plant.wiz
+        self.assertTrue(wiz.connect(1))
+        wiz.send(1, b":GR#")
+        dome.run(200)
+        self.assertEqual(wiz.sockets[1]["out"], b"12:34:56#")
 
     def test_audiostar_bytes_pass_through_socket_one(self):
         dome = Dome()
@@ -473,6 +824,8 @@ class PanelTests(unittest.TestCase):
         dome.until(lambda: dome.site.snapshot()["shutter_confirmed"], 30000)
         self.assertEqual(dome.plant.shutter, 0)
 
+
+class HeatTests(unittest.TestCase):
     def test_open_ntc_is_reported_and_its_bridge_waits_out_the_restart_guess(self):
         dome = Dome()
         dome.plant.ntc[ROT]["fault"] = "open"
@@ -485,17 +838,6 @@ class PanelTests(unittest.TestCase):
         dome.until(lambda: not dome.site.drive.hot[ROT], 10000)
         self.assertEqual(dome.command("HOME"), "ok")
 
-    def test_driver_that_switches_itself_off_stops_with_its_own_reason(self):
-        dome = slewing()
-        dome.plant.faults["driver"] = ROT
-        dome.until(lambda: dome.site.fault, 1000)
-        dome.run(2000)
-        status = dome.server.status
-        self.assertEqual(status["fault"], "driver_shutdown")
-        self.assertLess(abs(status["driver_flag"]["current_ma"][ROT]), 1000)
-
-
-class HeatTests(unittest.TestCase):
     def test_stiff_dome_rests_the_rotation_bridge_under_its_limit(self):
         dome = opened(rot_friction_a=13.0)
         rests = 0
@@ -536,6 +878,28 @@ class SupplyTests(unittest.TestCase):
 
 
 class EntryTests(unittest.TestCase):
+    def test_watchdog_is_armed_before_the_board_can_fail_to_start(self):
+        dome = Dome()
+        plant = dome.plant
+        machine = plant.machine()
+
+        def missing(*_, **__):
+            raise OSError(19, "ENODEV")
+
+        machine.PWM = missing
+        modules = dict(
+            machine=machine,
+            micropython=SimpleNamespace(kbd_intr=lambda _: None),
+            f1cfg=SimpleNamespace(config=dome.config),
+            esp32=SimpleNamespace(NVS=lambda _: plant.flash),
+            gc=SimpleNamespace(collect=lambda: None),
+            select=SimpleNamespace(),
+        )
+        with patch.dict(sys.modules, modules), patch.object(app, "time", plant.clock):
+            with patch.object(app, "os", WITH_F1CFG), self.assertRaises(OSError):
+                app.run("site")
+        self.assertIsNotNone(plant.wdt)
+
     def test_run_returns_outputs_to_safe_when_the_loop_raises(self):
         dome = Dome()
         plant = dome.plant
@@ -554,9 +918,32 @@ class EntryTests(unittest.TestCase):
             select=SimpleNamespace(),
         )
         with patch.dict(sys.modules, modules), patch.object(app, "time", plant.clock):
-            with self.assertRaises(KeyboardInterrupt), redirect_stdout(StringIO()):
-                app.run("site")
+            with patch.object(app, "os", WITH_F1CFG), self.assertRaises(KeyboardInterrupt):
+                with redirect_stdout(StringIO()):
+                    app.run("site")
         self.assertEqual([plant.level(n) for n in (47, 15, 48, 38)], [0, 0, 0, 0])
+
+    def test_only_a_missing_f1cfg_file_starts_the_defaults(self):
+        def absent(_):
+            raise OSError(2, "ENOENT")
+
+        def start(*args):
+            raise KeyboardInterrupt(configured(args[-1])[1])
+
+        stubs = dict((name, SimpleNamespace()) for name in ("esp32", "machine", "micropython"))
+        for stat, module, problem in (
+            (absent, SimpleNamespace(config=dict(pwm_hz=2500)), ""),
+            (WITH_F1CFG.stat, None, "ModuleNotFoundError"),
+        ):
+            with self.subTest(problem=problem):
+                with (
+                    patch.dict(sys.modules, stubs, f1cfg=module),
+                    patch.object(app, "start", start),
+                    patch.object(app, "os", SimpleNamespace(stat=stat)),
+                    self.assertRaises(KeyboardInterrupt) as raised,
+                ):
+                    app.run("site")
+                self.assertEqual(str(raised.exception).split("(")[0], problem)
 
 
 class SoakTests(unittest.TestCase):
@@ -582,6 +969,7 @@ class SoakTests(unittest.TestCase):
             lambda on: plant.faults.update(jam=on),
             lambda on: plant.faults.update(open_motor=on),
             lambda on: plant.faults.update(slip=0.1 * on),
+            lambda on: plant.faults.update(nvs="full" if on else None),
         )
         end = plant.us + minutes * 60e6
         while plant.us < end:
@@ -595,8 +983,12 @@ class SoakTests(unittest.TestCase):
                 dome.server.queue.append("OPEN" if closed else rng.choice(commands))
             elif event < 0.7:
                 plant.pause_ms = rng.choice((50, 120, 300))
-            elif event < 0.75:
+            elif event < 0.73:
                 plant.expander.nack_reads = rng.randrange(1, 3)
+            elif event < 0.74:
+                plant.expander.nack_writes = 1
+            elif event < 0.75:
+                plant.expander.reset()
             elif event < 0.9:
                 upset = rng.choice(upsets)
                 upset(True)

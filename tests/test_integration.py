@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from firmware.control import Core
 from host.config import validate
 from host.weather import Weather
+from sim.core import Core
 from sim.demo import SITE, Lab
 from sim.simulator import SIM
 
@@ -22,6 +22,7 @@ class Integrated(unittest.TestCase):
         site["commissioned"] = True
         with self.assertRaises(ValueError):
             validate(site)
+        site["lan"] = {"ip": "192.168.12.73", "board_id": "0123456789abcdef"}
         validate(dict(site, **dict(SITE, simulate=False)))
 
     @patch("host.weather.mqtt.Client")

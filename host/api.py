@@ -14,7 +14,7 @@ UID = "37650449-26c8-4ca0-b157-b1bd78d759f7"
 INFO = {
     "name": "DDW Station C",
     "description": "Stationary DDW dome controller",
-    "driverinfo": "USB Pico station",
+    "driverinfo": "Dome controller",
     "driverversion": "0.2.2",
     "interfaceversion": 3,
     "canfindhome": True,
@@ -57,7 +57,7 @@ class Dome:
                 f"<p>Observatory · Alpaca Dome {INFO['driverversion']} · {state}</p>"
                 f"<p>Last controller self-test: {test}</p>"
                 "<p>Read-only. Stop the service before changing the site configuration. "
-                "See docs/integration.md and docs/assembly.md.</p>"
+                "See docs/server.md.</p>"
             )
 
     def retire(self):

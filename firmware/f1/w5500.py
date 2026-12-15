@@ -1,6 +1,7 @@
 """Two polled TCP channels using the W5500 hardware stack. Static IPv4."""
 
 COMMON = 0
+# The 2 KB per socket every reset restores in Sn_RXBUF_SIZE and Sn_TXBUF_SIZE.
 BUFFER = 2048
 
 
@@ -9,48 +10,37 @@ def ipv4(text):
 
 
 class Chip:
-    def __init__(self, spi, cs, reset, clock, cfg, mac):
-        self.spi, self.cs, self.reset, self.clock = spi, cs, reset, clock
-        ip, mask, gateway, peer = (
+    """Reset, answer and setup advance one poll at a time: the loop never waits for the chip."""
+
+    def __init__(self, spi, cs, reset, cfg, mac, now):
+        self.spi, self.cs, self.reset = spi, cs, reset
+        ip, mask, gateway, self.peer = (
             ipv4(cfg[key]) for key in ("ip", "netmask", "gateway", "lan_peer")
         )
-        if not all(len(value) == 4 for value in (ip, mask, gateway, peer)) or peer == ip:
-            raise ValueError("W5500 requires static IPv4 and a separate configured peer")
-        self.peer = peer
         self.settings = gateway + mask + mac + ip
-        self.retry, self.blank = 0, True
-        self.restart()
-        # R81 and C39 delay RSTn by about 10 ms, then the PLL locks within 1 ms.
-        for _ in range(30):
-            if self.answers():
-                break
-            clock.sleep_ms(1)
+        self.retry = 0
+        self.restart(now)
 
     def answers(self):
         return self.read(COMMON, 0x39, 1) == b"\x04"
 
-    def restart(self):
-        # Open drain: only R81 pulls RSTn up, so the chip answers after the C39 delay.
+    def restart(self, now):
+        # The pulse needs 500 µs. Two ms on the loop clock hold RSTn low at least one.
         self.reset(0)
-        self.clock.sleep_ms(2)
-        self.reset(1)
-        self.blank = True
+        self.release_at = now + 2
 
     def recover(self, now):
-        # The loop must not wait out the RC delay: later cycles see the chip once it answers.
         if now >= self.retry:
             self.retry = now + 1000
             self.write(COMMON, 0x00, b"\x80")
-            self.blank = True
             if self.answers():
                 return
-            self.restart()
+            self.restart(now)
         raise OSError("W5500 VERSIONR")
 
     def configure(self):
         self.write(COMMON, 0x01, self.settings)
         self.write(COMMON, 0x19, b"\x07\xd0\x02")
-        self.blank = False
 
     @staticmethod
     def header(block, address, write):
@@ -73,25 +63,32 @@ class Chip:
             self.cs(1)
 
     def linked(self, now):
+        if self.release_at is not None:
+            if now >= self.release_at:
+                # Open drain: only R81 pulls RSTn up, and with C39 the chip answers about 11 ms
+                # later. Until then each poll fails, and the soft reset waits a second.
+                self.reset(1)
+                self.release_at, self.retry = None, now + 1000
+            raise OSError("W5500 RSTn")
         if not self.answers():
             self.recover(now)
-        if self.blank:
+        if self.read(COMMON, 0x1B, 1) != b"\x02":
+            # RCR is 8 after any reset, a brownout of the chip alone included: set it up again.
             self.configure()
         return bool(self.read(COMMON, 0x2E, 1)[0] & 1)
 
 
 class Channel:
     MODE, CR, IR, STATE = 0, 1, 2, 3
-    PORT, PEER = 4, 0x0C
+    PORT, PEER, KEEP_ALIVE = 4, 0x0C, 0x2F
     TX_FREE, TX_PTR, RX_USED, RX_PTR = 0x20, 0x24, 0x26, 0x28
-    CLOSED, INIT, LISTEN, OPENED = 0x00, 0x13, 0x14, 0x17
+    CLOSED, INIT, LISTEN, SYNRECV, OPENED = 0x00, 0x13, 0x14, 0x16, 0x17
     OPEN, LISTEN_CMD, CLOSE, SEND, RECV = 0x01, 0x02, 0x10, 0x20, 0x40
 
     def __init__(self, chip, index, port):
         self.chip, self.reg, self.port = chip, 1 + 4 * index, port
         self.connected = self.waiting = False
         self.epoch = 0
-        self.chip.write(self.reg, 0x1E, b"\x02\x02")
 
     def get(self, address):
         return self.chip.read(self.reg, address, 1)[0]
@@ -125,6 +122,8 @@ class Channel:
                     self.close()
                     return
                 self.put(self.IR, 0x1F)
+                # 60 s in units of 5 s: a peer gone without FIN must not hold the only socket.
+                self.put(self.KEEP_ALIVE, 12)
                 self.connected = True
                 self.epoch += 1
             elif self.waiting:
@@ -143,7 +142,7 @@ class Channel:
             self.put(self.CR, self.OPEN)
         elif state == self.INIT and linked:
             self.put(self.CR, self.LISTEN_CMD)
-        elif state not in (self.CLOSED, self.LISTEN):
+        elif state not in (self.CLOSED, self.LISTEN, self.SYNRECV):
             self.close()
 
     def read(self, limit):

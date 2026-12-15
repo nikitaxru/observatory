@@ -10,7 +10,7 @@
   "ring": null,
   "audiostar": null,
   "verify_exposure_time": true,
-  "usb": "/dev/serial/by-id/SET_ME",
+  "lan": {"ip": null, "board_id": null},
   "telescope": "http://127.0.0.1:11111/api/v1/telescope/0",
   "camera": "http://127.0.0.1:11111/api/v1/camera/0",
   "mqtt": {"host":"weather.invalid","port":8883,"tls":true,"topic":"station/weather","user":"observer"}

@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 from check import netlist
 
-BASE = Path(__file__).resolve().parent.parent / "spice" / "encoder.cir"
+BASE = Path(__file__).resolve().parent / "encoder.cir"
 
 
 def run(xml):
@@ -29,7 +29,9 @@ def run(xml):
         .replace("Cpin gp 0 1.1n", "Cpin gp 0 {cpin}")
     )
     stimulus = re.search(r"^Vphoto .*", source, re.M)[0]
-    cases = list(product((3.0, 3.3, 3.6), (0.99, 1.01), (0.99, 1.01), (0.95, 1.05), (-5, 0, 5), (-50, 50)))
+    cases = list(
+        product((3.0, 3.3, 3.6), (0.99, 1.01), (0.99, 1.01), (0.95, 1.05), (-5, 0, 5), (-50, 50))
+    )
     deck = ["F1 AZ DDW", stimulus, model, ".tran 0.5u 7m"]
     for index, (rail, pull_tol, series_tol, cap_tol, leak, indicator_bias) in enumerate(cases):
         pin = f"gpio{index}"
@@ -72,7 +74,9 @@ def run(xml):
         falling.append(down)
         rising.append(up)
     normal = [index for index, case in enumerate(cases) if case[0] == 3.3]
-    print(f"AZ: {len(cases)} corners PASS; 50/5 µA, 2 nF cable, ±5 µA additional leakage, C0G ±5 %, comparators ±50 nA / 20 pF")
+    print(
+        f"AZ: {len(cases)} corners PASS; 50/5 µA, 2 nF cable, ±5 µA additional leakage, C0G ±5 %, comparators ±50 nA / 20 pF"
+    )
     print(
         f"3.3 V: LOW <= {max(measurements[f'low{i}'] for i in normal):.3f} V, "
         f"HIGH >= {min(measurements[f'high{i}'] for i in normal):.3f} V"

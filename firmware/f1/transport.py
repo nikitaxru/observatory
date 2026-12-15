@@ -4,6 +4,10 @@ import json
 
 from firmware.wire import ABORT, LanReceiver, Receiver, Reply, frame
 
+# A host gone without FIN or RST would hold the only dome port. Three missed polls of a closed
+# dome, one a minute, close the connection so the next host can get in.
+SILENT_MS = 180000
+
 
 class Lines:
     def __init__(self, limit):
@@ -62,6 +66,7 @@ class Usb:
 class Framed:
     def __init__(self, clock, random_bytes, board_id=None):
         self.clock, self.random_bytes, self.board_id = clock, random_bytes, board_id
+        self.epoch = self.heard = None
         self.reset()
 
     def reset(self):
@@ -69,8 +74,7 @@ class Framed:
             LanReceiver(self.clock, self.random_bytes) if self.board_id is not None else Receiver()
         )
         self.lines = Lines(80)
-        self.pending = None
-        self.since = None
+        self.pending = self.since = None
 
     def request(self, site, raw):
         try:
@@ -81,11 +85,19 @@ class Framed:
         packet = site.snapshot()
         packet.update(seq=self.rx.last, session=self.rx.session, reply=reply)
         if self.board_id is not None:
-            packet.update(pico_id=self.board_id, token=self.rx.challenge())
+            packet.update(board_id=self.board_id, token=self.rx.challenge())
         return frame(json.dumps(packet))
 
     def poll(self, channel, site, now):
         self.rx.expired()
+        if self.epoch != channel.epoch:
+            # Counted per connection from its last valid frame: an SPI error does not restart it.
+            self.epoch, self.heard = channel.epoch, now
+        elif now - self.heard >= SILENT_MS:
+            channel.close()
+            self.reset()
+            site.link_lost()
+            return
         if self.pending is not None:
             if channel.send(self.pending):
                 self.pending = None
@@ -102,6 +114,8 @@ class Framed:
         elif lines:
             self.pending = self.request(site, lines[0])
             self.since = now
+            if self.pending is not None:
+                self.heard = now
 
 
 def usb_step(usb, service, site, protocol, now):
@@ -134,7 +148,6 @@ def usb_step(usb, service, site, protocol, now):
                 packet = protocol.request(site, raw)
             if packet:
                 usb.tx.queue(packet, now)
-    usb.tx.pump()
 
 
 class AudioStar:

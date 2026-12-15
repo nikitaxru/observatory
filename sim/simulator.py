@@ -2,9 +2,9 @@
 
 import json
 
-from firmware.control import Core
 from firmware.sensors import delta, tick_delta
 from firmware.wire import Receiver, frame
+from sim.core import Core
 
 SIM = dict(
     ticks=1440,

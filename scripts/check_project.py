@@ -1,12 +1,12 @@
-"""Keep hardware control independent of emulators and check the offline handbook."""
+"""Keep hardware control independent of emulators and check links between documents."""
 
 import ast
 import re
 from pathlib import Path
 
 FORBIDDEN = {
-    "firmware": {"host", "factory", "sim", "tests", "hardware", "scripts"},
-    "host": {"factory", "sim", "tests", "hardware", "scripts"},
+    "firmware": {"host", "sim", "tests", "hardware", "scripts"},
+    "host": {"sim", "tests", "hardware", "scripts"},
     "sim": {"tests", "scripts"},
 }
 
@@ -14,8 +14,6 @@ FORBIDDEN = {
 def check_dependencies():
     for package, blocked in FORBIDDEN.items():
         for path in Path(package).rglob("*.py"):
-            if path.name == "sitecfg.py":
-                continue
             for node in ast.walk(ast.parse(path.read_text())):
                 if isinstance(node, ast.Import):
                     imports = [alias.name for alias in node.names]
@@ -29,13 +27,13 @@ def check_dependencies():
 
 
 def check_links():
-    for path in [Path("README.md"), *Path("docs").rglob("*.md")]:
+    for path in [Path("README.md"), *Path("docs").rglob("*.md"), *Path("hardware").rglob("*.md")]:
         for link in re.findall(r"\]\(([^)]+)\)", path.read_text()):
             if "://" in link:
                 continue
             relative, _, anchor = link.partition("#")
             target = path.parent / relative if relative else path
-            if not target.is_file() or "build" in target.parts:
+            if not target.is_file() or {"build", "output"} & set(target.parts):
                 raise FileNotFoundError(f"{path}: {link}")
             if anchor and target.suffix == ".md":
                 headings = re.findall(r"^#{1,6} (.+)$", target.read_text(), re.M)

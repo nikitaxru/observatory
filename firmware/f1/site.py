@@ -5,27 +5,34 @@ from firmware.f1.service import DIRECTIONS
 from firmware.sensors import Dwell, delta
 
 KEYS = tuple(DIRECTIONS.values())
+OPENING = ("open", "home_open")
 # Above the six inputs MCP23017.read() carries BTS_FAULT, its captured edge and ROT_CONNECTED.
 DRIVER_FLAG, DRIVER_CAPTURED, ROT_LINK = 0x40, 0x80, 0x100
 
 
 class Site:
-    def __init__(self, cfg, memory):
-        self.cfg, self.memory = cfg, memory
+    def __init__(self, cfg, memory, problem=""):
+        self.cfg, self.memory, self.problem = cfg, memory, problem
         self.drive, self.wdi, self.plates = Drive(cfg), Heartbeat(cfg), Plates(cfg)
         self.az, self.guard = Azimuth(cfg), Guard(cfg)
-        self.fault = "" if cfg["bench_verified"] is True else "bench_unverified"
+        if problem:
+            self.fault = "config"
+        else:
+            self.fault = "" if cfg["bench_verified"] is True else "bench_unverified"
         self.protect = self.permit = self.docked = False
         self.last = self.server_at = None
-        self.good = self.server_seen = self.lost = self.closing = False
+        self.good = self.server_seen = self.lost = self.close_owed = False
         self.ready = self.valid = False
         self.cycle_on_time = self.clock_on = False
         self.vm = self.off_level = 0
         self.dry = Dwell(cfg["permit_dwell_ms"])
         # Without VIN_LOG the pendant reads B5 as held, so B5 counts only after VM settles.
         self.steady = Dwell(cfg["b5_toggle_ms"])
-        self.orphan_at = 0
-        self.left_open, self.by_hand = bool(memory.get("open")), bool(memory.get("hand"))
+        self.orphan_at = self.blocked_ms = 0
+        # A missing open mark may be one the flash lost: take the shutter as possibly open.
+        self.left_open = memory.get("open") != 0
+        self.by_hand = bool(memory.get("hand"))
+        self.last_fault, self.restart = memory.text("fault"), False
         self.still = False
         self.az_check = None
         self.rot_link = Dwell(cfg["rot_ready_ms"])
@@ -47,8 +54,10 @@ class Site:
         self.shutter = "unknown"
         self.last_plate = "invalid"
         self.plate_count = 0
+        self.probe_stale = False
         self.loaded, self.low = Dwell(cfg["shutter_loaded_ms"]), Dwell(cfg["shutter_low_ms"])
-        self.saw_load = False
+        self.saw_load = self.full_stroke = False
+        self.travel_ms = None
         self.furthest = self.progress_at = 0
         self.progress_edges = (0, 0)
         self.dead_current = Dwell(cfg["current_check_ms"])
@@ -62,6 +71,15 @@ class Site:
         self.last_plate, self.plate_count = "invalid", 0
         self.docked = False
 
+    def reprobe(self):
+        # Decisions wait for two fresh readings. Commands are still taken on the last plates.
+        self.plates.cancel()
+        self.plate_count = 0
+
+    def confirmed(self):
+        """Two plate readings agree since the last motion, pause or lost input."""
+        return self.plate_count >= 2
+
     def stop(self, hard=False):
         if self.drive.axis == SHUT:
             self.shutter = "unknown"
@@ -74,14 +92,18 @@ class Site:
             self.drive.stop()
 
     def drop(self, hard=False):
-        # The contract: a selector change, an I²C error or lost current drops every queued command.
-        self.closing = False
+        # A hand on the selector takes the axis over, so it also drops the close the server asked for.
+        # An I²C error drops the goal only: one NACK must not leave the dome open.
+        self.close_owed = False
         self.stop(hard)
 
     def closed(self):
-        return self.docked and self.shutter == "closed"
+        return self.confirmed() and self.last_plate == "closed"
 
     def fail(self, error, hard=False):
+        if not self.fault:
+            # Kept over a restart, so the server sees why the controller stopped.
+            self.memory.set_text("fault", error)
         self.stop(hard)
         self.fault = error
         self.permit = False
@@ -97,6 +119,10 @@ class Site:
         self.stop(hard)
 
     def new_goal(self, goal, protect=False):
+        if goal in OPENING:
+            # Each open writes its mark again, so a flash that failed before is tried anew.
+            self.mark(True)
+            self.probe_stale = True
         self.goal, self.protect = goal, protect
         self.goal_at, self.goal_origin = self.last, self.az.count
         self.step_origin = self.leg_limit = self.rest_at = None
@@ -130,17 +156,23 @@ class Site:
             self.lost = True
             self.dry.update(self.last, False)
 
-    def want_close(self):
+    def queue_close(self):
         answer = self.request_close()
         # B5 and the supply only put the server's close off. An axis off the board drops it, as a
         # selector change drops a queued one.
-        self.closing = answer in ("ok", "local_stop", "vm_range")
+        self.close_owed = answer in ("ok", "local_stop", "vm_range")
         return answer
 
     def secure(self):
-        if self.closing and self.closed() and not self.goal:
-            self.closing = False
-        if (self.lost or self.closing or self.buttons & 0x20) and (self.goal or not self.closed()):
+        if not self.goal and not self.confirmed():
+            # The plates are not known yet: an owed close neither clears nor starts. A running
+            # goal still turns into the close.
+            return
+        if self.closed() and not self.goal:
+            self.lost = self.close_owed = False
+        if (self.lost or self.close_owed or self.buttons & 0x20) and (
+            self.goal or not self.closed()
+        ):
             self.request_close()
 
     def orphan(self, now):
@@ -159,31 +191,46 @@ class Site:
         )
 
     def receive(self, cmd, good):
-        if good:
-            # Only a server that permits observing keeps a shutter this controller opened.
-            self.orphan_at = self.last
+        if self.restart:
+            return "busy"
         if self.server_seen and self.last - self.server_at >= self.cfg["lease_ms"]:
             self.link_lost()
-        else:
+        if good:
+            # Only a server that permits observing keeps a shutter this controller opened, and only
+            # it takes back the close owed to a lost link. A handshake or a status read does not.
+            self.orphan_at = self.last
             self.lost = False
         if self.good and not good:
-            self.want_close()
+            self.queue_close()
             self.permit = False
             self.dry.update(self.last, False)
         self.server_seen, self.server_at, self.good = True, self.last, good
-        return self.command(cmd)
+        if cmd != "RESTART":
+            return self.command(cmd)
+        # A dome still coasting through the start would read as turned by hand, and a close put off
+        # by B5 or the supply lives only in RAM.
+        if (
+            self.goal
+            or self.drive.axis is not None
+            or self.last < self.drive.coast_until
+            or ((self.close_owed or self.lost) and not self.fault)
+        ):
+            return "busy"
+        # Only a full start clears a latched fault, after both watchdog channels pass again.
+        self.restart = True
+        return "ok"
 
     def command(self, cmd):
         if not cmd:
             return ""
         if cmd == "STOP":
-            self.closing = False
+            self.lost = self.close_owed = False
             self.stop()
             return "ok"
         if self.fault:
             return "fault"
         if cmd == "CLOSE":
-            return self.want_close()
+            return self.queue_close()
         if self.goal or self.drive.axis is not None or self.manual is not None:
             return "busy"
         if self.by_hand:
@@ -285,7 +332,7 @@ class Site:
         self.last_plate = state
         if state in ("away", "invalid"):
             self.docked = False
-        if self.plate_count < 2:
+        if not self.confirmed():
             return
         edges = (self.az.edges_a, self.az.edges_b)
         if state == "away" and (self.shut_lost or edges == self.home_edges):
@@ -303,11 +350,15 @@ class Site:
             self.docked = True
         if state == "closed":
             self.shutter = "closed"
-            if self.left_open:
-                self.left_open = False
-                self.memory.set("open", 0)
+            # An open waiting for its mark must not see the mark taken back under it.
+            if self.left_open and self.goal not in OPENING:
+                self.mark(False)
         elif state == "home" and self.shutter == "closed":
             self.shutter = "unknown"
+
+    def mark(self, opened):
+        self.left_open = opened
+        self.memory.set("open", int(opened))
 
     def recheck(self):
         if self.by_hand:
@@ -349,8 +400,13 @@ class Site:
             return self.fail("shutter_timeout")
         self.saw_load |= self.loaded.update(now, peak[SHUT] >= self.cfg["shutter_loaded_ma"])
         if self.low.update(now, peak[SHUT] <= self.cfg["shutter_low_ma"] and self.saw_load):
-            if elapsed < self.cfg["shutter_min_ms"]:
-                return self.fail("shutter_early_current_loss")
+            # The stroke ended at the first low sample, not where the dwell confirmed it.
+            self.travel_ms = self.low.since - self.drive.started
+            # Only a stroke from an end is timed. From part way the plates show where it ended.
+            if self.full_stroke and self.travel_ms < self.cfg["shutter_min_ms"]:
+                # The shutter stopped short: unknown, open is refused and a close may still run.
+                # A repeat within the glitch window latches.
+                return self.transient(now, "shutter_early_current_loss")
             direction = self.drive.direction
             self.drive.stop()
             self.goal = "verify_open" if direction > 0 else "verify_close"
@@ -406,6 +462,8 @@ class Site:
         if self.drive.hot[axis]:
             return self.rest(now)
         self.rest_at = None
+        if axis == SHUT and direction > 0 and not self.await_mark():
+            return
         if self.warn_axis != axis:
             self.warn_axis, self.warn_until = axis, now + self.cfg["pre_move_ms"]
         if now < self.warn_until:
@@ -421,13 +479,27 @@ class Site:
                 self.step_origin, self.furthest, self.progress_at = self.az.count, 0, now
                 self.progress_edges = (self.az.edges_a, self.az.edges_b)
             else:
-                if direction > 0 and not self.left_open:
-                    self.left_open = True
-                    self.memory.set("open", 1)
+                self.full_stroke = self.shutter in ("open", "closed")
                 self.shutter = "opening" if direction > 0 else "closing"
                 self.saw_load = False
                 self.loaded.update(now, False)
                 self.low.update(now, False)
+
+    def await_mark(self):
+        """True once SHUT may open: its mark is in flash and the plates were read after it."""
+        if not (self.left_open and self.memory.saved("open")):
+            if self.memory.stalled:
+                # A shutter opened without its mark would not be closed after a restart.
+                self.glitch = "nvs_error"
+                self.stop()
+            # The mark goes to flash with both bridges off. The next cycles check the goal again.
+            return False
+        if self.probe_stale:
+            # Plates read before or during the write may predate a selector moved meanwhile.
+            self.probe_stale = False
+            self.reprobe()
+            return False
+        return True
 
     def buzzer(self, now):
         elapsed = -1 if self.b5_start is None else now - self.b5_start
@@ -439,7 +511,7 @@ class Site:
         )
 
     def plan(self, now):
-        if not self.goal or self.plate_count < 2:
+        if not self.goal or not self.confirmed():
             return
         goal = self.goal
         if self.last_plate == "invalid":
@@ -450,7 +522,7 @@ class Site:
             self.shutter = "open"
             self.stop()
         elif goal == "verify_close":
-            if not self.docked or self.last_plate != "closed":
+            if not self.closed():
                 return self.fail("close_unconfirmed")
             self.stop()
         elif goal == "jog":
@@ -468,10 +540,13 @@ class Site:
                 self.leg_limit = max(round(leg), self.cfg["seek_step_ticks"])
                 self.start_axis(now, ROT, 1 if error > 0 else -1)
         elif self.docked:
-            if goal == "home" or goal == "close" and self.last_plate == "closed":
+            if goal == "home" or goal == "close" and self.closed():
                 self.stop()
-            elif goal == "close" or self.permit and not self.buttons & 0x20:
-                self.start_axis(now, SHUT, -1 if goal == "close" else 1)
+            elif goal == "close":
+                self.start_axis(now, SHUT, -1)
+            elif self.permit and not self.buttons & 0x20 and self.closed():
+                # An open needs two readings of HOME with the shutter closed, up to its start.
+                self.start_axis(now, SHUT, 1)
             else:
                 self.stop()
         elif goal == "open":
@@ -516,12 +591,19 @@ class Site:
         self.watch_hand(now)
         if diagnostic is not None:
             self.diagnose(now, *diagnostic)
-        self.cycle_on_time = previous is None or now - previous <= self.cfg["loop_limit_ms"]
+        pause = 0 if previous is None else now - previous
+        # A flash write runs with both bridges off and holds back no duty.
+        self.cycle_on_time = pause - self.blocked_ms <= self.cfg["loop_limit_ms"]
         if not self.cycle_on_time:
             # The pause may have tripped the hardware watchdog. WDI must not resume a stale duty.
             self.stop(hard=True)
+        if pause > self.cfg["loop_limit_ms"]:
+            # WDI stood still and the watchdog may have cut: a cut seen before a new prime is no
+            # fault. Nobody watched the plates either: they are read anew before any decision.
+            self.wdi.step(now, False)
+            self.reprobe()
         if self.guard.phase is not None and not (
-            self.cycle_on_time and raw is not None and self.vm_ok()
+            pause <= self.cfg["loop_limit_ms"] and raw is not None and self.vm_ok()
         ):
             # A pause, a lost expander or a missing supply spoils the WD levels: start over.
             self.guard.begin(now, 0)
@@ -533,6 +615,13 @@ class Site:
             self.fail(self.guard.fault)
         if not self.fault:
             self.supervise(now, raw)
+        if raw is None:
+            # BTS_FAULT, ROT_CONNECTED, the pendant and the SHUT selector are unknown: EN drops,
+            # also in the soft stop after a fault. HOME and ROT_CONNECTED wait for fresh readings.
+            self.invalidate_probe()
+            self.rot_link.update(now, False)
+            if self.drive.axis is not None:
+                self.stop(hard=True)
         self.inputs_ok = raw is not None
         if self.server_seen and now - self.server_at >= self.cfg["lease_ms"]:
             self.link_lost()
@@ -551,17 +640,7 @@ class Site:
             self.secure()
             self.orphan(now)
             self.revisit(now)
-            if self.goal and now - self.goal_at > (
-                self.cfg["rotate_timeout_ms"]
-                if self.goal in ("rotate", "jog")
-                else self.cfg["seek_timeout_ms"]
-            ):
-                # A stuck pendant key must not latch a fault that would also refuse the close.
-                if self.goal == "jog":
-                    self.glitch = "goal_timeout"
-                    self.stop()
-                else:
-                    self.fail("goal_timeout")
+            self.expire_goal(now)
         self.drive.warm(now, currents)
         if self.drive.axis is not None:
             if not self.fault and not self.drive.stopping:
@@ -620,10 +699,10 @@ class Site:
         # ROT_CONNECTED means something only with INH=0 after a full stop.
         if self.drive.axis is not None or now < self.drive.coast_until:
             return
-        ready = self.rot_link.update(now, raw & ROT_LINK)
-        if self.rot_ready and not ready:
+        linked = raw & ROT_LINK
+        if self.rot_ready and not linked:
             self.drop()
-        self.rot_ready = ready
+        self.rot_ready = self.rot_link.update(now, linked)
 
     def revisit(self, now):
         if self.goal or self.drive.axis is not None or now < self.drive.coast_until:
@@ -637,10 +716,21 @@ class Site:
         elif now - self.guard.passed_at >= self.cfg["wd_test_every_ms"]:
             self.guard.begin(now, 2)
 
+    def expire_goal(self, now):
+        if not self.goal:
+            return
+        limit = "rotate_timeout_ms" if self.goal in ("rotate", "jog") else "seek_timeout_ms"
+        if now - self.goal_at <= self.cfg[limit]:
+            return
+        # A stuck pendant key must not latch a fault that would also refuse the close.
+        if self.goal == "jog":
+            self.glitch = "goal_timeout"
+            self.stop()
+        else:
+            self.fail("goal_timeout")
+
     def supervise(self, now, raw):
         lost = self.no_inputs.update(now, raw is None)
-        if raw is None and self.inputs_ok:
-            self.closing = False
         if not self.valid:
             self.fail("current_sensor", hard=True)
         elif not self.vm_ok():
@@ -663,8 +753,8 @@ class Site:
 
     def idle(self, now, currents, peak, plate_mv):
         if now < self.drive.coast_until or now - self.az.last_edge < self.cfg["coast_ms"]:
-            if self.plates.started is not None:
-                self.invalidate_probe()
+            # Also after a pause: a dome that moved is rechecked when it docks again.
+            self.invalidate_probe()
             return
         self.az.direction(0)
         if self.idle_current.update(now, max(map(abs, currents)) > self.cfg["current_idle_ma"]):
@@ -711,14 +801,21 @@ class Site:
             panel = "disconnected"
         else:
             panel = "recheck" if self.by_hand else "confirmed"
+        # As a commit confirmed it: a mark waiting for its write or a failed commit is not shown.
+        mark = self.memory.get("open")
         return dict(
             mode=mode,
             self_test="ok" if self.ready else "pending",
             fault=self.fault,
+            last_fault=self.last_fault,
+            config=self.problem,
+            nvs_error=self.memory.error,
+            open_mark="unknown" if mark is None else "set" if mark else "clear",
             shutter=self.shutter,
+            shutter_travel_ms=self.travel_ms,
             shutter_confirmed=self.closed() and not busy,
             az=self.azimuth(),
-            home=self.docked,
+            home=self.docked and self.confirmed(),
             protect=self.protect,
             permit=self.permit,
             busy=busy,

@@ -164,17 +164,37 @@ CONTRACT = {
 # Supply fuse and electrically represented parts of the external panel.
 OFF_BOARD = frozenset({"F2", "F6", "SW25", "SW26", "SW27", "SW28", "X1", "X2", "X3"})
 LINKS = {"JP1": ("V5_RAW", "V5")}
-CONTRACT.update({
-    "TP25": "ROT_IS",
-    "TP27": "SH_IS",
-    "TP29": "I2C_INT_N",
-    **{ref: " ".join(nets) for ref, nets in LINKS.items()},
-    **{f"TP{pin}": net for pin, net in enumerate((
-        "VIN_LOG", "V5", "V33", "GND", "WDI", "BRIDGE_OE_N", "VM_ADC",
-        "ENC_A", "ENC_B", "ROT_RPWM_DRV", "ROT_LPWM_DRV", "ROT_EN",
-        "SH_RPWM_DRV", "SH_LPWM_DRV", "SH_EN",
-    ), 10)},
-})
+CONTRACT.update(
+    {
+        "TP25": "ROT_IS",
+        "TP27": "SH_IS",
+        "TP29": "I2C_INT_N",
+        **{ref: " ".join(nets) for ref, nets in LINKS.items()},
+        **{
+            f"TP{pin}": net
+            for pin, net in enumerate(
+                (
+                    "VIN_LOG",
+                    "V5",
+                    "V33",
+                    "GND",
+                    "WDI",
+                    "BRIDGE_OE_N",
+                    "VM_ADC",
+                    "ENC_A",
+                    "ENC_B",
+                    "ROT_RPWM_DRV",
+                    "ROT_LPWM_DRV",
+                    "ROT_EN",
+                    "SH_RPWM_DRV",
+                    "SH_LPWM_DRV",
+                    "SH_EN",
+                ),
+                10,
+            )
+        },
+    }
+)
 DDW_DIRECTIONS = ("CW", "CCW", "OPEN", "CLOSE")
 CONTRACT.update(
     {
@@ -208,7 +228,14 @@ CONTRACT.update(
 )
 PWM_DRIVE = ("ROT_RPWM_DRV", "ROT_LPWM_DRV", "SH_RPWM_DRV", "SH_LPWM_DRV")
 HAND_FILTERS = tuple(
-    (f"HC_KEY_{name}", f"HC_{name}_SENSE", f"R{301 + 2*i}", f"R{302 + 2*i}", f"D{300 + i}", f"C{304 + i}")
+    (
+        f"HC_KEY_{name}",
+        f"HC_{name}_SENSE",
+        f"R{301 + 2 * i}",
+        f"R{302 + 2 * i}",
+        f"D{300 + i}",
+        f"C{304 + i}",
+    )
     for i, name in enumerate(DDW_DIRECTIONS)
 ) + (
     ("HC_B5", "UNI_N", "R309", "R310", "D304", "C301"),
@@ -271,15 +298,18 @@ for axis, offset, bridge, a, b in (
 ):
     for half, ref, out in (("R", bridge, axis + "_R_OUT"), ("L", bridge + 2, b)):
         CONTRACT[f"U{ref}"] = (
-            f"PGND {axis}_{half}PWM_IN_BTS {axis}_INH {out} "
-            f"{axis}_{half}_SR {axis}_IS VM {out}"
+            f"PGND {axis}_{half}PWM_IN_BTS {axis}_INH {out} {axis}_{half}_SR {axis}_IS VM {out}"
         )
         VALUES[f"U{ref}"] = "BTS7960B"
     CONTRACT[f"U{bridge + 1}"] = (
         f"{axis}_R_OUT {axis}_R_OUT {a} {a} GND {axis}_ACS_CF {axis}_I_RAW V5"
     )
     VALUES[f"U{bridge + 1}"] = "ACS712ELCTR-20A-T"
-    for number, suffix, value in ((22, "LPWM_IN_BTS", "4.7"), (23, "RPWM_IN_BTS", "4.7"), (24, "INH", "3.0")):
+    for number, suffix, value in (
+        (22, "LPWM_IN_BTS", "4.7"),
+        (23, "RPWM_IN_BTS", "4.7"),
+        (24, "INH", "3.0"),
+    ):
         CONTRACT[f"R{number + offset}"] = f"{axis}_{suffix} GND"
         VALUES[f"R{number + offset}"] = f"{value} kΩ / 1%"
     for i, half in enumerate(("R", "L"), 1):
@@ -373,11 +403,21 @@ def netlist(path: Path) -> tuple[dict[tuple[str, str], str], dict[str, tuple[str
             nodes[key] = name
             if key[0] == "U34":
                 physical = int(key[1])
-                port = f"GPA{physical - 21}" if 21 <= physical <= 28 else f"GPB{physical - 1}" if physical <= 8 else None
+                port = (
+                    f"GPA{physical - 21}"
+                    if 21 <= physical <= 28
+                    else f"GPB{physical - 1}"
+                    if physical <= 8
+                    else None
+                )
                 if port and node.get("pinfunction", "").removesuffix(f"_{physical}") != port:
-                    raise ValueError(f"U34.{physical}: expected physical {port}, found {node.get('pinfunction')}")
+                    raise ValueError(
+                        f"U34.{physical}: expected physical {port}, found {node.get('pinfunction')}"
+                    )
                 if physical in (8, 28) and "output" not in node.get("pintype", ""):
-                    raise ValueError(f"U34.{physical}: expected selector address on an output-only pin")
+                    raise ValueError(
+                        f"U34.{physical}: expected selector address on an output-only pin"
+                    )
             if key[0] == "U30":
                 pin = int(key[1])
                 function = re.match(r"GPIO(\d+)(?:_|$)", node.get("pinfunction", ""))
@@ -424,6 +464,7 @@ def check_links(nodes):
 
 def check_unused_inputs(nodes, items):
     """An idle channel must never be hard-fed from a different power domain."""
+
     def net(ref, pin):
         return nodes[ref, str(pin)]
 
@@ -448,14 +489,20 @@ def check_unused_inputs(nodes, items):
                 if value == "LM2903BIDR" and divider:
                     top, bottom = divider
                     actual = {key for key, name in nodes.items() if name == bias}
-                    if (items[top][0] == "40.2 kΩ" and items[bottom][0] == "10 kΩ"
-                            and net(top, 1) == "V5" and net(bottom, 2) == "GND"
-                            and actual == {(top, "2"), (bottom, "1"), (ref, "2"), (ref, str(pin))}):
+                    if (
+                        items[top][0] == "40.2 kΩ"
+                        and items[bottom][0] == "10 kΩ"
+                        and net(top, 1) == "V5"
+                        and net(bottom, 2) == "GND"
+                        and actual == {(top, "2"), (bottom, "1"), (ref, "2"), (ref, str(pin))}
+                    ):
                         continue
                 raise ValueError(f"{ref}.{pin}: idle/fixed input on {bias} with package on {rail}")
     if (packages, unused, fixed) != (7, 8, 2):
         raise ValueError("comparator/buffer channel inventory changed; review input supply domains")
-    print(f"Power domains: {packages} comparator/buffer packages, {unused} unused and {fixed} fixed inputs")
+    print(
+        f"Power domains: {packages} comparator/buffer packages, {unused} unused and {fixed} fixed inputs"
+    )
 
 
 def check_smd_pinout(nodes, items):
@@ -467,7 +514,9 @@ def check_smd_pinout(nodes, items):
         if ref in items and (items[ref][1].startswith(packages) or ref == "U56")
     }
     seen = set()
-    with Path(__file__).with_name("smd-pinout.csv").open(encoding="utf-8-sig", newline="") as stream:
+    with (
+        Path(__file__).with_name("smd-pinout.csv").open(encoding="utf-8-sig", newline="") as stream
+    ):
         for row in csv.DictReader(stream, delimiter=";"):
             ref, pin = key = row["Позиция"], row["Номер вывода"]
             if key not in expected or key in seen:
@@ -483,6 +532,7 @@ def check_smd_pinout(nodes, items):
         raise ValueError(f"unreviewed physical package pins: {sorted(expected - seen)}")
     return len(seen)
 
+
 def check(path: Path) -> None:
     nodes, items = netlist(path)
     check_links(nodes)
@@ -490,9 +540,46 @@ def check(path: Path) -> None:
     logic = {ref for ref, (value, _) in items.items() if value.startswith(LOGIC_PREFIXES)}
     if logic != {"U15", "U16", "U57"}:
         raise ValueError(f"expected three logic packages, found {sorted(logic)}")
-    forbidden = {"Q0", "U2", "U6", "U7", "U8", "U9", "U13", "U14", "SW1", "F3", "F4", "F5", "SW2", "SW3", "R82", "U40", "JP3", "J11", "J12", "J13", "J14", "J15", "J16", "J17"}
+    forbidden = {
+        "Q0",
+        "U2",
+        "U6",
+        "U7",
+        "U8",
+        "U9",
+        "U13",
+        "U14",
+        "SW1",
+        "F3",
+        "F4",
+        "F5",
+        "SW2",
+        "SW3",
+        "R82",
+        "U40",
+        "JP3",
+        "J11",
+        "J12",
+        "J13",
+        "J14",
+        "J15",
+        "J16",
+        "J17",
+    }
     forbidden |= {
-        "J18", "J19", "J20", "K25", "Q46", "JP2", "U35", "R300", "R320", "R321", "R330", "R331", "R335",
+        "J18",
+        "J19",
+        "J20",
+        "K25",
+        "Q46",
+        "JP2",
+        "U35",
+        "R300",
+        "R320",
+        "R321",
+        "R330",
+        "R331",
+        "R335",
         *(f"Q{i}" for i in range(30, 35)),
         *(f"D{i}" for i in range(306, 320)),
         *(f"R{i}" for i in (*range(322, 330), *range(336, 344))),
@@ -529,12 +616,32 @@ def check(path: Path) -> None:
             ("R319", "1"),
             ("TP10", "1"),
         },
-        "VIN_FUSED": {("F2", "2"), ("CE2", "1"), ("J1", "1"), ("J2", "1"), ("D54", "1"), ("R232", "1"), ("F1", "1"), ("X1", "1")},
+        "VIN_FUSED": {
+            ("F2", "2"),
+            ("CE2", "1"),
+            ("J1", "1"),
+            ("J2", "1"),
+            ("D54", "1"),
+            ("R232", "1"),
+            ("F1", "1"),
+            ("X1", "1"),
+        },
         "VM": {
-            ("J2", "2"), ("D2", "1"), ("CE520", "1"), ("CE530", "1"),
-            ("U10", "7"), ("U12", "7"), ("U20", "7"), ("U22", "7"),
-            ("C601", "1"), ("C602", "1"), ("C701", "1"), ("C702", "1"),
-            ("R234", "1"), ("R4", "1"), ("F6", "1"),
+            ("J2", "2"),
+            ("D2", "1"),
+            ("CE520", "1"),
+            ("CE530", "1"),
+            ("U10", "7"),
+            ("U12", "7"),
+            ("U20", "7"),
+            ("U22", "7"),
+            ("C601", "1"),
+            ("C602", "1"),
+            ("C701", "1"),
+            ("C702", "1"),
+            ("R234", "1"),
+            ("R4", "1"),
+            ("F6", "1"),
         },
         "ROT_IS": {("U10", "6"), ("U12", "6"), ("R561", "1"), ("R562", "1"), ("TP25", "1")},
         "SH_IS": {("U20", "6"), ("U22", "6"), ("R571", "1"), ("R572", "1"), ("TP27", "1")},
@@ -559,14 +666,20 @@ def check(path: Path) -> None:
         if members != {(driver, pin), (pad, "1"), (tp, "1")}:
             raise ValueError(f"unexpected drive nets on {net}: {members}")
     for net, buffer, buffer_pin, pad, probe in zip(
-        PWM_DRIVE, ("U15", "U15", "U16", "U16"), ("3", "6", "3", "6"),
-        ("R601", "R602", "R701", "R702"), ("TP19", "TP20", "TP22", "TP23"), strict=True,
+        PWM_DRIVE,
+        ("U15", "U15", "U16", "U16"),
+        ("3", "6", "3", "6"),
+        ("R601", "R602", "R701", "R702"),
+        ("TP19", "TP20", "TP22", "TP23"),
+        strict=True,
     ):
         members = {key for key, name in nodes.items() if name == net}
         if members != {(buffer, buffer_pin), (pad, "1"), (probe, "1")}:
             raise ValueError(f"unexpected drive nets on {net}: {members}")
     grounds = [
-        ref for ref, (_, footprint) in items.items() if "Star" in footprint
+        ref
+        for ref, (_, footprint) in items.items()
+        if "Star" in footprint
         and any(name == "GND" for (position, _), name in nodes.items() if position == ref)
         and any(name == "PGND" for (position, _), name in nodes.items() if position == ref)
     ]
@@ -577,13 +690,16 @@ def check(path: Path) -> None:
     if dnp != {"R319"}:
         raise ValueError(f"unexpected population status: {sorted(dnp)}")
     off_board = {
-        item.get("ref") for item in components
+        item.get("ref")
+        for item in components
         if item.find("property[@name='exclude_from_board']") is not None
         and not item.get("ref", "").startswith("#")
     }
     if off_board != OFF_BOARD:
         raise ValueError(f"unexpected harness positions: {sorted(off_board ^ OFF_BOARD)}")
-    missing = {ref for ref, (_, footprint) in items.items() if ref not in off_board and not footprint}
+    missing = {
+        ref for ref, (_, footprint) in items.items() if ref not in off_board and not footprint
+    }
     if missing:
         raise ValueError(f"on-board symbols missing footprints: {sorted(missing)}")
     for ref, value in VALUES.items():
@@ -617,9 +733,20 @@ def check(path: Path) -> None:
         "SW1": ("ALL STOP · DC ≥20 А", "Наличие подтверждается", ""),
     }:
         raise ValueError(f"unexpected external BOM positions: {external}")
-    if any(selected.get(ref) != status for ref, status in {"F2": "Подбор", "D2": "Наличие проверить", "U54": "Наличие проверить"}.items()):
+    if any(
+        selected.get(ref) != status
+        for ref, status in {
+            "F2": "Подбор",
+            "D2": "Наличие проверить",
+            "U54": "Наличие проверить",
+        }.items()
+    ):
         raise ValueError(f"unexpected open BOM positions: {selected}")
-    with Path(__file__).with_name("smd-sourcing.csv").open(encoding="utf-8-sig", newline="") as stream:
+    with (
+        Path(__file__)
+        .with_name("smd-sourcing.csv")
+        .open(encoding="utf-8-sig", newline="") as stream
+    ):
         sourcing = list(csv.DictReader(stream, delimiter=";"))
     sourced = set()
     for row in sourcing:
@@ -628,7 +755,10 @@ def check(path: Path) -> None:
             raise ValueError(f"SMD sourcing quantities or duplicate references: {refs}")
         for ref in refs:
             value, footprint = items[ref]
-            if value != row["Номинал"] or footprint.split(":")[1] != row["Корпус / посадочное место"]:
+            if (
+                value != row["Номинал"]
+                or footprint.split(":")[1] != row["Корпус / посадочное место"]
+            ):
                 raise ValueError(f"{ref}: source selection differs from the KiCad part")
         sourced.update(refs)
     if sourced.intersection(off_board):

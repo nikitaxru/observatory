@@ -1,5 +1,7 @@
 """Times in milliseconds, duty in percent, current in milliamps."""
 
+from firmware.f1.w5500 import ipv4
+
 DEFAULTS = dict(
     bench_verified=False,
     ticks_per_turn=0,
@@ -31,7 +33,7 @@ DEFAULTS = dict(
     overload_ma=16000,
     overload_stop_ms=60,
     overload_cut_ms=80,
-    # Bridge heat model from the F1 design notes, tuned on the bench: 45 °C air plus 5 K from the
+    # Bridge heat model from hardware/f1/design.md, tuned on the bench: 45 °C air plus 5 K from the
     # neighbours, the hot low side, tab to air, Rca·C and junction to case. 10 A settles at 113 °C.
     # Rest begins 5 K under the 125 °C limit: the ramp-down from full duty lasts up to a second
     # and a stiff dome keeps drawing through it, which adds 2.6 K at 14 A and 4.5 K at 16 A.
@@ -76,7 +78,8 @@ DEFAULTS = dict(
     seek_step_ticks=0,
     # Full-duty stopping distance with margin: legs end this far short of HOME or a target.
     lead_deg=10,
-    seek_timeout_ms=180000,
+    # Covers a search by steps over a whole turn, about 250 s on the model, twice over.
+    seek_timeout_ms=600000,
     stall_ms=2000,
     rotate_timeout_ms=120000,
     az_tolerance=2,
@@ -105,6 +108,30 @@ DEFAULTS = dict(
     audiostar_port=4002,
     audiostar_baud=9600,
 )
+NETWORK = ("ip", "netmask", "gateway", "lan_peer", "audiostar_port", "audiostar_baud")
+DOME_PORT = 4001
+
+
+def configured(load):
+    """The calibration and "", or defaults that move nothing and the reason /f1cfg.py failed.
+
+    load returns the module, or None when there is no /f1cfg.py. An import failing inside the file
+    is a broken setting. The network settings are kept when they hold on their own, so the server
+    reads the reason.
+    """
+    try:
+        module = load()
+        config = {} if module is None else module.config
+    except Exception as error:
+        return calibration(), repr(error)
+    try:
+        return calibration(config), ""
+    except Exception as error:
+        problem = repr(error)
+    try:
+        return calibration(dict((key, config[key]) for key in NETWORK if key in config)), problem
+    except Exception:
+        return calibration(), problem
 
 
 def calibration(overrides=None):
@@ -179,6 +206,25 @@ def calibration(overrides=None):
         and 0 < cfg["lead_deg"] < 90
     ):
         raise ValueError("measure full-turn count and stationary HOME search increment")
+    addresses = [ipv4(cfg[key]) for key in ("ip", "netmask", "gateway", "lan_peer")]
+    if cfg["ip"] and (
+        not all(len(address) == 4 for address in addresses) or addresses[0] == addresses[3]
+    ):
+        raise ValueError("W5500 requires static IPv4 and a separate configured peer")
+    # MicroPython takes only whole numbers for a PWM frequency, a TCP port and a UART speed.
+    if not (
+        all(type(cfg[key]) is int for key in ("pwm_hz", "audiostar_port", "audiostar_baud"))
+        and 0 < cfg["audiostar_port"] < 65536
+        and cfg["audiostar_port"] != DOME_PORT
+        and cfg["audiostar_baud"] > 0
+    ):
+        raise ValueError("pwm_hz, audiostar_port and audiostar_baud must be whole and in range")
     if cfg["bench_verified"] is True and not cfg["rot_deg_s_per_v"] > 0:
         raise ValueError("measure the rotation pace with both motors")
+    # Each search step stands for the coast and two plate readings. A close may search a whole
+    # turn by steps and then run the shutter, so the goal timer must hold that twice.
+    standing = cfg["coast_ms"] + 4 * cfg["probe_ms"]
+    steps = cfg["ticks_per_turn"] / cfg["seek_step_ticks"] if cfg["bench_verified"] is True else 0
+    if cfg["seek_timeout_ms"] < 2 * steps * standing + cfg["shutter_timeout_ms"]:
+        raise ValueError("seek_timeout_ms is shorter than a search by steps over a whole turn")
     return cfg

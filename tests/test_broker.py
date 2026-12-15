@@ -1,4 +1,4 @@
-"""Isolated Mosquitto, Alpaca and Pico. No access to the site's broker or equipment."""
+"""Isolated Mosquitto, Alpaca and the board. No access to the site's broker or equipment."""
 
 import json
 import socket

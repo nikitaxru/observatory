@@ -13,13 +13,9 @@ dependencies = [
 
 [project.optional-dependencies]
 vision = ["opencv-python-headless>=4.10,<5"]
-pico = [
-    "littlefs-python==0.19.2",
-]
 
 [dependency-groups]
 dev = [
-    "markdown==3.10.2",
     "mpy-cross==1.29.0.post2",
     "ruff==0.17.7",
 ]
@@ -30,7 +26,7 @@ package = false
 [tool.ruff]
 line-length = 100
 target-version = "py313"
-extend-exclude = ["build", ".local", "firmware/sitecfg.py"]
+extend-exclude = ["build", ".local"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I"]

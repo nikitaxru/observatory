@@ -11,7 +11,7 @@ from io import StringIO
 from math import exp, floor, sqrt
 from types import SimpleNamespace
 
-from firmware.f1.app import Loop
+from firmware.f1.app import start
 from firmware.f1.board import (
     ADC_PINS,
     AZ_PINS,
@@ -20,22 +20,21 @@ from firmware.f1.board import (
     PROBE_PIN,
     WDI_PIN,
     WIZ_RESET_PIN,
-    Board,
 )
 from firmware.f1.motion import ROT, SHUT
-from firmware.f1.settings import calibration
-from firmware.sensors import Quadrature, delta
+from firmware.sensors import delta
 from firmware.wire import decode, frame
 
 TICKS = 1 << 30
 STEP_US = 1000
 CS_PIN = 10
 PEER = bytes((192, 168, 44, 10))
-# Contract figures: watchdog window 0.20-0.45 s, WD levels, divider scales, the NTC divider, VM
-# capacitance at -20 % with and without CE2, the J1 limit for an unreset DLED (its OVP is not
-# specified), the 0.5 mH winding example and the two-node bridge heat model. Motor, dome and
-# shutter figures are assumptions, as is is_flag_a: kILIS at its 5000 bound lifts IS over the
-# BTS_FAULT threshold near 16.5 A. WD2 drops wd_skew_ms after WD1.
+# hardware/f1/firmware-contract.md: watchdog window 0.20-0.45 s, WD levels, divider scales and
+# the NTC divider. hardware/f1/design.md: VM capacitance at -20 % with and without CE2, the J1
+# limit for an unreset DLED (its OVP is not specified), the 0.5 mH winding example and the
+# two-node bridge heat model. Motor, dome and shutter figures are assumptions, as is is_flag_a:
+# kILIS at its 5000 bound lifts IS over the BTS_FAULT threshold near 16.5 A. WD2 drops
+# wd_skew_ms after WD1.
 PLANT = dict(
     psu_v=12.0,
     ovp_v=13.3,
@@ -47,6 +46,7 @@ PLANT = dict(
     wdi_charge_ms=150,
     boot_ms=1200,
     gc_ms=1,
+    flash_ms=5,
     trip_a=18.0,
     trip_ms=20,
     ambient_c=50.0,
@@ -81,7 +81,7 @@ SITE = dict(
     ip="192.168.44.20",
     lan_peer="192.168.44.10",
 )
-# Plate ΔADC midpoints and half-widths at the ±50 µA leakage bound of plates.py.
+# Plate ΔADC midpoints and half-widths at the ±50 µA leakage bound of hardware/f1/plates.py.
 SPANS = dict(away=(898, 14), home=(712, 14), closed=(331.5, 6.5))
 WATCHED = (DRIVE_PINS[ROT][2], DRIVE_PINS[SHUT][2], PROBE_PIN)
 INPUTS = ("cw", "ccw", "open", "close", "b5", "contact")
@@ -123,11 +123,15 @@ class Pin:
 
 class PWM:
     def __init__(self, pin, freq, duty_u16):
+        if type(freq) is not int:
+            raise TypeError("can't convert float to int")
         self.number = pin.number
         self.plant.periods[self.number] = 1000000 // freq
         self.duty_u16(duty_u16)
 
     def duty_u16(self, value):
+        if type(value) is not int:
+            raise TypeError("can't convert float to int")
         self.plant.pwm[self.number] = value
         self.plant.check_outputs()
 
@@ -147,6 +151,30 @@ class ADC:
     def read_uv(self):
         self.plant.advance(10)
         return min(self.plant.adc(self.number), int(self.top * 1e6))
+
+
+class Quadrature:
+    table = (0, 1, -1, 2, -1, 0, 2, 1, 1, 2, 0, -1, 2, -1, 1, 0)
+
+    def __init__(self, initial):
+        self.prev = initial
+        self.count = 0
+        self.edges_a = self.edges_b = 0
+        self.error = False
+
+    def edge(self, state):
+        # Monotonic counters retain activity even when +1 and -1 cancel before the next poll.
+        changed = self.prev ^ state
+        if changed & 2:
+            self.edges_a = (self.edges_a + 1) & 0xFFFFFF
+        if changed & 1:
+            self.edges_b = (self.edges_b + 1) & 0xFFFFFF
+        change = self.table[self.prev * 4 + state]
+        self.prev = state
+        if change == 2:
+            self.error = True
+        else:
+            self.count = (self.count + change) & 0xFFFFFF
 
 
 class Unit:
@@ -196,7 +224,7 @@ class Clock:
 
 
 class Expander:
-    """MCP23017 at 0x20 by the Rev 8 map. INTA is unwired, so a GPA6 change waits in INTF/INTCAP.
+    """MCP23017 at 0x20 by the Rev 8 map. INTA ends at TP29, so a GPA6 change waits in INTF/INTCAP.
 
     GPA7 and GPB7 address U56. Its output settles 5 ms after a change and the first conversion
     after that still holds the previous channel.
@@ -226,10 +254,13 @@ class Expander:
         if address != 0x20 or self.nack_reads:
             self.nack_reads = max(0, self.nack_reads - 1)
             raise OSError(19)
-        assert register == 0x0E and length == 6
-        flags, captured = self.registers[0x0E], self.registers[0x10]
-        self.registers[0x0E] = 0
-        return bytes((flags, 0, captured, 0, *self.ports()))
+        assert register == 0x0A and length == 10
+        registers = self.registers
+        flags, captured, iocon = registers[0x0E], registers[0x10], registers[0x0A]
+        registers[0x0E] = 0
+        return bytes(
+            (iocon, iocon, registers[0x0C], registers[0x0D], flags, 0, captured, 0, *self.ports())
+        )
 
     def ports(self):
         plant = self.plant
@@ -245,6 +276,11 @@ class Expander:
         if self.registers[0x04] & 0x40 and not self.registers[0x0E] & 0x40:
             self.registers[0x0E] = 0x40
             self.registers[0x10] = self.ports()[0] & ~0x40 | 0x40 * level
+
+    def interrupt_level(self):
+        """TP29, I2C_INT_N under R334. ODR overrides INTPOL; an active driver follows INTPOL."""
+        active_high = self.registers[0x0A] & 0x06 == 0x02
+        return bool(self.registers[0x0E]) == active_high
 
     def channel(self):
         driven = [
@@ -265,9 +301,10 @@ class Expander:
 
 
 class Flash:
-    """ESP32 NVS namespace: i32 keys survive resets and power loss once committed."""
+    """ESP32 NVS namespace: i32 and blob keys survive resets and power loss once committed."""
 
-    def __init__(self):
+    def __init__(self, plant):
+        self.plant = plant
         self.stored, self.pending = {}, {}
 
     def get_i32(self, key):
@@ -277,9 +314,19 @@ class Flash:
         return values[key]
 
     def set_i32(self, key, value):
+        if self.plant.faults["nvs"] == "full":
+            raise OSError(-0x1105, "ESP_ERR_NVS_NOT_ENOUGH_SPACE")
         self.pending[key] = value
 
+    def get_blob(self, key, buffer):
+        value = self.get_i32(key)
+        buffer[: len(value)] = value
+        return len(value)
+
+    set_blob = set_i32
+
     def commit(self):
+        self.plant.advance(self.plant.figures["flash_ms"] * 1000)
         self.stored.update(self.pending)
         self.pending = {}
 
@@ -319,7 +366,12 @@ class Wiz:
             self.held_since = None
 
     def silent(self):
-        return self.hung or self.held_since is not None or self.plant.us < self.ready_at
+        return (
+            self.plant.faults["w5500"]
+            or self.hung
+            or self.held_since is not None
+            or self.plant.us < self.ready_at
+        )
 
     def select(self, active):
         self.header = None if active else False
@@ -444,9 +496,9 @@ class Handset:
 class Server:
     """The observatory PC on socket 0: one framed request per period, LAN token echoed."""
 
-    def __init__(self, plant, period_ms=1000):
-        self.plant, self.period = plant, period_ms
-        self.online = self.good = True
+    def __init__(self, plant):
+        self.plant = plant
+        self.online = True
         self.sessions = 0
         self.queue, self.replies = [], []
         self.status = self.session = self.sent = None
@@ -478,12 +530,12 @@ class Server:
         elif self.sent is None and now >= self.due:
             command = self.queue.pop(0) if self.queue else ""
             self.seq += 1
-            body = f"{self.session},{self.seq},{int(self.good)},{self.token},{command}"
+            body = f"{self.session},{self.seq},1,{self.token},{command}"
             self.request(now, body, command)
 
     def request(self, now, body, command):
         self.plant.wiz.send(0, frame(body))
-        self.sent, self.due = (now, command), now + self.period
+        self.sent, self.due = (now, command), now + 1000
 
 
 class Plant:
@@ -520,6 +572,10 @@ class Plant:
             driver=None,
             open_rot=False,
             open_shut=False,
+            nvs=None,
+            spi=False,
+            uart=False,
+            w5500=False,
         )
         self.leak_ua = 0
         self.plate_span = None
@@ -531,7 +587,7 @@ class Plant:
         self.wdi_edge = self.wdi_run = -(10**12)
         self.enabled = [False, False]
         self.direction = [0, 0]
-        self.flash = Flash()
+        self.flash = Flash(self)
         self.esp_reset()
 
     def note(self, text):
@@ -550,13 +606,29 @@ class Plant:
             PWM=bound(PWM, self),
             ADC=bound(ADC, self),
             I2C=lambda *_, **__: self.expander,
-            SPI=lambda *_, **__: self.wiz,
-            UART=lambda *_, **__: self.handset,
+            SPI=self.spi,
+            UART=self.uart,
             Encoder=lambda _, a, b, **__: self.unit(a, b),
             Counter=lambda _, pin, **__: self.unit(pin),
             WDT=self.arm,
+            reset=self.soft_reset,
             unique_id=lambda: b"\x24\x6f\x28\x01\x02\x03",
         )
+
+    def spi(self, *_, **__):
+        if self.faults["spi"]:
+            raise OSError(19, "ENODEV")
+        return self.wiz
+
+    def uart(self, *_, **__):
+        if self.faults["uart"]:
+            raise OSError(19, "ENODEV")
+        return self.handset
+
+    def open_flash(self):
+        if self.faults["nvs"] == "open":
+            raise OSError(-0x1101, "ESP_ERR_NVS_NOT_INITIALIZED")
+        return self.flash
 
     def unit(self, *pins):
         self.units.append(Unit(self, pins))
@@ -829,6 +901,13 @@ class Plant:
             self.wiz.reset()
             self.restart("supply lost")
 
+    def soft_reset(self):
+        if any(self.level(DRIVE_PINS[axis][2]) for axis in (ROT, SHUT)):
+            raise Violation("machine.reset with a bridge enabled")
+        if any(socket["regs"][2] & 0x10 for socket in self.wiz.sockets):
+            raise Violation("machine.reset before the firmware saw SEND_OK")
+        self.restart("machine.reset")
+
     def restart(self, reason):
         self.note(reason)
         self.esp_reset()
@@ -857,9 +936,18 @@ class Dome:
 
     def boot(self):
         plant = self.plant
-        board = Board(plant.machine(), plant.clock, calibration(self.config), plant.flash)
+        micropython = SimpleNamespace(kbd_intr=lambda _: None)
         with redirect_stdout(StringIO()) as console:
-            self.loop = Loop(board, "site", SimpleNamespace(kbd_intr=lambda _: None), None, self.gc)
+            self.loop = start(
+                "site",
+                plant.machine(),
+                plant.clock,
+                plant.open_flash,
+                micropython,
+                None,
+                self.gc,
+                lambda: SimpleNamespace(config=self.config),
+            )
         self.booted_at = plant.us // 1000
         plant.note("firmware started: " + console.getvalue().strip())
 

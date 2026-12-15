@@ -142,17 +142,22 @@ def elements(parts, c, fault):
             sign = c.resistance
             if a.endswith("_ref"):
                 sign *= -1
-            factor = 1 + sign * .017
+            factor = 1 + sign * 0.017
             if a.endswith("_cap") and b.endswith("_sense"):
-                factor *= 1 - c.sense_ratio * .017
+                factor *= 1 - c.sense_ratio * 0.017
             if a.endswith("_sense") and b == "0":
-                factor *= 1 + c.sense_ratio * .017
+                factor *= 1 + c.sense_ratio * 0.017
             yield f"{ref} {a} {b} {n * factor}"
         elif ref.startswith("C"):
             a, b = nodes
             nominal = quantity(value)
-            factor = (1 + .10 * c.capacitance if value.startswith("1 µF") else
-                      (.30/.47 if c.fast_charge < 0 else .60/.47) if value == "470 nF" else 1)
+            factor = (
+                1 + 0.10 * c.capacitance
+                if value.startswith("1 µF")
+                else (0.30 / 0.47 if c.fast_charge < 0 else 0.60 / 0.47)
+                if value == "470 nF"
+                else 1
+            )
             yield f"{ref} {a} {b} {nominal * factor}"
             if value.startswith("1 µF"):
                 # The PET part specifies 1250 MΩ at 20 °C. Also stress
@@ -179,12 +184,12 @@ def elements(parts, c, fault):
                 # near-threshold allowance at the worst comparator VOL of 0.55 V.
                 yield f"Boff_{ref} {y} {e} I=250u*tanh(V({y},{e})/.5)"
             else:
-                yield f"{ref} {y} {x} {e} {'N3904' if value=='MMBT3904' else 'P3906'}"
+                yield f"{ref} {y} {x} {e} {'N3904' if value == 'MMBT3904' else 'P3906'}"
         else:
             out, minus, plus, ground, plus_b, minus_b, out_b, vcc = nodes
             # TI LM2903B SOIC limits at its separate VIN_LOG supply.
             # Its reference, output pull-up and charging circuit use V5.
-            offset = c.input_error * .004
+            offset = c.input_error * 0.004
             yield f"Bcc_{ref} {vcc} {ground} I=800u*tanh(max(V({vcc},{ground}),0)/.8)"
 
             for unit, a, b, y in (("a", minus, plus, out), ("b", minus_b, plus_b, out_b)):
@@ -192,26 +197,38 @@ def elements(parts, c, fault):
                 yield f"IBn_{ref}{unit} {ground} {a} {50 if c.input_error == -1 else 0}n"
                 yield f"Rout_{ref}{unit} {y} {ground} 1g"
                 yield f"Vlo_{ref}{unit} lo_{ref}{unit} {ground} {'.55' if c.fast_charge > 0 else '.025'}"
-                yield (f"Bcmp_{ref}{unit} {y} lo_{ref}{unit} I=V({y},lo_{ref}{unit})*.0125"
-                       f"*(1+tanh((V({vcc},{ground})-1.9)/.1))"
-                       f"*(1+tanh(({offset}-V({b},{a}))/.0015))")
+                yield (
+                    f"Bcmp_{ref}{unit} {y} lo_{ref}{unit} I=V({y},lo_{ref}{unit})*.0125"
+                    f"*(1+tanh((V({vcc},{ground})-1.9)/.1))"
+                    f"*(1+tanh(({offset}-V({b},{a}))/.0015))"
+                )
 
 
 def run_case(parts, case, fault, stuck_high, folder):
     path = folder / "case.cir"
     ctl = ""
     if fault:
-        ctl = f"Vflt fail_ctl 0 PWL(0 0 {fault.at - .0003} 0 {fault.at} 1)\n"
-    physical_nodes = sorted({node for _, pins in parts.values() for node in pins if node not in {"0", "v5"}})
-    parasitic = "\n".join(f"Rp{i} {node} 0 1g\nCp{i} {node} 0 5p" for i, node in enumerate(physical_nodes))
+        ctl = f"Vflt fail_ctl 0 PWL(0 0 {fault.at - 0.0003} 0 {fault.at} 1)\n"
+    physical_nodes = sorted(
+        {node for _, pins in parts.values() for node in pins if node not in {"0", "v5"}}
+    )
+    parasitic = "\n".join(
+        f"Rp{i} {node} 0 1g\nCp{i} {node} 0 5p" for i, node in enumerate(physical_nodes)
+    )
     path.write_text(
         "F1 alternating WDI / inhibit\n"
-        + models(case) + bridge_clock(stuck_high, case) + ctl
-        + parasitic + "\n" + "\n".join(elements(parts, case, fault))
+        + models(case)
+        + bridge_clock(stuck_high, case)
+        + ctl
+        + parasitic
+        + "\n"
+        + "\n".join(elements(parts, case, fault))
         + "\n.options method=gear rshunt=1e12 reltol=.002\n.control\nset wr_singlescale\n"
         "tran .5m 1.64 0 .5m\nwrdata wdi.tsv v(bridge_oe_n) v(v5) v(wd1_cap) v(wd2_cap)\nquit\n.endc\n.end\n"
     )
-    proc = subprocess.run(["ngspice", "-b", path.name], cwd=folder, capture_output=True, text=True, timeout=20)
+    proc = subprocess.run(
+        ["ngspice", "-b", path.name], cwd=folder, capture_output=True, text=True, timeout=20
+    )
     if proc.returncode or not (folder / "wdi.tsv").is_file() or "aborted" in proc.stderr:
         raise RuntimeError(f"{fault}, {case}: {proc.stderr}\n{proc.stdout[-400:]}")
     trace = []
@@ -222,17 +239,19 @@ def run_case(parts, case, fault, stuck_high, folder):
     if trace[-1][0] < 1.63:
         raise RuntimeError(f"short transient {fault}, {case}")
     stopped = STOP_RISE if stuck_high else STOP_FALL
+
     # HCT guarantees OE high >=2.0 V. Below that, assume drive can persist.
     def permits(oe, supply):
-        return supply >= .8 and oe < 2.0
+        return supply >= 0.8 and oe < 2.0
 
     if not fault:
-        if any(permits(oe, supply) for t, oe, supply in trace if .005 <= t < .095):
+        if any(permits(oe, supply) for t, oe, supply in trace if 0.005 <= t < 0.095):
             raise ValueError(f"enabled on startup without WDI: {case}")
-        if any(oe > .8 or supply < 4.5 for t, oe, supply in trace if .20 <= t < .58):
+        if any(oe > 0.8 or supply < 4.5 for t, oe, supply in trace if 0.20 <= t < 0.58):
             raise ValueError(f"nominal permission dropped while WDI was active: {case}")
-    running_to = max((t for t, oe, supply in trace if permits(oe, supply) and t >= stopped),
-                     default=stopped)
+    running_to = max(
+        (t for t, oe, supply in trace if permits(oe, supply) and t >= stopped), default=stopped
+    )
     return running_to - stopped
 
 
@@ -268,7 +287,10 @@ def run_suite(xml, nominal_only=False):
     with ThreadPoolExecutor(max_workers=4) as pool:
         normal = list(pool.map(measure, product(corners, (None,), (True, False))))
         times = [duration for _, _, _, duration in normal]
-        print(f"watchdog: nominal {len(times)} transients, timeout {min(times):.4f}–{max(times):.4f} s", flush=True)
+        print(
+            f"watchdog: nominal {len(times)} transients, timeout {min(times):.4f}–{max(times):.4f} s",
+            flush=True,
+        )
         violations = [row for row in normal if not MIN_TIMEOUT <= row[-1] <= MAX_TIMEOUT]
         for row in violations[:8]:
             print(f"  nominal out of range: {row}")
@@ -276,10 +298,14 @@ def run_suite(xml, nominal_only=False):
             results = list(pool.map(measure, product(fault_corners, faults, (True, False))))
             worst = max(results, key=lambda row: row[-1])
             failed = [row for row in results if row[-1] > MAX_FAULT_TIMEOUT]
-            print(f"watchdog: {len(results)} single-fault transients, {Counter('rejected' if r[-1]>.7 else 'disabled' for r in results)}")
+            print(
+                f"watchdog: {len(results)} single-fault transients, {Counter('rejected' if r[-1] > 0.7 else 'disabled' for r in results)}"
+            )
             shortest = min(row[-1] for row in results)
             print(f"watchdog: single-fault timeout {shortest:.4f}–{worst[-1]:.4f} s")
-            print(f"watchdog: longest timeout {worst[-1]:.4f} s after WDI; injected {worst[1]}, {worst[0]}")
+            print(
+                f"watchdog: longest timeout {worst[-1]:.4f} s after WDI; injected {worst[1]}, {worst[0]}"
+            )
             for row in failed[:16]:
                 print(f"  fault out of range: {row}")
             violations.extend(failed)
