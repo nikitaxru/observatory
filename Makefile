@@ -64,6 +64,7 @@ f1-pcb-preflight:
 	@mkdir -p $(F1_CHECKS)
 	"$(KICAD_CLI)" sch erc --severity-all --exit-code-violations -o $(F1_CHECKS)/erc.rpt hardware/f1/f1.kicad_sch
 	"$(KICAD_CLI)" pcb drc --schematic-parity --severity-all --exit-code-violations -o $(F1_CHECKS)/drc.rpt hardware/f1/f1.kicad_pcb
+	$(PY) hardware/f1/copper.py hardware/f1/f1.kicad_pcb
 	"$(KICAD_CLI)" sch export netlist --format kicadxml -o $(F1_CHECKS)/f1.xml hardware/f1/f1.kicad_sch
 	$(PY) hardware/f1/check.py $(F1_CHECKS)/f1.xml
 	$(PY) hardware/f1/plates.py $(F1_CHECKS)/f1.xml

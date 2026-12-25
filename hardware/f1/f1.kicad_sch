@@ -6,71 +6,39 @@
 	(paper "A4")
 	(title_block
 		(title "DDW F1 · Контроллер купола")
-		(date "2026-12-15")
+		(date "2026-12-25")
 		(rev "8")
-		(comment 1 "СХЕМА УСТАНОВКИ · КОНТРОЛЛЕР И ДВА МОСТА НА ОДНОЙ ПЛАТЕ")
 		(company "school29.ru")
+		(comment 1 "СХЕМА УСТАНОВКИ · КОНТРОЛЛЕР И ДВА МОСТА НА ОДНОЙ ПЛАТЕ")
 		(comment 2 "German Zaitsev · Nikita Samoylov")
 	)
 	(lib_symbols)
-	(text "УСТАВКУ F2 ВЫБРАТЬ ПО ИЗМЕРЕННЫМ ТОКАМ"
+	(text "DDW F1 · контроллер купола Technical Innovations DDW Model 4"
 		(exclude_from_sim no)
-		(at 22.86 82.55 0)
+		(at 20.32 15.24 0)
 		(effects
 			(font
-				(size 1.36 1.36)
+				(size 2.2 2.2)
+				(bold yes)
 			)
 			(justify left top)
 		)
-		(uuid "5e2d92a8-47ac-5bd0-bc8b-0926b21c6daa")
+		(uuid "cad69a9b-cb98-5b4e-96c9-7ee905f5f52c")
 	)
-	(text "Technical Innovations DDW Model 4   ·   единый стабилизированный вход 12 В DC\nДва моста ROT и SHUT с раздельными EN. Одновременную работу запрещает прошивка."
+	(text "Одна плата: стабилизированный вход 12 В, контроллер и два моста. Листы идут по ходу сигнала слева направо."
 		(exclude_from_sim no)
-		(at 22.86 45.72 0)
+		(at 20.32 24.13 0)
 		(effects
 			(font
-				(size 1.65 1.65)
+				(size 1.27 1.27)
 			)
 			(justify left top)
 		)
-		(uuid "ab796404-3d79-5611-90b2-c133588a8b05")
-	)
-	(text "DDW · F1   /   Контроллер купола"
-		(exclude_from_sim no)
-		(at 22.86 29.21 0)
-		(effects
-			(font
-				(size 1.72 1.72)
-			)
-			(justify left top)
-		)
-		(uuid "e4f12a18-6045-513a-ab7a-67c354190702")
-	)
-	(text "ALL STOP разрывает питание обоих мостов. Сторож запрещает буферы по /OE.\nHOME и DSR читаются через пластины в режиме АВТО после остановки.\nШтатный датчик азимута подключается к J5. Жила BL выведена отдельно."
-		(exclude_from_sim no)
-		(at 22.86 174.0 0)
-		(effects
-			(font
-				(size 1.35 1.35)
-			)
-			(justify left top)
-		)
-		(uuid "e96ad63d-4310-52b0-a6af-0683b356dd97")
-	)
-	(polyline
-		(pts
-			(xy 22.86 31.75) (xy 264.16 31.75)
-		)
-		(stroke
-			(width 0.27)
-			(type default)
-			(color 32 113 123 1)
-		)
-		(uuid "0c06ebd6-1181-5b18-ba24-e8a590370ffe")
+		(uuid "e9083d9f-2212-5cf8-9092-73caa16b3ea0")
 	)
 	(sheet
-		(at 152.4 95.25)
-		(size 111.76 31.75)
+		(at 20.32 35.56)
+		(size 60.96 22.86)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -82,85 +50,36 @@
 		(fill
 			(color 32 113 123 0.08)
 		)
-		(uuid "0521d72f-2e9f-5c18-ae33-d305efd96a6d")
-		(property "Sheetname" "Буферы и АЦП тока"
-			(at 152.4 92.71 0)
-			(show_name no)
-			(do_not_autoplace no)
+		(uuid "da771968-b207-5707-8b79-0d9e3a9c6cca")
+		(property "Sheetname" "Пластины и азимут"
+			(at 20.32 34.671 0)
 			(effects
 				(font
 					(size 1.5 1.5)
 				)
-				(justify left)
+				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "motor.kicad_sch"
-			(at 152.4 129.54 0)
-			(show_name no)
-			(do_not_autoplace no)
+		(property "Sheetfile" "field.kicad_sch"
+			(at 20.32 59.182 0)
 			(effects
 				(font
-					(size 1.2 1.2)
+					(size 1.1 1.1)
 				)
-				(justify left)
+				(justify left top)
 			)
 		)
 		(instances
 			(project "f1"
 				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f"
-					(page "3")
+					(page "7")
 				)
 			)
 		)
 	)
 	(sheet
-		(at 22.86 95.25)
-		(size 111.76 31.75)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(stroke
-			(width 0.28)
-			(type solid)
-		)
-		(fill
-			(color 32 113 123 0.08)
-		)
-		(uuid "5e460790-880c-5886-9a38-252c45873745")
-		(property "Sheetname" "Питание, ALL STOP и сторож"
-			(at 22.86 92.71 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.5 1.5)
-				)
-				(justify left)
-			)
-		)
-		(property "Sheetfile" "power.kicad_sch"
-			(at 22.86 129.54 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.2 1.2)
-				)
-				(justify left)
-			)
-		)
-		(instances
-			(project "f1"
-				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f"
-					(page "2")
-				)
-			)
-		)
-	)
-	(sheet
-		(at 152.4 57.15)
-		(size 111.76 17.78)
+		(at 20.32 73.66)
+		(size 60.96 22.86)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -173,39 +92,76 @@
 			(color 32 113 123 0.08)
 		)
 		(uuid "77b2e345-e74d-5101-b147-cd45a356f401")
-		(property "Sheetname" "Пульт DDW, UNI / CLOSE и User Pins"
-			(at 152.4 54.61 0)
-			(show_name no)
-			(do_not_autoplace no)
+		(property "Sheetname" "Пульт и выходы"
+			(at 20.32 72.771 0)
 			(effects
 				(font
 					(size 1.5 1.5)
 				)
-				(justify left)
+				(justify left bottom)
 			)
 		)
 		(property "Sheetfile" "accessories.kicad_sch"
-			(at 152.4 77.47 0)
-			(show_name no)
-			(do_not_autoplace no)
+			(at 20.32 97.282 0)
 			(effects
 				(font
-					(size 1.2 1.2)
+					(size 1.1 1.1)
 				)
-				(justify left)
+				(justify left top)
 			)
 		)
 		(instances
 			(project "f1"
 				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f"
-					(page "6")
+					(page "9")
 				)
 			)
 		)
 	)
 	(sheet
-		(at 152.4 139.7)
-		(size 111.76 25.4)
+		(at 20.32 111.76)
+		(size 60.96 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.28)
+			(type solid)
+		)
+		(fill
+			(color 32 113 123 0.08)
+		)
+		(uuid "07c4a405-5eb5-5b23-baf7-4349ce65bd68")
+		(property "Sheetname" "Диагностика"
+			(at 20.32 110.871 0)
+			(effects
+				(font
+					(size 1.5 1.5)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "diagnostics.kicad_sch"
+			(at 20.32 135.382 0)
+			(effects
+				(font
+					(size 1.1 1.1)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f"
+					(page "8")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 111.76 55.88)
+		(size 60.96 22.86)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -219,82 +175,34 @@
 		)
 		(uuid "af2f360a-0fa9-53bf-ae9c-991b1bdff40c")
 		(property "Sheetname" "Контроллер, сеть и AudioStar"
-			(at 152.4 137.16 0)
-			(show_name no)
-			(do_not_autoplace no)
+			(at 111.76 54.991 0)
 			(effects
 				(font
 					(size 1.5 1.5)
 				)
-				(justify left)
+				(justify left bottom)
 			)
 		)
 		(property "Sheetfile" "control.kicad_sch"
-			(at 152.4 167.64 0)
-			(show_name no)
-			(do_not_autoplace no)
+			(at 111.76 79.502 0)
 			(effects
 				(font
-					(size 1.2 1.2)
+					(size 1.1 1.1)
 				)
-				(justify left)
+				(justify left top)
 			)
 		)
 		(instances
 			(project "f1"
 				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f"
-					(page "5")
+					(page "3")
 				)
 			)
 		)
 	)
 	(sheet
-		(at 22.86 57.15)
-		(size 111.76 17.78)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(stroke
-			(width 0.254)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0)
-		)
-		(uuid "b03442c2-cfd1-5aff-8880-2fbb9a8c37cf")
-		(property "Sheetname" "Колодки и контрольные точки"
-			(at 74 54.61 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1 1)
-				)
-			)
-		)
-		(property "Sheetfile" "interface.kicad_sch"
-			(at 74 77.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1 1)
-				)
-			)
-		)
-		(instances
-			(project "f1"
-				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f"
-					(page "7")
-				)
-			)
-		)
-	)
-	(sheet
-		(at 22.86 139.7)
-		(size 111.76 25.4)
+		(at 111.76 101.6)
+		(size 60.96 22.86)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -306,27 +214,64 @@
 		(fill
 			(color 32 113 123 0.08)
 		)
-		(uuid "da771968-b207-5707-8b79-0d9e3a9c6cca")
-		(property "Sheetname" "Пластины и входы купола"
-			(at 22.86 137.16 0)
-			(show_name no)
-			(do_not_autoplace no)
+		(uuid "d28716fd-8763-56e0-a1b1-3d55412b7d39")
+		(property "Sheetname" "Сторож WDI"
+			(at 111.76 100.711 0)
 			(effects
 				(font
 					(size 1.5 1.5)
 				)
-				(justify left)
+				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "field.kicad_sch"
-			(at 22.86 167.64 0)
-			(show_name no)
-			(do_not_autoplace no)
+		(property "Sheetfile" "watchdog.kicad_sch"
+			(at 111.76 125.222 0)
 			(effects
 				(font
-					(size 1.2 1.2)
+					(size 1.1 1.1)
 				)
-				(justify left)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 203.2 35.56)
+		(size 60.96 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.28)
+			(type solid)
+		)
+		(fill
+			(color 32 113 123 0.08)
+		)
+		(uuid "0521d72f-2e9f-5c18-ae33-d305efd96a6d")
+		(property "Sheetname" "Мост вращения"
+			(at 203.2 34.671 0)
+			(effects
+				(font
+					(size 1.5 1.5)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "rotation.kicad_sch"
+			(at 203.2 59.182 0)
+			(effects
+				(font
+					(size 1.1 1.1)
+				)
+				(justify left top)
 			)
 		)
 		(instances
@@ -337,20 +282,656 @@
 			)
 		)
 	)
+	(sheet
+		(at 203.2 73.66)
+		(size 60.96 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.28)
+			(type solid)
+		)
+		(fill
+			(color 32 113 123 0.08)
+		)
+		(uuid "2ed22622-947b-51c8-b52a-9a239cd52694")
+		(property "Sheetname" "Мост заслонки"
+			(at 203.2 72.771 0)
+			(effects
+				(font
+					(size 1.5 1.5)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "shutter.kicad_sch"
+			(at 203.2 97.282 0)
+			(effects
+				(font
+					(size 1.1 1.1)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 203.2 111.76)
+		(size 60.96 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.28)
+			(type solid)
+		)
+		(fill
+			(color 32 113 123 0.08)
+		)
+		(uuid "b03442c2-cfd1-5aff-8880-2fbb9a8c37cf")
+		(property "Sheetname" "Ручная панель"
+			(at 203.2 110.871 0)
+			(effects
+				(font
+					(size 1.5 1.5)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "panel.kicad_sch"
+			(at 203.2 135.382 0)
+			(effects
+				(font
+					(size 1.1 1.1)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f"
+					(page "10")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 111.76 139.7)
+		(size 60.96 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.28)
+			(type solid)
+		)
+		(fill
+			(color 32 113 123 0.08)
+		)
+		(uuid "5e460790-880c-5886-9a38-252c45873745")
+		(property "Sheetname" "Питание"
+			(at 111.76 138.811 0)
+			(effects
+				(font
+					(size 1.5 1.5)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power.kicad_sch"
+			(at 111.76 163.322 0)
+			(effects
+				(font
+					(size 1.1 1.1)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "f1"
+				(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f"
+					(page "2")
+				)
+			)
+		)
+	)
+	(text "HOME и DSR через пластины,\nдатчик азимута J5,\nпроверка цепи вращения"
+		(exclude_from_sim no)
+		(at 22.86 40.64 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "1f021442-e6bb-50f5-abf6-43ca6dd94981")
+	)
+	(text "Пульт J7, кнопки J9,\nвыходы J8, зуммер,\nMCP23017"
+		(exclude_from_sim no)
+		(at 22.86 78.74 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "a9600ecd-526f-5072-bad4-bfd75bb93394")
+	)
+	(text "Аварии мостов,\nтемпература,\nпроверка сторожа"
+		(exclude_from_sim no)
+		(at 22.86 116.84 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "20386f47-9ec2-5198-b9fd-fe2c70ac501d")
+	)
+	(text "ESP32-S3, Ethernet U32,\nAudioStar J6"
+		(exclude_from_sim no)
+		(at 114.3 60.96 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "d8824b0f-23e0-5211-b880-d90bb26787bd")
+	)
+	(text "Два таймера.\nНет импульсов —\nмосты отключены"
+		(exclude_from_sim no)
+		(at 114.3 106.68 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "00174f1c-d7b8-5978-91f1-36a914ac70b8")
+	)
+	(text "Буфер, два BTS7960B,\nдатчик тока, J3"
+		(exclude_from_sim no)
+		(at 205.74 40.64 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "7ef80c83-5d9d-597f-811d-ea0bc5f1ec2c")
+	)
+	(text "Буфер, два BTS7960B,\nдатчик тока, J4"
+		(exclude_from_sim no)
+		(at 205.74 78.74 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "0645a6fc-9a53-5e15-b46a-39c7f2d3c3b9")
+	)
+	(text "Ручное управление мимо\nплаты: SW25–SW28, F6"
+		(exclude_from_sim no)
+		(at 205.74 116.84 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "553052a3-c04e-509e-bd52-cdd4b0c4ce2d")
+	)
+	(text "J1, F1, ALL STOP J2,\n5 В для логики, NT1"
+		(exclude_from_sim no)
+		(at 114.3 144.78 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "cad56053-65fe-5deb-a051-6e7948b7475a")
+	)
+	(polyline
+		(pts (xy 81.28 45.72) (xy 96.52 45.72) (xy 96.52 63.5) (xy 111.76 63.5)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "df1364f9-b60e-5a1d-8221-0fcf8b932d3f")
+	)
+	(polyline
+		(pts (xy 111.76 63.5) (xy 109.22 62.357) (xy 109.22 64.643) (xy 111.76 63.5)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type outline)
+		)
+		(uuid "8608ab87-321e-5634-a297-b891d87cb70c")
+	)
+	(polyline
+		(pts (xy 81.28 83.82) (xy 96.52 83.82) (xy 96.52 68.58) (xy 111.76 68.58)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "81c2a025-91f2-5ec6-a37f-7a3acd673caa")
+	)
+	(polyline
+		(pts (xy 111.76 68.58) (xy 109.22 67.437) (xy 109.22 69.723) (xy 111.76 68.58)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type outline)
+		)
+		(uuid "2aa59837-b73b-5626-8c56-aa5728c741e0")
+	)
+	(polyline
+		(pts (xy 81.28 83.82) (xy 83.82 84.963) (xy 83.82 82.677) (xy 81.28 83.82)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type outline)
+		)
+		(uuid "156322a7-63a9-54cd-adc3-17c7f294892c")
+	)
+	(text "I²C"
+		(exclude_from_sim no)
+		(at 86.36 79.756 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "b43d8403-6944-53d3-bbba-6b0c6005490a")
+	)
+	(polyline
+		(pts (xy 81.28 121.92) (xy 104.14 121.92) (xy 104.14 73.66) (xy 111.76 73.66)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "d13daf2e-4cfd-5594-807a-016f22326466")
+	)
+	(polyline
+		(pts (xy 111.76 73.66) (xy 109.22 72.517) (xy 109.22 74.803) (xy 111.76 73.66)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type outline)
+		)
+		(uuid "6e97772c-2e3b-5346-8d04-d1e7faaff730")
+	)
+	(text "DIAG_ADC"
+		(exclude_from_sim no)
+		(at 84.328 117.856 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "ade353d1-40fa-5e5c-80d9-b3093288c7c8")
+	)
+	(polyline
+		(pts (xy 172.72 63.5) (xy 185.42 63.5) (xy 185.42 45.72) (xy 203.2 45.72)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "bb312234-1d76-52ce-bb92-2c08b6a451db")
+	)
+	(polyline
+		(pts (xy 203.2 45.72) (xy 200.66 44.577) (xy 200.66 46.863) (xy 203.2 45.72)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type outline)
+		)
+		(uuid "d2268b44-ef19-5141-a823-8b0d76ede963")
+	)
+	(text "ШИМ, EN"
+		(exclude_from_sim no)
+		(at 187.452 41.656 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "d32c2f4b-db3c-57ba-984e-f5c84a32b61c")
+	)
+	(polyline
+		(pts (xy 172.72 71.12) (xy 185.42 71.12) (xy 185.42 83.82) (xy 203.2 83.82)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "eb7fb849-747c-5d25-99c2-0a2310cbe92f")
+	)
+	(polyline
+		(pts (xy 203.2 83.82) (xy 200.66 82.677) (xy 200.66 84.963) (xy 203.2 83.82)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type outline)
+		)
+		(uuid "a3d6b50a-8004-5c91-a9a3-c48aa465bfab")
+	)
+	(text "ШИМ, EN"
+		(exclude_from_sim no)
+		(at 187.452 79.756 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "5b015418-75b1-5ac4-ac24-529e8f4e077f")
+	)
+	(polyline
+		(pts (xy 142.24 78.74) (xy 142.24 101.6)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "5093a3a3-bc1c-5708-be8d-10889cf6d08d")
+	)
+	(polyline
+		(pts (xy 142.24 101.6) (xy 141.097 99.06) (xy 143.383 99.06) (xy 142.24 101.6)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type outline)
+		)
+		(uuid "8e27c944-ad8b-5293-ba9b-e66b27a03e68")
+	)
+	(text "WDI"
+		(exclude_from_sim no)
+		(at 143.764 87.63 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "9ccc5814-7d60-585e-87af-28f1194824ad")
+	)
+	(polyline
+		(pts (xy 172.72 111.76) (xy 198.12 111.76) (xy 198.12 91.44) (xy 203.2 91.44)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "f066282d-43df-5819-af72-5413ec9f8a42")
+	)
+	(polyline
+		(pts (xy 203.2 91.44) (xy 200.66 90.297) (xy 200.66 92.583) (xy 203.2 91.44)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type outline)
+		)
+		(uuid "af3940f4-03e1-502a-af80-505dab970ffc")
+	)
+	(polyline
+		(pts (xy 198.12 91.44) (xy 198.12 53.34) (xy 203.2 53.34)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "81333930-09a0-55f2-98c6-5af41f2cce9c")
+	)
+	(polyline
+		(pts (xy 203.2 53.34) (xy 200.66 52.197) (xy 200.66 54.483) (xy 203.2 53.34)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type outline)
+		)
+		(uuid "b7009be2-cc97-59f0-8bf5-4eb3c708e69f")
+	)
+	(text "BRIDGE_OE_N"
+		(exclude_from_sim no)
+		(at 175.26 107.696 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "b346d377-6ce8-5c78-84f7-6d5337ffe786")
+	)
+	(polyline
+		(pts (xy 142.24 139.7) (xy 142.24 124.46)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "b732b8c9-e81d-5d27-b2e6-24d8388d1608")
+	)
+	(polyline
+		(pts (xy 142.24 124.46) (xy 143.383 127) (xy 141.097 127) (xy 142.24 124.46)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type outline)
+		)
+		(uuid "937e96b5-5c68-5300-ba1a-8c2d1a2ed57d")
+	)
+	(text "12 В, 5 В"
+		(exclude_from_sim no)
+		(at 143.764 130.556 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "289cc00f-4504-5ef3-9ce0-c0eb9df89038")
+	)
+	(polyline
+		(pts (xy 172.72 152.4) (xy 279.4 152.4) (xy 279.4 50.8) (xy 264.16 50.8)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "2f4eff74-d05e-5aee-b5c4-f2a7e8000e2f")
+	)
+	(polyline
+		(pts (xy 264.16 50.8) (xy 266.7 51.943) (xy 266.7 49.657) (xy 264.16 50.8)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type outline)
+		)
+		(uuid "a67d9977-3b28-51d4-a7e5-bc5474d03f61")
+	)
+	(polyline
+		(pts (xy 279.4 88.9) (xy 264.16 88.9)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "3a5e99d5-2ed6-50ef-b512-a8d75c604452")
+	)
+	(polyline
+		(pts (xy 264.16 88.9) (xy 266.7 90.043) (xy 266.7 87.757) (xy 264.16 88.9)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type outline)
+		)
+		(uuid "eb1000fd-5e0f-5e06-9c19-35e5704ac334")
+	)
+	(polyline
+		(pts (xy 279.4 127) (xy 264.16 127)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "10ea324f-5af7-5251-9b03-d0041bb40bc3")
+	)
+	(polyline
+		(pts (xy 264.16 127) (xy 266.7 128.143) (xy 266.7 125.857) (xy 264.16 127)
+		)
+		(stroke
+			(width 0.3)
+			(type solid)
+			(color 32 113 123 1)
+		)
+		(fill
+			(type outline)
+		)
+		(uuid "2d7c2393-2e3e-5fcc-abf2-c51da2233e8d")
+	)
+	(text "VM после ALL STOP"
+		(exclude_from_sim no)
+		(at 182.88 148.336 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "dd4414f4-3958-5f22-9747-45c9ab1f8028")
+	)
+	(text "ALL STOP разрывает питание обоих мостов.\nСторож запрещает буферы мостов\nчерез BRIDGE_OE_N.\nОдновременное движение двух осей\nзапрещает прошивка.\nУставку F2 выбрать по измеренным токам."
+		(exclude_from_sim no)
+		(at 20.32 147.32 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "3bbdc17f-fb21-52a5-91d5-2d7bcfa76623")
+	)
 	(sheet_instances
 		(path "/"
 			(page "1")
 		)
 	)
-
-(sheet (at 22.86 175.26)(size 76.2 17.78)(fields_autoplaced yes)
-    (stroke(width 0.1524)(type default))(fill(color 0 0 0 0.0000))(uuid "d28716fd-8763-56e0-a1b1-3d55412b7d39")
-    (property "Sheetname" "Сторож WDI" (at 22.86 173.99 0)(effects(font(size 1.27 1.27))(justify left bottom)))
-    (property "Sheetfile" "watchdog.kicad_sch" (at 22.86 194.31 0)(effects(font(size 1.27 1.27))(justify left top)))
-    (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f"(page "8")))))
-(sheet (at 113.03 175.26)(size 76.2 17.78)(fields_autoplaced yes)
-    (stroke(width 0.1524)(type default))(fill(color 0 0 0 0.0000))(uuid "2ed22622-947b-51c8-b52a-9a239cd52694")
-    (property "Sheetname" "Питание приводов и датчики" (at 113.03 173.99 0)(effects(font(size 1.27 1.27))(justify left bottom)))
-    (property "Sheetfile" "drive.kicad_sch" (at 113.03 194.31 0)(effects(font(size 1.27 1.27))(justify left top)))
-    (instances(project "f1"(path "/3ea6187e-7336-52b8-aefe-eae0b93b723f"(page "9")))))
+	(embedded_fonts no)
 )

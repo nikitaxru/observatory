@@ -28,6 +28,8 @@ MODELS = (
 .model SWVALID SW(Ron=50 Roff=1e11 Vt=0 Vh=.42)
 """
 )
+# plate_bands in firmware/f1/settings.py, volts
+CLOSED = (0.275, 0.400)
 PIN_CLAMP = ".model CLAMP D(Is=1n N=1.4 Rs=3)"
 
 
@@ -38,7 +40,7 @@ def spice_parts(xml):
     refs = set(PLATE_PARTS)
     for (ref, pin), name in nodes.items():
         if ref in refs:
-            plain = name.rsplit("/", 1)[-1].lower()
+            plain = name.lower()
             pins.setdefault(ref, []).append((int(pin), "0" if plain == "gnd" else plain))
     return {ref: (items[ref][0], [n for _, n in sorted(pins[ref])]) for ref in refs}
 
@@ -157,7 +159,7 @@ def hand_input_faults(xml):
     bridge_nodes = {nodes[(f"U{x}", p)] for x, p in product((10, 12, 20, 22), ("2", "3"))}
     for i, (raw, sense, series, pull, clamp, cap) in enumerate(HAND_FILTERS):
         raw_members = {node for node, net in nodes.items() if net == raw}
-        expected_raw = {(series, "1")}
+        expected_raw = {(series, "1"), (pull, "2")}
         j7 = ("4", "5", "6", "1", "3")
         if i < 5:
             expected_raw.add(("J7", j7[i]))
@@ -171,7 +173,6 @@ def hand_input_faults(xml):
             or sense_members
             != {
                 (series, "2"),
-                (pull, "2"),
                 (clamp, "3"),
                 (cap, "1"),
                 ("U34", str(21 + i)),
@@ -216,7 +217,7 @@ def hand_input_faults(xml):
                     body.extend(
                         (
                             f"Rs{token} {lead} {pad} {ohms(items, series) * tol}",
-                            f"Rp{token} {rail} {pad} {ohms(items, pull) * (2 - tol)}",
+                            f"Rp{token} {rail} {lead} {ohms(items, pull) * (2 - tol)}",
                             f"Dhi{token} {pad} {rail} BAT54",
                             f"Dlo{token} 0 {pad} BAT54",
                             f"Cf{token} {pad} 0 {int(items[cap][0].split()[0])}n",
@@ -240,7 +241,9 @@ def hand_input_faults(xml):
                 repl = readings[f"v(rail_{case})"]
                 for i, state in enumerate(states):
                     pad = readings[f"v(pad_{case}_{i})"]
-                    if not -0.6 < pad < repl + 0.6 or (not supply and repl >= 1):
+                    # ±30 V is a short residual pulse; only a lasting miswire can feed the rail.
+                    lasting = all(v is None or abs(v) <= 16 for v in states)
+                    if not -0.6 < pad < repl + 0.6 or (lasting and not supply and repl >= 1):
                         raise ValueError(
                             f"J7/J9 clamp: {temp=}, {supply=}, {tol=}, {state=}, {pad=}, {repl=}"
                         )
@@ -249,7 +252,7 @@ def hand_input_faults(xml):
                         or (state is None and pad < 0.8 * supply)
                     ):
                         raise ValueError(f"J7/J9 logic: {temp=}, {supply=}, {state=}, {pad=}")
-                    stats.append((pad, pad - repl, repl if not supply else 0))
+                    stats.append((pad, pad - repl, repl if lasting and not supply else 0))
     print(
         f"J7/J9: {len(decks) * (len(uniform) + len(mixed))} fault combinations, {len(stats)} pin readings"
     )
@@ -258,13 +261,12 @@ def hand_input_faults(xml):
         f"V33 off <= {max(v[2] for v in stats):.3f} V, BTS inputs held below {max_bts:.3f} V"
     )
     # Mixed pin states share only the rail. With V33 off, all inputs high
-    # bound rail injection. For any mix, bound one clamp by both resistor
-    # currents at the extreme voltages, even if all of it entered the MCP.
+    # bound rail injection. For any mix, bound one clamp by the series
+    # resistor current at the extreme voltage, even if all of it entered the MCP.
     rail_max, pin_guard, transient = 3.465, 0.6, 30
     input_bound = max(
         (transient + rail_max + pin_guard) / (0.99 * ohms(items, series))
-        + (rail_max + pin_guard) / (0.99 * ohms(items, pull))
-        for _, _, series, pull, _, _ in HAND_FILTERS
+        for _, _, series, *_ in HAND_FILTERS
     )
     if input_bound >= 0.020:
         raise ValueError(f"MCP clamp current bound exceeds 20 mA: {input_bound:.4f} A")
@@ -313,9 +315,7 @@ def hand_pilot(xml, *, r319_installed=True):
             if ref == "R319" and not r319_installed:
                 continue
             mapped = {"VIN_LOG": feed, "V33": rail, "HC_B5": key, "UNI_N": pin, "GND": "0"}
-            terminals = [
-                mapped[nodes[ref, str(position)].rsplit("/", 1)[-1]] for position in (1, 2)
-            ]
+            terminals = [mapped[nodes[ref, str(position)]] for position in (1, 2)]
             value = re.match(r"([.\d]+)\s*(k)?", items[ref][0])
             resistance = float(value[1]) * (1000 if value[2] else 1)
             deck.append(f"{ref}_{index} {' '.join(terminals)} {resistance}")
@@ -372,6 +372,14 @@ def plate_result(readings):
     return clamps, separated
 
 
+def false_closed(readings):
+    """An open shutter that reads closed would let the firmware leave it open."""
+    return any(
+        CLOSED[0] <= readings[f"{state}_on"] - readings[f"{state}_off"] <= CLOSED[1]
+        for state in ("outside", "home_open")
+    )
+
+
 def examine(xml, selected=None):
     parts = spice_parts(xml)
     cases = (
@@ -400,6 +408,8 @@ def examine(xml, selected=None):
                 )
                 clamps, separated = plate_result(got)
                 verdict = "normal" if clamps and separated else "inspection"
+                if false_closed(got):
+                    verdict = "unsafe"
                 if fault is None and verdict != "normal":
                     raise ValueError(f"plate nominal failed: {supply} V {temp} °C {got}")
                 details = f"clamp={clamps}; separation={separated}"

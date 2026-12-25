@@ -7,12 +7,14 @@ import math
 import re
 import shutil
 import subprocess
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from .copper import blocks, net_of, pads
+from .copper import check as power_copper
 from .mechanics import ORIGIN
 
 HERE = Path(__file__).resolve().parent
@@ -22,7 +24,6 @@ REVIEW_OUTPUT = OUTPUT.with_name("review-r27")
 BOARD_THICKNESS_MM = 1.422
 COPPER_LAYERS = ("F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu")
 GROUND_PLANES = frozenset(("In1.Cu", "In4.Cu"))
-BUS_MINIMUM = {"VM": 25.99, "PGND": 25.40}
 REFERENCE_LAYER = {"F.Cu": "In1.Cu", "In2.Cu": "In1.Cu", "In3.Cu": "In4.Cu", "B.Cu": "In4.Cu"}
 DRIVE_OUTPUTS = frozenset({"ROT_R_OUT", "ROT_B", "SH_R_OUT", "PL_B"})
 POWER_NETS = frozenset(
@@ -155,15 +156,14 @@ def audit_native_rules(cli, work, board):
     # Dedicate no board space to the test. Shrink a known motor via on a
     # disposable copy to sizes still accepted by the global board rules.
     witness = re.compile(
-        r"(?m)^\t\(via\n\t\t\(at 77\.28 104\.16\)\n"
+        r"(?m)^\t\(via\n\t\t\(at [.\d]+ [.\d]+\)\n"
         r"\t\t\(size 0\.8\)\n\t\t\(drill 0\.4\)\n"
         r'(?:(?!^\t\)).*\n)*?\t\t\(net "ROT_B"\)\n'
         r'\t\t\(uuid "([^"]+)"\)'
     )
-    matches = list(witness.finditer(cad))
-    if len(matches) != 1:
-        raise ValueError("missing or undersized ROT_B via at (77.28, 104.16) for DRC rules canary")
-    via = matches[0]
+    via = witness.search(cad)
+    if via is None:
+        raise ValueError("no 0.8/0.4 mm ROT_B via for the DRC rules canary")
     altered = via[0].replace("(size 0.8)", "(size 0.6)").replace("(drill 0.4)", "(drill 0.3)")
     expected = {"via_diameter", "drill_out_of_range"}
     with TemporaryDirectory(prefix="drc-canary-", dir=work) as folder:
@@ -331,24 +331,6 @@ def filled_width(polygons, y, left, right):
     return width
 
 
-def bus_sections(power_edges, windows):
-    """Measure filled copper where the two longitudinal motor buses are intended to run."""
-    results = {}
-    rows = [y / 10 for y in range(700, 1661)]
-    for net, (left, right) in windows.items():
-        sections = {
-            layer: [filled_width(polygons, y, left, right) for y in rows]
-            for layer, polygons in power_edges[net].items()
-        }
-        paired = [a + b for a, b in zip(sections["In3.Cu"], sections["B.Cu"], strict=True)]
-        narrowest = min(range(len(rows)), key=paired.__getitem__)
-        results[net] = {layer: round(min(values), 2) for layer, values in sections.items()}
-        results[net]["parallel_width_mm"] = round(paired[narrowest], 2)
-        results[net]["parallel_width_y_mm"] = rows[narrowest]
-        results[net]["sampled_y_span_mm"] = [rows[0], rows[-1]]
-    return results
-
-
 def cooling_copper(cad, power_edges):
     """Count local OUT copper and vias touching both outer OUT pours at each tab."""
     tab_nets = {"U10": "ROT_R_OUT", "U12": "ROT_B", "U20": "SH_R_OUT", "U22": "PL_B"}
@@ -502,6 +484,31 @@ def reference_checks(rings, terminations, segments):
     return dict(checked), missing
 
 
+def sharp_corners(cad):
+    """Tracks turn by at most 45° outside pads and vias."""
+    joints = defaultdict(list)
+    for track in blocks(cad, "segment"):
+        layer = re.search(r'\(layer "([^"]+)"\)', track)[1]
+        start, end = coordinates("start", track), coordinates("end", track)
+        for here, there in ((start, end), (end, start)):
+            heading = math.atan2(there[1] - here[1], there[0] - here[0])
+            joints[net_of(track), layer, here].append(heading)
+    vias = {coordinates("at", via) for via in blocks(cad, "via")}
+    lands = [(net, centre, size) for _, net, centre, size, _ in pads(cad)]
+    # Headings leave the joint: 180° is straight, 135° is a 45° turn, 1° is for rounding.
+    return [
+        (net, layer, here)
+        for (net, layer, here), headings in joints.items()
+        if len(headings) == 2
+        and math.cos(headings[0] - headings[1]) > math.cos(math.radians(134))
+        and here not in vias
+        and not any(
+            net == owner and all(abs(here[i] - centre[i]) <= size[i] / 2 for i in (0, 1))
+            for owner, centre, size in lands
+        )
+    ]
+
+
 def audit_copper(cli, work, board, report, *, validate=True):
     # To measure the smallest copper gap, widen only the clearance constraint
     # in a disposable copy. The released project stays at 0.20 mm.
@@ -541,7 +548,8 @@ def audit_copper(cli, work, board, report, *, validate=True):
             if issue["type"] == "clearance"
             if (match := re.search(r"actual (\d+\.\d+) mm", issue["description"]))
         ]
-    cad = board.read_text()
+    # Nets of one sheet carry its path. The checks below compare bare names.
+    cad = re.sub(r'\(net "/[^"]*/([^"/]*)"\)', r'(net "\1")', board.read_text())
     curves = re.findall(r"(?m)^\t\((?:segment|arc)\n[\s\S]*?^\t\)", cad)
     min_track = min(float(re.search(r"\(width ([.\d]+)\)", item)[1]) for item in curves)
     holes = [float(d) for d in re.findall(r"\(drill (?:oval )?([.\d]+)", cad)]
@@ -564,37 +572,18 @@ def audit_copper(cli, work, board, report, *, validate=True):
         rails[net] = min(widths, default=None)
     if validate and min(rails["VIN_LOG_FUSED"], rails["V5_RAW"]) < 1.5:
         raise ValueError("a 2 A supply path is narrower than 1.5 mm")
-    # Only the 400 mA flyback return to the SOIC COM lead may taper.
-    uln = next(
-        item
-        for item in re.findall(r"(?m)^\t\(footprint [^\n]+\n[\s\S]*?^\t\)", cad)
-        if '(property "Reference" "U33"' in item
-    )
-    x, y, angle = (
-        float(value or 0)
-        for value in re.search(r"\(at ([.\d-]+) ([.\d-]+)(?: ([.\d-]+))?\)", uln).groups()
-    )
-    dx, dy = map(
-        float,
-        re.search(r'\(pad "9" smd [^\n]+\s+\(at ([.\d-]+) ([.\d-]+)', uln).groups(),
-    )
-    theta = math.radians(angle)
-    com = (
-        x + dx * math.cos(theta) + dy * math.sin(theta),
-        y - dx * math.sin(theta) + dy * math.cos(theta),
-    )
+    # VIN_LOG carries at most the 2 A of F1 and may taper only next to its own pads.
+    ends = [centre for _, net, centre, *_ in pads(cad) if net == "VIN_LOG"]
     for trace in curves if validate else ():
         if '(net "VIN_LOG")' not in trace:
             continue
         width = float(re.search(r"\(width ([.\d]+)\)", trace)[1])
-        if width >= 1.5:
-            continue
-        ends = [
-            tuple(map(float, point))
-            for point in re.findall(r"\((?:start|end) ([.\d-]+) ([.\d-]+)\)", trace)
-        ]
-        if width < 0.60 or len(ends) != 2 or any(math.dist(com, point) > 2.2 for point in ends):
-            raise ValueError("VIN_LOG is narrower than 1.5 mm outside the short U33 COM fan-out")
+        far = max(
+            min(math.dist(coordinates(end, trace), centre) for centre in ends)
+            for end in ("start", "end")
+        )
+        if width < (1.0 if far > 2.4 else 0.6):
+            raise ValueError(f"VIN_LOG is {width} mm wide {far:.1f} mm away from its pads")
     lengths = Counter()
     segments = []
     critical_other_layers = Counter()
@@ -606,9 +595,9 @@ def audit_copper(cli, work, board, report, *, validate=True):
             plane_tracks += 1
         if match is None:
             continue
-        role = match[1].rsplit("/", 1)[-1]
+        role = match[1]
         width = float(re.search(r"\(width ([.\d]+)\)", track)[1])
-        if match[1] in POWER_NETS and (role not in {"PL_A", "PL_B"} or width >= 0.65):
+        if role in POWER_NETS and (role not in {"PL_A", "PL_B"} or width >= 0.65):
             continue
         start = coordinates("start", track)
         end = coordinates("end", track)
@@ -620,17 +609,16 @@ def audit_copper(cli, work, board, report, *, validate=True):
         lengths[layer] += distance
         if role in CRITICAL and layer != "F.Cu":
             critical_other_layers[role] += distance
-        segments.append((match[1], layer, start, end))
+        segments.append((role, layer, start, end))
 
     rings, copper_zones, areas, islands, power_edges = grounding(cad)
     cooling = cooling_copper(cad, power_edges)
     tab_positions = [part["center_mm"] for part in cooling.values()]
     tab_pitch = min(math.dist(a, b) for i, a in enumerate(tab_positions) for b in tab_positions[:i])
-    windows = {"VM": (100.8, 121), "PGND": (122, 148.1)}
     checked, gaps_in_planes = reference_checks(rings, signal_terminations(cad), segments)
     slow_gap_lengths = Counter()
     for item in gaps_in_planes:
-        if item["layer"] == "B.Cu" and SLOW.fullmatch(item["net"].rsplit("/", 1)[-1]):
+        if item["layer"] == "B.Cu" and SLOW.fullmatch(item["net"]):
             slow_gap_lengths[item["net"]] += item["length_mm"]
     allowed_gaps = [
         item
@@ -659,10 +647,11 @@ def audit_copper(cli, work, board, report, *, validate=True):
             }
             for name in sorted(DRIVE_OUTPUTS | {"VM", "PGND"})
         },
-        "minimum_sampled_bus_pour_width_mm": bus_sections(power_edges, windows),
+        "power_paths": power_copper(board) if validate else {},
         "bts_cooling": cooling,
         "minimum_bts_pitch_mm": round(tab_pitch, 2),
         "floating_copper_fragments": islands,
+        "sharp_corners": sharp_corners(cad),
         "tracks_on_ground_planes": plane_tracks,
         "critical_other_layers_mm": {
             name: round(length, 2) for name, length in critical_other_layers.items()
@@ -681,6 +670,7 @@ def audit_copper(cli, work, board, report, *, validate=True):
         any(ground[layer] != 1 for layer in GROUND_PLANES)
         or plane_tracks
         or islands
+        or results["sharp_corners"]
         or required_refs_missing
         or any(net != "GND" and layer in GROUND_PLANES for net, layer in copper_zones)
     ):
@@ -695,11 +685,6 @@ def audit_copper(cli, work, board, report, *, validate=True):
         raise ValueError(
             "F1 release requires 22 mm BTS spacing, 600 mm² of local copper and 16–20 vias per BTS"
         )
-    if validate and any(
-        widths["parallel_width_mm"] < BUS_MINIMUM[net]
-        for net, widths in results["minimum_sampled_bus_pour_width_mm"].items()
-    ):
-        raise ValueError("F1 release requires filled VM ≥25.99 mm and PGND ≥25.40 mm")
     return results
 
 

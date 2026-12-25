@@ -56,9 +56,8 @@ def read_parts(xml):
     for comp in doc.findall("./components/comp"):
         sheet = comp.find("sheetpath")
         ref = comp.get("ref")
-        if sheet.get("names").rstrip("/").endswith("/Сторож WDI") and ref != "U30":
-            refs[ref] = (comp.findtext("value"), {})
-        if ref in {"R9", "R10", "R11", "R16", "R907", "R908", "R909", "R910", "D902"}:
+        on_sheet = sheet.get("names").rstrip("/").endswith("/Сторож WDI")
+        if (on_sheet and not ref.startswith("TP")) or ref in {"R907", "R908", "R909", "R910"}:
             refs[ref] = (comp.findtext("value"), {})
     for net in doc.findall("./nets/net"):
         for member in net.findall("node"):

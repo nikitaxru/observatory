@@ -147,9 +147,8 @@ def adc_corners(items):
     low_leak_limits = []
     for a, b, leak in product((0.99, 1.01), (0.99, 1.01), (-0.75e-6, 0.75e-6)):
         up, down = top * a, bottom * b
-        # 0.85 V is a screening assumption at roughly 5 mA; 5 µA is a
-        # test budget for D902, not a guaranteed maximum at elevated T.
-        lows.append((0.85 / up + leak + 5e-6) / (1 / up + 1 / down) + atten3_error)
+        # LM2903B: VOL <= 0.55 V at 4 mA; R411/R426 draw 1 mA, 0.85 V keeps a reserve.
+        lows.append((0.85 / up + leak) / (1 / up + 1 / down) + atten3_error)
         low_leak_limits.append(
             tuple(
                 (threshold - atten3_error) * (1 / up + 1 / down) - 0.85 / up - leak
@@ -163,7 +162,7 @@ def adc_corners(items):
     print(
         f"WD1/WD2: LOW <= {max(lows):.3f} V with screening assumptions; "
         f"HIGH at pin {min(highs):.3f}–{max(highs):.3f} V, upper end may clip; "
-        f"D902 leakage budget {leak_1 * 1e6:.1f}/{leak_12 * 1e6:.1f} µA at LOW thresholds 1.0/1.2 V"
+        f"node leakage budget {leak_1 * 1e6:.1f}/{leak_12 * 1e6:.1f} µA at LOW thresholds 1.0/1.2 V"
     )
 
 

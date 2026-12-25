@@ -53,7 +53,6 @@ def one_case(tag, state, leakage, resistors, driving=None, powered=True):
             f"R71{tag} {a} 0 {resistors[3]:.7g}",
             f"R72{tag} {probe} {a} {resistors[4]:.7g}",
             f"R73{tag} {rail} {b} {resistors[5]:.7g}",
-            f"R74{tag} {probe} 0 100k",
             f"Dpl{tag} 0 {probe} BAT54",
             f"Dph{tag} {probe} {rail} BAT54",
         ]
@@ -92,7 +91,7 @@ def simulate(temp, cases, high_z=True):
     # R124 holds both INH pins below VIL with two 125 µA input currents
     # and 5 µA from the disabled buffer. Current sourcing is the adverse sign.
     enable = [
-        "R124 sh_en 0 3.03k",
+        "R124 sh_en 0 2.222k",
         "Iinput_leak 0 sh_en 255u",
         f"Rbuffer sh_en 0 {1e11 if high_z else 370}",
     ]

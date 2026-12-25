@@ -320,7 +320,14 @@
         "name": "f1",
         "uuid": "00000000-0000-0000-0000-000000000000"
       }
-    ]
+    ],
+    "drawing": {
+      "intersheets_ref_own_page": false,
+      "intersheets_ref_prefix": "[",
+      "intersheets_ref_short": false,
+      "intersheets_ref_show": true,
+      "intersheets_ref_suffix": "]"
+    }
   },
   "sheets": [],
   "text_variables": {},

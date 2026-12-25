@@ -276,6 +276,3 @@ D900;BAT54S;Package_TO_SOT_SMD:SOT-23;3;K1/A2;ROT_PROBE_SRC;https://assets.nexpe
 D901;BAV199;Package_TO_SOT_SMD:SOT-23;1;A1;GND;https://assets.nexperia.com/documents/data-sheet/BAV199.pdf#page=1
 D901;BAV199;Package_TO_SOT_SMD:SOT-23;2;K2;V33;https://assets.nexperia.com/documents/data-sheet/BAV199.pdf#page=1
 D901;BAV199;Package_TO_SOT_SMD:SOT-23;3;K1/A2;ROT_PRESENT_IN;https://assets.nexperia.com/documents/data-sheet/BAV199.pdf#page=1
-D902;BAT54C;Package_TO_SOT_SMD:SOT-23;1;A1_1;WD1_DIAG;https://assets.nexperia.com/documents/data-sheet/BAT54_SER.pdf
-D902;BAT54C;Package_TO_SOT_SMD:SOT-23;2;A2_2;WD2_DIAG;https://assets.nexperia.com/documents/data-sheet/BAT54_SER.pdf
-D902;BAT54C;Package_TO_SOT_SMD:SOT-23;3;K_3;V33;https://assets.nexperia.com/documents/data-sheet/BAT54_SER.pdf

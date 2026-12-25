@@ -18,6 +18,7 @@ CONTRACT = {
     "F1": "VIN_FUSED VIN_LOG_FUSED",
     "D90": "VIN_LOG VIN_LOG_FUSED",
     "F2": "DLED_POS VIN_FUSED",
+    "C3": "VIN_LOG GND",
     "CE1": "VIN_LOG GND",
     "CE2": "VIN_FUSED PGND",
     "CE5": "V5 GND",
@@ -45,7 +46,6 @@ CONTRACT = {
     "D802": "AZB_LED_K AZB_LED_A",
     "D900": "V33 ROT_PROBE_SRC ROT_PROBE_SRC",
     "D901": "GND V33 ROT_PRESENT_IN",
-    "D902": "WD1_DIAG WD2_DIAG V33",
     "U57": "ROT_FAULT_OR_A GND V33 BTS_FAULT_RAW V33 SH_FAULT_OR_A",
     "C905": "V33 GND",
     "C800": "V5 GND",
@@ -101,7 +101,6 @@ CONTRACT = {
     "R12": "V5 GND",
     "R9": "WDI WDI_MID",
     "R11": "WDI_MID WDI_BUF_IN",
-    "R10": "WDI GND",
     "R16": "WDI_BUF_IN GND",
     "U15": "BRIDGE_OE_N ROT_RPWM_IN ROT_RPWM_DRV BRIDGE_OE_N ROT_LPWM_IN ROT_LPWM_DRV "
     "GND ROT_EN ROT_EN_IN BRIDGE_OE_N - GND V5 V5",
@@ -152,7 +151,6 @@ CONTRACT = {
     "R71": "PL_A GND",
     "R72": "PL_PROBE PL_A",
     "R73": "V33 PL_B",
-    "R74": "PL_PROBE GND",
     "C21": "PL_ADC GND",
     "C22": "ENC_A GND",
     "C23": "ENC_B GND",
@@ -216,9 +214,9 @@ CONTRACT.update(
         "C303": "V33 GND",
         "TP3": "PILOT_OC",
         "R309": "HC_B5 UNI_N",
-        "R310": "V33 UNI_N",
+        "R310": "V33 HC_B5",
         "R311": "EXT_CLOSE EXT_CLOSE_N",
-        "R312": "V33 EXT_CLOSE_N",
+        "R312": "V33 EXT_CLOSE",
         "R319": "VIN_LOG HC_B5",
         "D304": "GND V33 UNI_N",
         "D305": "GND V33 EXT_CLOSE_N",
@@ -243,35 +241,31 @@ HAND_FILTERS = tuple(
 )
 for raw, sense, series, pull, clamp, cap in HAND_FILTERS:
     CONTRACT[series] = f"{raw} {sense}"
-    CONTRACT[pull] = f"V33 {sense}"
+    CONTRACT[pull] = f"V33 {raw}"
     CONTRACT[clamp] = f"GND V33 {sense}"
     CONTRACT[cap] = f"{sense} GND"
 
-for i, command in enumerate(("USER1", "USER2", "USER3", "USER4", "BUZZ", "PILOT")):
-    CONTRACT[f"R{313 + i}"] = f"{command}_CMD GND"
-
-PLATE_PARTS = ("R60", "R61", "R62", "R63", "R71", "R72", "R73", "R74", "R75", "C21", "D30", "D82")
+PLATE_PARTS = ("R60", "R61", "R62", "R63", "R71", "R72", "R73", "R75", "C21", "D30", "D82")
 VALUES = {
     "R8": "220 Ω / 0.25 W",
     "R12": "220 Ω / 0.25 W",
     "R9": "22 kΩ",
     "R11": "22 kΩ",
-    "R10": "100 kΩ",
     "R60": "47 kΩ / 1%",
-    "R61": "2.2 kΩ / 1% / 0.5 W",
-    "R75": "2.2 kΩ / 1% / 0.5 W",
+    "R61": "2.2 kΩ / 1% / 1 W",
+    "R75": "2.2 kΩ / 1% / 1 W",
     "R62": "100 kΩ / 1%",
     "R63": "100 Ω / 0.25 W",
     "R71": "10 kΩ / 1%",
     "R72": "22 kΩ / 1%",
     "R73": "13.3 kΩ / 1%",
-    "R74": "100 kΩ",
     "C21": "100 nF",
     "D30": "BAT54S",
     "D82": "BAT54S",
     "D901": "BAV199",
     "U15": "SN74HCT125D",
     "U16": "SN74HCT125D",
+    "C3": "10 µF / 35 V",
     "CE1": "220 µF / 35 V",
     "CE2": "2200 µF / 35 V",
     "C39": "100 nF",
@@ -279,7 +273,7 @@ VALUES = {
     "D54": "SMCJ16A",
     "F1": "ВПБ6-10В 2 А · 5×20",
     "R5": "10 kΩ / 1%",
-    "R231": "2.87 kΩ / 1%",
+    "R231": "4.7 kΩ / 1%",
     "D89": "1.5SMC6.8A",
     "R64": "220 Ω / 0.25 W",
     "R66": "2.2 kΩ / 1%",
@@ -288,8 +282,8 @@ VALUES = {
     "R67": "68 kΩ / 1%",
     "D32": "BAS70-04",
     "D34": "BAS70-04",
-    "C22": "1 nF",
-    "C23": "1 nF",
+    "C22": "4.7 nF",
+    "C23": "4.7 nF",
 }
 CONTRACT["NT1"] = "PGND GND"
 for axis, offset, bridge, a, b in (
@@ -308,7 +302,7 @@ for axis, offset, bridge, a, b in (
     for number, suffix, value in (
         (22, "LPWM_IN_BTS", "4.7"),
         (23, "RPWM_IN_BTS", "4.7"),
-        (24, "INH", "3.0"),
+        (24, "INH", "2.2"),
     ):
         CONTRACT[f"R{number + offset}"] = f"{axis}_{suffix} GND"
         VALUES[f"R{number + offset}"] = f"{value} kΩ / 1%"
@@ -325,9 +319,9 @@ for axis, offset, bridge, a, b in (
     CONTRACT[f"C{530 + bridge}"] = f"{axis}_ACS_CF GND"
     CONTRACT[f"C{531 + bridge}"] = "V5 GND"
     VALUES[f"R{550 + bridge}"] = "330 Ω"
-    VALUES[f"R{551 + bridge}"] = "1 kΩ"
+    VALUES[f"R{551 + bridge}"] = "1 kΩ / 1% / 1 W"
     VALUES[f"CE{510 + bridge}"] = "220 µF / 35 V"
-    VALUES[f"C{530 + bridge}"] = "1 nF"
+    VALUES[f"C{530 + bridge}"] = "4.7 nF"
     VALUES[f"C{531 + bridge}"] = "100 nF"
     CONTRACT[f"R{26 + offset}"] = f"{axis}_I_RAW {axis}_I_ADC"
     CONTRACT[f"R{27 + offset}"] = CONTRACT[f"C{13 + offset}"] = f"{axis}_I_ADC GND"
@@ -343,7 +337,7 @@ for number, name in enumerate(
     VALUES[f"R{number + 10}"] = "100 kΩ"
 
 for _, _, series, pull, clamp, cap in HAND_FILTERS:
-    VALUES.update({series: "22 kΩ / 1%", pull: "150 kΩ / 1%", clamp: "BAT54S", cap: "10 nF"})
+    VALUES.update({series: "22 kΩ / 1%", pull: "22 kΩ / 1%", clamp: "BAT54S", cap: "10 nF"})
 for axis, axis_digit in (("ROT", 56), ("SH", 57)):
     for suffix, pins, value in (
         (2, f"{axis}_IS {axis}_IS_1V", "18.2 kΩ / 1%"),
@@ -355,7 +349,7 @@ for axis, axis_digit in (("ROT", 56), ("SH", 57)):
         VALUES[ref] = value
 VALUES.update(
     {
-        "R319": "1 kΩ / 1% / 0.5 W",
+        "R319": "1 kΩ / 1% / 1 W",
         "U34": "MCP23017-E/SO",
         "U54": "TLV4062DBVR",
         "C557": "100 nF",
@@ -389,13 +383,17 @@ WD_UNUSED_BIAS = {("U51", 6): ("R408", "R409"), ("U52", 6): ("R423", "R424")}
 def netlist(path: Path) -> tuple[dict[tuple[str, str], str], dict[str, tuple[str, str]]]:
     tree = ElementTree.parse(path)
     sheets = tree.findall("./design/sheet")
-    if len(sheets) != 9 or any(s.findtext("title_block/rev") != "8" for s in sheets):
-        raise ValueError("expected F1 hierarchy with eight subsheets")
+    if len(sheets) != 10 or any(s.findtext("title_block/rev") != "8" for s in sheets):
+        raise ValueError("expected F1 hierarchy with nine subsheets")
     nodes: dict[tuple[str, str], str] = {}
     reserved = set()
     adc_pins = set()
+    full_names: dict[str, str] = {}
     for net in tree.findall("./nets/net"):
-        name = net.attrib["name"]
+        full = net.attrib["name"]
+        name = full.rsplit("/", 1)[-1] if full.startswith("/") else full
+        if full_names.setdefault(name, full) != full:
+            raise ValueError(f"{name}: separate nets {full_names[name]} and {full}")
         for node in net.findall("node"):
             key = node.attrib["ref"], node.attrib["pin"]
             if key in nodes:
@@ -424,11 +422,7 @@ def netlist(path: Path) -> tuple[dict[tuple[str, str], str], dict[str, tuple[str
                 gpio = int(function[1]) if function else None
                 if pin in ADC1_PINS:
                     adc_net, adc_gpio = ADC1_PINS[pin]
-                    if (
-                        gpio != adc_gpio
-                        or name.rsplit("/", 1)[-1] != adc_net
-                        or not 1 <= gpio <= 10
-                    ):
+                    if gpio != adc_gpio or name != adc_net or not 1 <= gpio <= 10:
                         raise ValueError(f"U30.{pin}: expected ADC1 GPIO{adc_gpio} on {adc_net}")
                     adc_pins.add(pin)
                 if pin in RESERVED_GPIO_PINS:
@@ -521,7 +515,7 @@ def check_smd_pinout(nodes, items):
             ref, pin = key = row["Позиция"], row["Номер вывода"]
             if key not in expected or key in seen:
                 raise ValueError(f"package audit has an unexpected or duplicate pin: {key}")
-            actual = nodes[key].rsplit("/", 1)[-1]
+            actual = nodes[key]
             actual = "NC" if actual.startswith("unconnected-") else actual
             if (row["Деталь"], row["Корпус / посадка"]) != items[ref] or row["Цепь"] != actual:
                 raise ValueError(f"package audit disagrees with the native netlist: {ref}.{pin}")
@@ -574,6 +568,9 @@ def check(path: Path) -> None:
         "Q46",
         "JP2",
         "U35",
+        "D902",
+        "R10",
+        "R74",
         "R300",
         "R320",
         "R321",
@@ -582,22 +579,19 @@ def check(path: Path) -> None:
         "R335",
         *(f"Q{i}" for i in range(30, 35)),
         *(f"D{i}" for i in range(306, 320)),
-        *(f"R{i}" for i in (*range(322, 330), *range(336, 344))),
+        *(f"R{i}" for i in (*range(313, 319), *range(322, 330), *range(336, 344))),
     }
     if forbidden & items.keys():
         raise ValueError(f"retired parts remain: {sorted(forbidden & items.keys())}")
 
     count = 0
-    net_names: dict[str, str] = {}
     for ref, mapping in CONTRACT.items():
         expected = dict(enumerate(mapping.split(), 1)) if isinstance(mapping, str) else mapping
         for pin, want in expected.items():
-            raw = nodes.get((ref, str(pin)), "")
-            actual = "-" if raw.startswith("unconnected-(") else raw.rsplit("/", 1)[-1]
+            name = nodes.get((ref, str(pin)), "")
+            actual = "-" if name.startswith("unconnected-(") else name
             if actual != want:
-                raise ValueError(f"{ref}.{pin}: {raw or 'missing'}, expected {want}")
-            if want != "-" and net_names.setdefault(want, raw) != raw:
-                raise ValueError(f"{ref}.{pin}: isolated copy of {want} on another sheet")
+                raise ValueError(f"{ref}.{pin}: {name or 'missing'}, expected {want}")
             count += 1
 
     exclusive_rails = {
@@ -612,6 +606,7 @@ def check(path: Path) -> None:
             ("U33", "9"),
             ("R231", "1"),
             ("U1", "1"),
+            ("C3", "1"),
             ("CE1", "1"),
             ("R319", "1"),
             ("TP10", "1"),

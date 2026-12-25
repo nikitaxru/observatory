@@ -26,7 +26,7 @@
   (constraint assertion "A.Line_Width >= 0.15mm"))
 
 (rule "Power and thermal vias"
-  (condition "A.Type == 'Via' && (A.NetName == 'VM' || A.NetName == 'VIN_FUSED' || A.NetName == 'PGND' || A.NetName == 'ROT_R_OUT' || A.NetName == 'ROT_A' || A.NetName == 'ROT_B' || A.NetName == 'SH_R_OUT' || A.NetName == 'PL_A' || A.NetName == 'PL_B')")
+  (condition "A.Type == 'Via' && (A.NetName == 'VM' || A.NetName == 'VIN_FUSED' || A.NetName == 'PGND' || A.NetName == '/Мост вращения/ROT_R_OUT' || A.NetName == 'ROT_A' || A.NetName == 'ROT_B' || A.NetName == '/Мост заслонки/SH_R_OUT' || A.NetName == 'PL_A' || A.NetName == 'PL_B')")
   (constraint hole_size (min 0.4mm) (max 0.4mm))
   (constraint via_diameter (min 0.8mm) (max 0.8mm)))
 
@@ -35,15 +35,5 @@
   (constraint disallow pad))
 
 (rule "Tracks immediately upstream of the logic regulator and V5 service link"
-  (condition "A.NetName == 'VIN_LOG_FUSED' || A.NetName == 'V5_RAW'")
+  (condition "A.NetName == '/Питание/VIN_LOG_FUSED' || A.NetName == '/Питание/V5_RAW'")
   (constraint track_width (min 1.5mm)))
-
-(rule "Direct GND where a thermal relief does not reach the plane"
-  (layer "B.Cu")
-  (condition "A.Type == 'Pad' && A.NetName == 'GND' && (A.memberOfFootprint('J5') || A.memberOfFootprint('C302') || A.memberOfFootprint('C23'))")
-  (constraint zone_connection solid))
-
-(rule "J7 direct connection to the lower reference plane"
-  (layer "In4.Cu")
-  (condition "A.Type == 'Pad' && A.NetName == 'GND' && A.memberOfFootprint('J7')")
-  (constraint zone_connection solid))
