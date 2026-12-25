@@ -1,4 +1,52 @@
-"""One attempt to stop a telescope. The dome must keep closing independently."""
+"""One attempt to stop a telescope. The dome closes independently and asks until confirmed."""
+
+from .links import Rejected, secured, unpowered
+
+
+class DomeStop:
+    """CLOSE until confirmed. A lost session is replaced, a latched fault gets one restart."""
+
+    def __init__(self, board):
+        self.board = board
+        self.status = {}
+        self.asked = self.restarted = self.done = False
+        self.closed = self.unpowered = False
+        self.error = ""
+
+    def poll(self):
+        """Take one fresh sample. A dome problem must not hold up the telescope or the camera."""
+        self.closed = self.unpowered = False
+        try:
+            self.step()
+            self.error = ""
+        except Exception as exc:
+            self.error = str(exc)
+
+    def wait(self, clock, deadline):
+        while not self.closed and clock.seconds() < deadline:
+            self.poll()
+            clock.wait()
+
+    def step(self):
+        if not self.board.live:
+            self.asked = False
+            self.board.reconnect()
+        command = "" if self.asked else "CLOSE"
+        self.status = self.board.request(False, command)
+        fault = self.status["fault"]
+        if fault:
+            if not self.restarted:
+                self.restarted = True  # also when the reply is lost
+                self.restarted = self.board.request(False, "RESTART")["reply"] == "ok"
+                self.board.live = not self.restarted
+            raise RuntimeError("controller: " + fault)
+        self.unpowered = unpowered(self.status)
+        if command and self.status["reply"] != "ok":
+            raise Rejected(command, self.status["reply"])
+        self.closed = secured(self.status)
+        self.done |= self.closed
+        # A hand on the selector ends a close. Until one is confirmed, ask for it again.
+        self.asked = self.done or self.status["busy"]
 
 
 class MountStop:

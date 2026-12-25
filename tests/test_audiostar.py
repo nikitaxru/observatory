@@ -22,7 +22,7 @@ class AudioStarTest(unittest.TestCase):
         self.root = Path(tmp.name)
         self.lab = AudioStarLab()
         self.factory = self.enterContext(
-            loopback(self.lab, self.root, dict(audiostar=PROFILE, shutdown_s=24, max_session_s=45))
+            loopback(self.lab, self.root, dict(audiostar=PROFILE, shutdown_s=90, max_session_s=90))
         )
         self.s = self.factory()
         self.job = json.loads(Path("examples/program.example.json").read_text())[0]
@@ -56,15 +56,13 @@ class AudioStarTest(unittest.TestCase):
         self.assertEqual(self.lab.commands, [])
 
     def test_schedule_without_opt_in_never_parks_audiostar(self):
-        self.lab.plant.advance(1800, False)
         with loopback(self.lab, self.root) as factory:
             with self.assertRaisesRegex(RuntimeError, "manual unpark.*mount untouched"):
                 program.run([self.job], self.root, factory, self.lab.sleep_closed)
         self.assertEqual(self.lab.commands, [])
-        self.assertTrue(secured(self.lab.plant.c.snapshot()))
+        self.assertTrue(self.lab.secured())
         self.assertTrue(self.lab.values["tracking"])
-        row = json.loads(next((self.root / "windows").glob("*.json")).read_text())
-        self.assertFalse(row["shutdown_ok"])
+        self.assertEqual(len(program.pending([self.job], self.root)), 1)
 
     def test_altaz_profile_restores_its_own_alignment(self):
         self.lab.mode = "A"
@@ -106,7 +104,7 @@ class AudioStarTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "no verified mount standby"):
             program.run([self.job], self.root, self.factory, disturb)
         self.assertEqual(self.lab.track_commands, [False, True, False])
-        self.assertTrue(secured(self.lab.plant.c.snapshot()))
+        self.assertTrue(self.lab.secured())
         self.assertNotIn("slewtocoordinatesasync", self.lab.commands)
 
     def test_true_of_date_coordinates_against_independent_trigonometry(self):
@@ -139,10 +137,9 @@ class AudioStarTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "star alignment"):
             program.run([self.job], self.root, self.factory, lose_alignment)
         self.assertEqual(self.lab.track_commands, [False])
-        self.assertTrue(secured(self.lab.plant.c.snapshot()))
+        self.assertTrue(self.lab.secured())
         self.assertNotIn("slewtocoordinatesasync", self.lab.commands)
-        row = json.loads(next((self.root / "windows").glob("*.json")).read_text())
-        self.assertFalse(row["shutdown_ok"])
+        self.assertEqual(len(program.pending([self.job], self.root)), 1)
 
     def test_restart_loses_saved_polar_mode(self):
         self.lab.origin -= timedelta(seconds=30)
@@ -155,8 +152,8 @@ class AudioStarTest(unittest.TestCase):
             program.run([self.job], self.root, self.factory, reset_cache)
         self.assertEqual(self.lab.track_commands, [False, True, False])
         self.assertNotIn("slewtocoordinatesasync", self.lab.commands)
-        self.assertTrue(secured(self.lab.plant.c.snapshot()))
-        self.assertFalse(any(mode == "engage" for _, mode, *_ in self.lab.plant.trace))
+        self.assertTrue(self.lab.secured())
+        self.assertFalse(any("goal=open" in text for _, text in self.lab.plant.trace))
 
     def test_no_park_or_unpark_after_hardware_park(self):
         self.s.telescope.put("park")
@@ -187,7 +184,7 @@ class AudioStarTest(unittest.TestCase):
         self.lab.metadata["slewing"] = True
         self.s.cfg["slew_timeout"] = 3
         self.assertFalse(self.s.follow())
-        self.lab.plant.advance(3000, False)
+        self.lab.dome.run(3000)
         with self.assertRaisesRegex(TimeoutError, "did not finish"):
             self.s.follow()
 
@@ -201,16 +198,16 @@ class AudioStarTest(unittest.TestCase):
         def retarget():
             nonlocal interrupted
             wait()
-            c = self.lab.plant.c
-            if c.mode == "rotate" and c.duty and not self.lab.commands:
+            state = self.lab.dome.site.snapshot()
+            if state["mode"] == "rotate" and not self.lab.commands:
                 operator.put("slewtocoordinatesasync", RightAscension=3.79, Declination=24.1)
-            if self.lab.get("slewing") and c.mode == "settle" and not c.goal:
+            if self.lab.get("slewing") and state["mode"] == "settle":
                 interrupted = True
             if (
                 self.lab.commands == ["slewtocoordinatesasync"]
-                and c.mode == "idle"
+                and state["mode"] == "idle"
                 and not self.lab.get("slewing")
-                and c.shutter == "open"
+                and state["shutter"] == "open"
             ):
                 errors.append(
                     abs(delta(slit(*self.lab.horizontal(), self.s.cfg) - self.lab.plant.az))
@@ -230,7 +227,7 @@ class AudioStarTest(unittest.TestCase):
 
         def lose_coordinates():
             wait()
-            if self.lab.plant.c.mode == "rotate":
+            if self.lab.dome.site.snapshot()["mode"] == "rotate":
                 self.lab.disconnect.add("declination")
 
         self.lab.wait = lose_coordinates

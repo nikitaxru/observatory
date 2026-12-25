@@ -25,7 +25,7 @@ INFO = {
     "cansetshutter": True,
     "canslave": True,
     "cansyncazimuth": False,
-    "supportedactions": ["PositionStatus", "CalibrateHomeAndClose", "AcknowledgePosition"],
+    "supportedactions": ["PositionStatus"],
 }
 
 
@@ -45,6 +45,7 @@ class Dome:
         self.timestamp = None
         self.last = -1
         self.fault = ""
+        self.turned = False
         self.sequence = itertools.count(1)
 
     def setup(self):
@@ -75,7 +76,10 @@ class Dome:
         self.pending = None
         if desired:
             if self.fault:
-                raise RuntimeError(self.fault)
+                if not secured(self.s.exchange(False)):
+                    raise RuntimeError(self.fault)
+                self.fault = ""
+                self.connected = False
             if self.connected:
                 self.last = self.s.clock.seconds()
                 return
@@ -85,7 +89,7 @@ class Dome:
             self.connected = True
         else:
             self.connected = self.slaved = False
-            self.s.status = self.s.board.exchange(False)
+            self.s.exchange(False)
         self.timestamp = datetime.now(UTC)
 
     def refresh(self):
@@ -98,7 +102,7 @@ class Dome:
                     self.connected = False
                 if not self.connected or self.fault:
                     self.slaved = False
-                    self.s.status = self.s.board.exchange(False)
+                    self.s.exchange(False)
                 else:
                     status = self.s.beat()
                     if not status["permit"]:
@@ -109,7 +113,7 @@ class Dome:
             except Exception as exc:
                 self.slaved = False
                 self.fault = str(exc)
-                self.s.status = self.s.board.exchange(False)
+                self.s.exchange(False)
 
     def command(self, method, key, params):
         if self.retired:
@@ -132,7 +136,7 @@ class Dome:
                 raise RuntimeError("disconnect in progress")
             if key == "connected":
                 self.set_connected(desired)
-            elif desired != self.connected:
+            elif desired != self.connected or desired and self.fault:
                 self.pending = desired
                 if not desired:
                     self.slaved = False
@@ -151,6 +155,10 @@ class Dome:
                 self.timestamp = datetime.now(UTC)
         self.last = self.s.clock.seconds()
         return value
+
+    def missed(self, st):
+        """The last requested turn ended elsewhere: a timeout, B5 or lost power stopped it."""
+        return self.turned and not st.get("busy") and not st.get("arrived")
 
     def shutter_status(self):
         st = self.s.status
@@ -181,26 +189,15 @@ class Dome:
                     ),
                     allow_nan=False,
                 )
-            if name in ("calibratehomeandclose", "acknowledgeposition"):
-                if self.slaved or s.active or s.exposing or st.get("busy", True):
-                    raise RuntimeError("stop slaving and wait for idle")
-                if name == "acknowledgeposition":
-                    s.beat()
-                    if not s.ready() or not s.status.get("position", {}).get("review"):
-                        raise RuntimeError("check reference and optical confirmation")
-                    s.beat("ACK")
-                    return "acknowledged"
-                if not st.get("position", {}).get("available"):
-                    raise RuntimeError("recovery interlocks not commissioned")
-                s.beat("CAL")
-                return "started"
             raise NotImplementedError(name)
         if not put:
+            if key == "slewing" and self.missed(st):
+                raise RuntimeError("dome stopped away from the requested azimuth")
             values = dict(
                 AtHome=st.get("home"),
                 Azimuth=st.get("az"),
                 ShutterStatus=self.shutter_status(),
-                Slewing=st.get("busy"),
+                Slewing=None if self.missed(st) else st.get("busy"),
             )
             if key == "devicestate":
                 if self.timestamp:
@@ -226,26 +223,30 @@ class Dome:
                         raise RuntimeError("conditions changed while enabling slaving")
                 s.slew_started = None
             self.slaved = desired
+            self.turned &= not desired
             return
         elif key in ("slewtoazimuth", "findhome", "abortslew", "openshutter", "closeshutter"):
             if key in ("abortslew", "closeshutter"):
                 self.slaved = False
-                s.status = (
-                    s.board.exchange(False, "CLOSE") if key == "closeshutter" else s.beat("STOP")
-                )
-                return
-            if self.slaved:
+                if key == "closeshutter":
+                    s.exchange(False, "CLOSE")
+                else:
+                    s.beat("STOP")
+            elif self.slaved:
                 raise SlavedError("disable slaving first")
-            if key == "slewtoazimuth":
+            elif key == "slewtoazimuth":
                 az = float(params["azimuth"])
                 if not 0 <= az < 360:
                     raise ValueError("azimuth")
                 s.beat("AZ " + str(az))
-            elif key == "openshutter":
-                if st.get("shutter") not in ("open", "opening"):
-                    s.beat("OPEN")
-            else:
+            elif key == "findhome":
                 s.beat("HOME")
+            elif st.get("shutter") in ("open", "opening"):
+                return
+            else:
+                s.beat("OPEN")
+            # A refused command leaves the turn under way to be judged.
+            self.turned = key == "slewtoazimuth"
             return
         raise NotImplementedError(key)
 
@@ -313,10 +314,11 @@ def serve(session, port):
             threading.Thread(target=item.serve_forever, daemon=True).start()
         try:
             while True:
+                session.stop.check()
                 dome.refresh()
                 session.clock.wait()
         finally:
             dome.retire()
             http.shutdown()
             discovery.shutdown()
-            session.shutdown()
+            session.close_dome()

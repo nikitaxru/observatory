@@ -1,7 +1,6 @@
 """Optional fixed camera reading an absolute scale on the moving dome itself."""
 
 import argparse
-import json
 import math
 import threading
 import time
@@ -9,7 +8,7 @@ from pathlib import Path
 
 from firmware.sensors import delta
 
-from .links import number
+from .links import number, read_json
 
 
 def validate_ring(r, slit_tol, track_start):
@@ -207,7 +206,7 @@ if __name__ == "__main__":
     if args.frame:
         import cv2
 
-        decoder = Decoder(json.loads(args.site.read_text())["ring"])
+        decoder = Decoder(read_json(args.site)["ring"])
         print(decoder.read(cv2.imread(str(args.frame))))
     else:
         markers(args.count, args.out)

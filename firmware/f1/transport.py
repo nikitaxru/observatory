@@ -2,11 +2,13 @@
 
 import json
 
-from firmware.wire import ABORT, LanReceiver, Receiver, Reply, frame
+from firmware.wire import LanReceiver, Receiver, Reply, frame
 
 # A host gone without FIN or RST would hold the only dome port. Three missed polls of a closed
 # dome, one a minute, close the connection so the next host can get in.
 SILENT_MS = 180000
+# A write to a full USB buffer holds the loop this long. One such wait ends the reply.
+STALLED_MS = 500
 
 
 class Lines:
@@ -43,7 +45,7 @@ class Usb:
         self.service = service
         self.poller = select.poll()
         self.poller.register(stdin, select.POLLIN)
-        self.tx = Reply(stdout, select)
+        self.tx = Reply(stdout)
         self.lines = Lines(112)
         self.ready = []
 
@@ -51,10 +53,10 @@ class Usb:
         for _ in range(24):
             if self.ready or not self.poller.poll(0):
                 break
-            part = self.stdin.read(1)
-            if not part:
+            # Bytes: a text read waits for the rest of a UTF-8 character and stops the loop.
+            data = self.stdin.read(1)
+            if not data:
                 break
-            data = part.encode() if isinstance(part, str) else part
             self.ready.extend(self.lines.feed(b"\n" if self.service and data == b"\r" else data))
         return self.ready.pop(0) if self.ready else None
 
@@ -120,14 +122,13 @@ class Framed:
 
 def usb_step(usb, service, site, protocol, now):
     waiting = usb.tx.started
-    if waiting is not None and now - waiting >= 200:
+    if waiting is not None and now - waiting >= STALLED_MS:
+        usb.tx.drop()
         if site is not None:
             site.link_lost()
             protocol.reset()
-            usb.tx.queue(ABORT, None)
         else:
             service.stop(now, cut=True)
-            usb.tx.queue(b"\n", None)
     if usb.tx.data is None:
         raw = usb.read()
         if usb.interrupt():

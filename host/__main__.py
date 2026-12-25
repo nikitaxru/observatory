@@ -1,5 +1,4 @@
 import argparse
-import json
 import sys
 from contextlib import ExitStack
 from pathlib import Path
@@ -9,10 +8,11 @@ import serial
 from . import lan, program
 from .api import serve
 from .audiostar import AudioStar
-from .config import validate, validate_plan
-from .links import Alpaca, Board, unique_fields
+from .config import validate, validate_closing, validate_plan
+from .links import Alpaca, Board, read_json
 from .ring import Camera
 from .session import Clock, Session
+from .standby import DomeStop
 from .weather import Weather
 
 
@@ -40,7 +40,7 @@ def emergency_session(stack, site, root, clock):
         print(f"Emergency stop without dome confirmation: {exc}", file=sys.stderr)
         board = None
     scope = Alpaca(site["telescope"])
-    devices = scope, Alpaca(site["camera"]), None, None
+    devices = scope, Alpaca(site["camera"]), None
     return Session(
         board,
         devices,
@@ -51,30 +51,45 @@ def emergency_session(stack, site, root, clock):
     )
 
 
+def close_dome(stack, site):
+    """Close without a telescope, a camera or weather. A latched fault gets one restart."""
+    clock = Clock()
+    try:
+        closing = DomeStop(controller(stack, site))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"Dome not confirmed closed: {exc}") from exc
+    closing.wait(clock, clock.seconds() + site["shutdown_s"])
+    if not closing.closed:
+        raise SystemExit(f"Dome not confirmed closed: {closing.error or 'time is up'}")
+    print("Dome closed")
+
+
 def main():
     parser = argparse.ArgumentParser(description="DDW observation supervisor")
-    parser.add_argument("mode", choices=("night", "dome", "program", "follow"))
+    parser.add_argument("mode", choices=("night", "dome", "program", "follow", "close"))
     parser.add_argument("--site", default="site.json", type=Path)
     parser.add_argument("--plan", type=Path)
     args = parser.parse_args()
-    site = json.loads(args.site.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_fields)
+    site = read_json(args.site)
     try:
-        validate(site)
+        (validate_closing if args.mode == "close" else validate)(site)
     except (ValueError, TypeError, KeyError) as exc:
         parser.error(str(exc))
     root = Path("observations")
     with program.owner(root), ExitStack() as stack:
-        execute(args, parser, root, site, stack)
+        if args.mode == "close":
+            close_dome(stack, site)
+        else:
+            execute(args, parser, root, site, stack)
 
 
 def execute(args, parser, root, site, stack):
-    stop = None
+    stop = program.Stop()
+    stop.install(stack)
     if args.mode == "program":
         if not args.plan:
             parser.error("program requires --plan with explicit UTC windows")
-        plan = json.loads(args.plan.read_text(), object_pairs_hook=unique_fields)
-        stop = program.Stop()
-        stop.install(stack)
+        plan = read_json(args.plan)
         clock = Clock()
         if not program.startup(
             plan, root, site, clock, lambda: emergency_session(stack, site, root, clock)
@@ -84,12 +99,12 @@ def execute(args, parser, root, site, stack):
     elif args.mode == "night":
         if not args.plan:
             parser.error("night requires --plan with explicit observing targets")
-        plan = validate_plan(json.loads(args.plan.read_text(), object_pairs_hook=unique_fields))
+        plan = validate_plan(read_json(args.plan))
     weather = Weather(site)
     b = controller(stack, site)
     try:
         imager = Alpaca(site["camera"]) if args.mode in ("night", "program") else None
-        devices = (Alpaca(site["telescope"]), imager, None, weather)
+        devices = (Alpaca(site["telescope"]), imager, weather)
         audio = AudioStar.for_site(devices[0], site)
         camera = Camera(site["ring"]) if site.get("ring") else None
 

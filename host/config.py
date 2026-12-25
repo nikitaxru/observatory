@@ -1,5 +1,7 @@
 """Reject partially specified site profiles before touching equipment."""
 
+from firmware.f1.settings import DEFAULTS
+
 from .audiostar import validate_profile
 from .lan import validate_lan
 from .links import number
@@ -11,6 +13,7 @@ def validate_weather(site):
         ("humidity_max", 0, 100),
         ("cloud_max", 0, 100),
         ("age_max", 1, 600),
+        ("clear_s", 0, 3600),
     ):
         if not low <= number(site[field]) <= high:
             raise ValueError(field)
@@ -27,11 +30,20 @@ def validate_weather(site):
         raise ValueError("remote weather requires TLS")
 
 
-def validate(site):
+def validate_closing(site):
+    """Closing the dome must not depend on observing settings."""
     if site.get("commissioned") is not True or site.get("simulate", False):
         raise ValueError("uncommissioned station")
     if "lan" in site:
         validate_lan(site)
+    if not 1 <= number(site["shutdown_s"]) <= 3600:
+        raise ValueError("shutdown_s")
+
+
+def validate(site):
+    validate_closing(site)
+    if "lan" in site and site["telescope"] != "http://127.0.0.1:11111/api/v1/telescope/0":
+        raise ValueError("the Windows server must own the local Meade driver")
     for field, low, high in [
         ("lat", -90, 90),
         ("lon", -180, 180),
@@ -41,7 +53,6 @@ def validate(site):
         ("client_timeout", 1, 600),
         ("max_session_s", 1, 86400),
         ("wait_s", 1, 86400),
-        ("shutdown_s", 1, 3600),
         ("slew_timeout", 1, 3600),
     ]:
         if not low <= number(site[field]) <= high:
@@ -56,6 +67,9 @@ def validate(site):
         < 90
     ):
         raise ValueError("slit")
+    # The controller stops anywhere inside its tolerance and would be sent on again at once.
+    if site["track_start"] <= DEFAULTS["az_tolerance"]:
+        raise ValueError(f"track_start must exceed {DEFAULTS['az_tolerance']}")
     if (
         len(site["offset"]) != 3
         or sum(number(v) ** 2 for v in site["offset"]) >= site["radius"] ** 2

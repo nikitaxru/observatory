@@ -9,6 +9,7 @@ from io import BytesIO
 
 import pycurl
 
+from firmware.f1.settings import DEFAULTS
 from firmware.wire import ABORT, decode, frame
 
 
@@ -20,6 +21,19 @@ def unique_fields(pairs):
     return fields
 
 
+def read_json(path):
+    # Windows editors may put a byte order mark in front of UTF-8.
+    return json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_fields)
+
+
+class Rejected(RuntimeError):
+    """The controller refused a command and gave the reason."""
+
+    def __init__(self, command, reason):
+        super().__init__(command + " rejected: " + reason)
+        self.reason = reason
+
+
 class Board:
     STARTUP_S = 3.0
     REPLY_S = 0.5
@@ -27,18 +41,42 @@ class Board:
     def __init__(self, port, *, board_id=None):
         self.port = port
         self.board_id = board_id
+        self.handshake()
+
+    def handshake(self):
+        """Start a session with one disarmed frame. A latched fault does not prevent it."""
+        self.live = False
         self.token = None
         self.session = secrets.token_hex(4)
         self.seq = itertools.count()
         # USB can enumerate before MicroPython has imported main.py. Extend
         # only the single, disarmed handshake. Never repeat a motion command.
-        port.timeout = self.STARTUP_S
+        self.port.timeout = self.STARTUP_S
         try:
-            self.exchange(False)
+            self.request(False)
         finally:
-            port.timeout = self.REPLY_S
+            self.port.timeout = self.REPLY_S
+
+    def reconnect(self):
+        """Replace a lost session, over a new connection if the old one no longer answers."""
+        try:
+            self.handshake()
+        except (OSError, ValueError):
+            self.port.close()
+            self.port.open()
+            self.handshake()
 
     def exchange(self, good, command=""):
+        packet = self.request(good, command)
+        if packet["fault"]:
+            raise RuntimeError("controller: " + packet["fault"])
+        if command and packet["reply"] != "ok":
+            raise Rejected(command, packet["reply"])
+        return packet
+
+    def request(self, good, command=""):
+        """One frame and its answer, whatever the controller says in it."""
+        self.live = False
         seq = next(self.seq)
         if self.board_id is not None and seq:
             if not self.token:
@@ -69,10 +107,7 @@ class Board:
             if not re.fullmatch("[0-9a-f]{8}", packet.get("token") or ""):
                 raise IOError("invalid LAN challenge")
             self.token = packet["token"]
-        if packet["fault"]:
-            raise RuntimeError("controller: " + packet["fault"])
-        if command and packet["reply"] != "ok":
-            raise RuntimeError(command + " rejected: " + packet["reply"])
+        self.live = True
         return packet
 
 
@@ -88,8 +123,13 @@ class Alpaca:
         self.url = url.rstrip("/")
         self.ids = itertools.count(1)
         self.client = secrets.randbelow(60000) + 1
+        # Called ahead of every request made from the thread that owns the controller.
+        self.before = None
 
     def call(self, name, put, fields, cancel=None, limit=1024 * 1024):
+        # Only the readout thread cancels, and it must not touch the controller.
+        if self.before is not None and cancel is None:
+            self.before()
         tx = next(self.ids)
         query = urllib.parse.urlencode(dict(fields, ClientID=self.client, ClientTransactionID=tx))
         url = self.url + "/" + name
@@ -153,21 +193,6 @@ def number(v):
     return v
 
 
-def safe_weather(safety, station, cfg):
-    if safety.get("issafe") is not True:
-        return False
-    for name, limit in [
-        ("rainrate", 0),
-        ("windgust", cfg["wind_max"]),
-        ("humidity", cfg["humidity_max"]),
-    ]:
-        age = number(station.get("timesincelastupdate", PropertyName=name))
-        value = number(station.get(name))
-        if not 0 <= age <= cfg["age_max"] or not 0 <= value <= limit:
-            return False
-    return True
-
-
 def secured(state):
     """Only an independent, current terminal proof at a stationary dock is sufficient."""
     return (
@@ -177,3 +202,8 @@ def secured(state):
         and state.get("shutter") == "closed"
         and state.get("shutter_confirmed") is True
     )
+
+
+def unpowered(state):
+    """No motor power, as with ALL STOP open, and the shutter was not left open."""
+    return state["vm_mv"] < DEFAULTS["vm_min_mv"] and state["open_mark"] == "clear"

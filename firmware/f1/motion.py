@@ -240,7 +240,7 @@ class Plates:
 class Azimuth:
     def __init__(self, cfg):
         self.cfg = cfg
-        self.count = self.previous = self.last_edge = self.previous_edges = 0
+        self.count = self.previous = self.last_edge = self.rest = 0
         self.total = self.edges_a = self.edges_b = 0
         self.zero = None
         self.seek_sign = 0
@@ -251,11 +251,10 @@ class Azimuth:
     def update(self, now, total, edges_a, edges_b):
         self.total, self.edges_a, self.edges_b = total, edges_a, edges_b
         single = self.cfg["az_mode"] == "single"
-        activity = edges_a if single else (edges_a + edges_b) & 0xFFFFFF
-        if activity != self.previous_edges:
-            self.last_edge = now
-            self.previous_edges = activity
         raw = edges_a if single else total
+        # A phase resting on its threshold dithers by one tick: motion is a net shift past it.
+        if abs(tick_delta(raw, self.rest)) > (not single):
+            self.last_edge, self.rest = now, raw
         moved = tick_delta(raw, self.previous)
         self.previous = raw
         if not moved:

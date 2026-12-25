@@ -18,7 +18,6 @@ from host.audiostar import AudioStar
 from host.links import Alpaca
 from host.program import run
 from host.session import Session
-from host.weather import Weather
 
 from .demo import SITE, Lab
 
@@ -66,30 +65,16 @@ class Observatory(Lab):
         self.drip = {}
         self.stall = {}
         self.lose_ack = set()
-        self.weather = Weather(SITE, self.seconds, self.utc)
+        self.latency_ms = 0
         self.metadata = {}
         self.early_park = False
         self.unpark_at = 0
 
     def sleep_closed(self, seconds):
-        assert self.plant.c.home and self.plant.c.shutter == "closed" and not self.plant.c.duty
+        assert self.secured()
         assert self.values["atpark"] and not self.get("slewing")
         # Compress only the inert standby interval between scheduled windows.
         self.origin += timedelta(seconds=seconds)
-
-    def wait(self):
-        super().wait()
-        self.weather.receive(
-            json.dumps(
-                dict(
-                    utc=self.utc().isoformat(),
-                    rain_mm_h=self.values["rainrate"],
-                    gust_m_s=3,
-                    humidity_pct=60,
-                    cloud_pct=5,
-                )
-            )
-        )
 
     def get(self, name, **params):
         if self.unpark_at and self.seconds() >= self.unpark_at:
@@ -176,6 +161,9 @@ def loopback(lab, root, overrides=None):
                     pass
                 self.close_connection = True
                 return
+            if kind == "telescope":
+                # The caller is blocked on this reply, so the dome can live through the delay here.
+                lab.dome.run(lab.latency_ms)
             write = self.command == "PUT"
             raw = (
                 self.rfile.read(int(self.headers["Content-Length"])).decode()
@@ -235,7 +223,7 @@ def loopback(lab, root, overrides=None):
             def factory():
                 return Session(
                     lab.board,
-                    (t, cam, None, lab.weather),
+                    (t, cam, lab.weather),
                     cfg.copy(),
                     root,
                     lab,
@@ -262,7 +250,7 @@ def demo():
                     assert h[0].data.tolist() == [[12, 23, 16], [15, 20, 71]]
         assert lab.commands.count("park") == 2 and lab.commands.count("unpark") == 2
         assert lab.early_park and not lab.get("slewing") and lab.get("atpark")
-        assert lab.plant.c.home and lab.plant.c.shutter == "closed"
+        assert lab.secured()
         assert run(plan, root, factory, lab.sleep_closed) == []
         report = dict(
             simulation=True,

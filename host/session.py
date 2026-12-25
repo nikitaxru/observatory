@@ -1,6 +1,7 @@
 """One writer for the dome link, one coordinator for camera, mount and weather."""
 
 import json
+import math
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, wait
@@ -12,11 +13,14 @@ from firmware.sensors import delta
 
 from .config import validate_plan
 from .imaging import readout
-from .links import number, safe_weather, secured
+from .links import Rejected, number
 from .ring import Check
 from .sky import Sky, pointing_error, slit
-from .standby import MountStop
+from .standby import DomeStop, MountStop
 from .tracking import Tracker
+
+LINK_S = 0.5  # a reply token lives 1.5 s, a device request takes up to 0.65 s of it
+MOVE_S = 260  # a search of a whole turn or a full stroke of the shutter
 
 
 def ascom_utc(raw):
@@ -55,7 +59,7 @@ class Session:
         self.ring = Check(cfg["ring"], ring) if ring is not None else None
         self.position_event = None
         self.board = board
-        self.telescope, self.camera, self.safety, self.weather = devices
+        self.telescope, self.camera, self.weather = devices
         if (cfg.get("audiostar") is None) != (audiostar is None) or (
             audiostar and audiostar.telescope is not self.telescope
         ):
@@ -79,22 +83,45 @@ class Session:
         self.shutdown_ok = False
         self.prepared = False
         self.last_image = None
+        self.closing = None
+        self.close_due = False
+        self.outside = False
+        self.heard = -math.inf
+        for device in (self.telescope, self.camera):
+            if device is not None:
+                device.before = self.keep_link
 
     def log(self, event, **fields):
         entry = dict(utc=self.clock.utc().isoformat(), event=event, **fields)
         with self.logfile.open("a") as f:
             f.write(json.dumps(entry, allow_nan=False) + "\n")
 
+    def exchange(self, good, command=""):
+        self.status = self.board.exchange(good, command)
+        self.heard = self.clock.seconds()
+        return self.status
+
+    def keep_link(self):
+        """Called before every device request, so that slow devices never outlast the token."""
+        if self.board is None or self.clock.seconds() - self.heard < LINK_S:
+            return
+        if self.closing is None:
+            self.beat()
+        else:
+            self.check_closing()
+
+    def check_closing(self):
+        self.closing.poll()
+        self.status = self.closing.status
+        self.heard = self.clock.seconds()
+
     def conditions(self):
-        if self.safety is None:
-            sample = self.weather.snapshot(self.last_trip)
-            self.last_trip = sample.trip
-            if sample.fault:
-                return RuntimeError("weather telemetry: " + sample.fault)
-            if sample.exceeded:
-                return ConditionsChanged("weather limit: " + ", ".join(sample.exceeded))
-        elif not safe_weather(self.safety, self.weather, self.cfg):
-            return RuntimeError("weather or safety monitor")
+        sample = self.weather.snapshot(self.last_trip)
+        self.last_trip = sample.trip
+        if sample.fault:
+            return RuntimeError("weather telemetry: " + sample.fault)
+        if sample.exceeded:
+            return ConditionsChanged("weather limit: " + ", ".join(sample.exceeded))
         if not self.sky.dark(self.clock.utc(), self.cfg["sun_max"]):
             return ConditionsChanged("sun above observing limit")
         return None
@@ -105,16 +132,16 @@ class Session:
         optical = None
         if self.ring is not None:
             if not pos.get("available"):
-                self.board.exchange(False)
+                self.exchange(False)
                 raise RuntimeError("optical monitoring requires commissioned recovery")
             optical = self.ring.update(self.clock.seconds(), st)
             state = optical["state"]
             if state == "drift" and not pos["review"]:
                 self.log("position_drift", optical=optical, status=st)
-                st = self.status = self.board.exchange(False, "DRIFT")
+                st = self.exchange(False, "DRIFT")
                 pos = st["position"]
             elif state == "lost":
-                st = self.status = self.board.exchange(False)
+                st = self.exchange(False)
                 pos = st["position"]
             st["optical"] = optical
         ident = (
@@ -152,11 +179,11 @@ class Session:
         if self.stop is not None:
             self.stop.check()
         if self.remaining() <= 0:
-            self.board.exchange(False)
+            self.exchange(False)
             raise TimeoutError("observation window ended")
         problem = self.conditions()
         if problem is not None and self.active:
-            self.board.exchange(False)
+            self.exchange(False)
             raise problem
         if self.ring and (command == "OPEN" or command.startswith("AZ ")):
             if (
@@ -164,13 +191,44 @@ class Session:
                 or self.clock.seconds() - self.ring.valid > self.ring.cfg["timeout_s"]
             ):
                 raise RuntimeError("waiting for an independent azimuth")
-        self.status = self.board.exchange(problem is None, command)
+        # STOP also drops the close the controller owes to rain or to a lost link.
+        self.close_due |= command == "STOP"
+        self.exchange(problem is None, command)
+        self.resume_close()
         self.position_check()
         if self.active and (not self.status["permit"] or self.status["protect"]):
             raise RuntimeError("local interlock or expired lease")
         if command:
             self.log("command", command=command, status=self.status)
         return self.status
+
+    def resume_close(self):
+        """After STOP without a permit. A lost reply to either leaves the close due."""
+        if self.close_due and not self.status["permit"]:
+            try:
+                self.exchange(False, "CLOSE")
+            except RuntimeError:
+                self.close_due = False
+                raise
+        self.close_due = False
+
+    def order(self, command):
+        """True once accepted. A hot bridge or a search for HOME only puts the order off."""
+        try:
+            self.beat(command)
+        except Rejected as exc:
+            if exc.reason not in ("thermal", "recheck", "busy"):
+                raise
+            return False
+        return True
+
+    def move(self, command, done):
+        deadline = self.clock.seconds() + MOVE_S
+        while not self.order(command):
+            if self.clock.seconds() > deadline:
+                raise TimeoutError(command + " put off for too long")
+            self.clock.wait()
+        self.until(done, deadline - self.clock.seconds())
 
     def until(self, test, limit):
         deadline = self.clock.seconds() + limit
@@ -307,15 +365,25 @@ class Session:
         if self.moving():
             return None
         self.slew_started = None
-        if not self.cfg["alt_min"] <= alt <= self.cfg["alt_max"]:
-            raise RuntimeError("outside observable elevation")
         return az, alt
+
+    def reachable(self, alt):
+        """An external client may point anywhere. Journal each excursion once."""
+        inside = self.cfg["alt_min"] <= alt <= self.cfg["alt_max"]
+        if not inside and not self.outside:
+            self.log("outside_elevation", alt=alt)
+        self.outside = not inside
+        return inside
 
     def follow(self, target=None):
         position = self.pointing()
         if position is None:
             return False
         az, alt = position
+        if not self.reachable(alt):
+            if target:
+                raise RuntimeError("outside observable elevation")
+            return False
         if target:
             _, _, h, a = self.sky.coordinates(target, self.clock.utc(), 2)
             if not pointing_error(az, alt, a, h) <= self.cfg["point_tol"]:
@@ -324,11 +392,18 @@ class Session:
                 return False
         if self.status["shutter"] != "open":
             raise RuntimeError("not open")
+        if self.status["az"] is None:
+            # Turned by hand. The controller has to find HOME before it takes an azimuth.
+            if self.exposing:
+                raise RuntimeError("dome azimuth lost during exposure")
+            if not self.status["busy"]:
+                self.order("HOME")
+            return False
         if self.ring and not self.status["busy"] and not self.ready():
             return False
         command = self.tracker.update(self.clock.seconds(), az, alt, self.status, self.exposing)
         if command:
-            self.beat(command)
+            self.order(command)
         if self.ring and not self.ready():
             return False
         return self.exposing or (not command and not self.status["busy"])
@@ -462,8 +537,9 @@ class Session:
                     self.audiostar.verify(True)
                 return not self.status["busy"] and self.status["shutter"] == "open"
 
-            self.beat("OPEN")
-            self.until(opening, 260)
+            if not self.status["home"]:
+                self.move("HOME", lambda: not self.status["busy"] and self.status["home"])
+            self.move("OPEN", opening)
 
     def follow_external(self):
         """Stellarium owns GoTo. The host controls the slit and end-of-session shutdown."""
@@ -479,12 +555,12 @@ class Session:
             # No automatic unpark, tracking enable or telescope slew in this mode.
             def pointing_ready():
                 position = self.pointing()
-                if position is None:
+                if position is None or not self.reachable(position[1]):
                     return False
                 slit(*position, self.cfg)
                 return True
 
-            self.until(pointing_ready, self.cfg["slew_timeout"])
+            self.until(pointing_ready, self.remaining())
             self.open_shutter()
             while self.remaining() > 0.25:
                 self.clock.wait()
@@ -499,10 +575,7 @@ class Session:
             if end is not None:
                 self.finish_utc = end
                 self.finish_mono = self.clock.seconds() + (end - self.clock.utc()).total_seconds()
-            for device in ((self.safety, self.weather) if self.safety else ()) + (
-                self.telescope,
-                self.camera,
-            ):
+            for device in (self.telescope, self.camera):
                 if device.get("connected") is not True:
                     raise RuntimeError("device offline")
             self.wait_conditions()
@@ -559,6 +632,21 @@ class Session:
         self.camera_state(require_idle=True)
         self.exposing = False
 
+    def close_dome(self):
+        """The end of a service whose telescope belongs to another program."""
+        self.active = False
+        self.closing = DomeStop(self.board)
+        self.closing.wait(self.clock, self.clock.seconds() + self.cfg["shutdown_s"])
+        self.shutdown_ok = self.closing.closed
+        self.log(
+            "shutdown",
+            closed=self.closing.closed,
+            restarted=self.closing.restarted,
+            errors=[self.closing.error] if self.closing.error else [],
+        )
+        if not self.shutdown_ok:
+            raise RuntimeError(f"closure=False, error={self.closing.error or 'time is up'}")
+
     def shutdown(self, *, require_resume=False, interrupted=False):
         """Verify enclosure and mount independently. Never retry a lost motion PUT."""
         self.active = False
@@ -578,10 +666,8 @@ class Session:
         if self.board is None:
             errors.append("dome controller unavailable")
         else:
-            try:
-                self.board.exchange(False, "CLOSE")
-            except Exception as exc:
-                errors.append("close: " + str(exc))
+            self.closing = DomeStop(self.board)
+            self.check_closing()
         mount = MountStop(self.telescope, self.audiostar, interrupted=interrupted)
         blocked = False
         if require_resume:
@@ -595,7 +681,8 @@ class Session:
         except Exception as exc:
             errors.append("abort camera: " + str(exc))
 
-        closed = resting = False
+        closed = False
+        resting = False
         settled = 0
         mount_error = dome_error = ""
         camera_idle = not interrupted
@@ -620,19 +707,17 @@ class Session:
                     camera_idle = None
             # Check the physical latch after all potentially slow network calls.
             if self.board is not None:
-                try:
-                    self.status = self.board.exchange(False)
-                    closed = secured(self.status)
-                    dome_error = ""
-                except Exception as exc:
-                    closed = False
-                    dome_error = str(exc)
+                self.check_closing()
+                closed = self.closing.closed or require_resume and self.closing.unpowered
+                if self.closing.error not in ("", dome_error):
+                    record("dome_shutdown_problem", reason=self.closing.error)
+                dome_error = self.closing.error
             if (closed or self.board is None) and (resting or blocked) and camera_idle is not False:
                 if self.clock.seconds() > deadline:
                     errors.append("shutdown confirmation overdue")
                 break
             self.clock.wait()
-        if dome_error:
+        if dome_error and not closed:
             errors.append("dome: " + dome_error)
         if mount_error:
             errors.append("mount: " + mount_error)
@@ -643,7 +728,8 @@ class Session:
         state = "stopped" if interrupted else "tracking_off" if self.audiostar else "park"
         record(
             "shutdown",
-            closed=closed,
+            closed=self.closing is not None and self.closing.closed,
+            restarted=self.closing is not None and self.closing.restarted,
             camera_idle=camera_idle if interrupted else None,
             parked=resting and mount.parked,
             tracking_off=resting if self.audiostar or interrupted and not mount.parked else None,

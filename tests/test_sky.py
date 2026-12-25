@@ -12,7 +12,6 @@ from astropy.coordinates import SkyCoord
 from astropy.io import fits
 
 from host import program
-from host.links import secured
 from host.sky import beam, pointing_error, slit
 from sim.audiostar import PROFILE, AudioStarLab
 from sim.demo import SITE, Lab
@@ -108,7 +107,7 @@ class Visibility(unittest.TestCase):
             self.assertEqual(lab.requests["slewtocoordinatesasync"], 1)
             self.assertEqual(lab.requests["startexposure"], 1)
             self.assertEqual(lab.requests["abortexposure"], 0)
-            self.assertTrue(secured(lab.plant.c.snapshot()))
+            self.assertTrue(lab.secured())
             self.assertFalse(lab.values["tracking"])
             with fits.open(Path(tmp) / record["files"][0], checksum=True) as hdus:
                 self.assertEqual(hdus[0].header["OBJECT"], "M1")
@@ -120,11 +119,14 @@ class Visibility(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             session = lab.session(tmp)
             save = session.save_frame
+            # Five seconds before the target sets.
+            late = lab.origin + timedelta(seconds=105)
 
             def slow_readout(*args):
                 save(*args)
-                # Advance sky time to five seconds before the target sets.
-                lab.origin += timedelta(seconds=105 - lab.seconds())
+                while lab.utc() < late:
+                    lab.origin += min(late - lab.utc(), timedelta(seconds=30))
+                    lab.publish()
 
             session.save_frame = slow_readout
             files = session.observe([target])

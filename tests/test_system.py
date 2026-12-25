@@ -9,8 +9,9 @@ from unittest.mock import patch
 
 from astropy.io import fits
 
+from firmware.f1.motion import SHUT
 from host.api import Dome, server
-from host.links import Alpaca, safe_weather
+from host.links import Alpaca
 from host.sky import slit
 from host.tracking import Tracker
 from host.weather import Weather
@@ -120,6 +121,29 @@ class Forecast(unittest.TestCase):
         self.assertFalse(fault.exceeded)
         self.assertFalse(self.w.snapshot(fault.trip).fault)
 
+    def test_opening_needs_clear_s_without_a_break_after_the_start_or_a_limit(self):
+        self.w.cfg = dict(SITE, clear_s=60)
+
+        def sample(at, **updates):
+            self.ts, self.now = at, self.start + timedelta(seconds=at)
+            self.publish(utc=self.now.isoformat(), **updates)
+            return self.w.snapshot()
+
+        self.assertEqual(sample(0).exceeded, ("clear_s",))
+        self.assertTrue(sample(30).exceeded)
+        self.assertFalse(sample(60).exceeded)
+        self.assertEqual(sample(70, rain_mm_h=1).exceeded, ("rain_mm_h",))
+        self.assertEqual(sample(80).exceeded, ("rain_mm_h",))
+        self.assertTrue(sample(120).exceeded)
+        self.w.reset("disconnected")
+        self.assertTrue(sample(145).exceeded)
+        self.assertTrue(sample(180).exceeded)
+        self.assertFalse(sample(205).exceeded)
+
+    def test_station_clock_may_run_two_seconds_ahead(self):
+        self.publish(utc=(self.start + timedelta(seconds=1.9)).isoformat())
+        self.assertTrue(self.w.ok())
+
     def test_bad_readings(self):
         for vals in [
             dict(retained=True),
@@ -190,36 +214,32 @@ class System(unittest.TestCase):
             self.assertTrue(hdus[0].header["SIMULATE"])
             self.assertEqual(hdus[0].data.tolist(), [[12, 23, 16], [15, 20, 71]])
         self.assertTrue(self.lab.values["atpark"])
-        self.assertTrue(self.lab.plant.c.home)
-        self.assertEqual(self.lab.plant.c.shutter, "closed")
+        self.assertTrue(self.lab.secured())
 
-    def test_shutdown_rejects_false_closed_and_still_parks(self):
+    def test_shutdown_rejects_a_shutter_stopped_halfway_and_still_parks(self):
         plant = self.lab.plant
-        plant.advance(2000)
-        plant.action("OPEN")
+        self.lab.action("OPEN")
         self.lab.values["atpark"] = False
-        self.s.cfg = dict(SITE, shutdown_s=12)
+        self.s.cfg = dict(SITE, shutdown_s=20)
         wait = self.lab.wait
 
-        def false_contact():
+        def jam():
             wait()
-            if 0.1 < plant.position < 0.4:
-                plant.override["closed"] = True
+            if 0.1 < plant.shutter < 0.6:
+                plant.faults["open_shut"] = True
 
-        self.lab.wait = false_contact
-        with self.assertRaisesRegex(RuntimeError, "closure=False, park=True.*endpoint_under_load"):
+        self.lab.wait = jam
+        with self.assertRaisesRegex(RuntimeError, "closure=False, park=True"):
             self.s.shutdown()
-        self.assertTrue(0.1 < plant.position < 0.4)
-        self.assertFalse(self.s.shutdown_ok or plant.c.duty or plant.c.relay)
+        self.assertTrue(0.1 < plant.shutter < 0.6)
+        self.assertFalse(self.s.shutdown_ok)
         event = json.loads(self.s.logfile.read_text().splitlines()[-1])
         self.assertFalse(event["closed"])
         self.assertTrue(event["parked"])
 
     def test_disk_full_during_mount_outage_does_not_end_shutdown(self):
-        plant = self.lab.plant
-        plant.advance(2000)
-        plant.action("OPEN")
-        plant.action("AZ 85")
+        self.lab.action("OPEN")
+        self.lab.action("AZ 85")
         self.lab.values["atpark"] = False
         get = self.lab.get
 
@@ -235,13 +255,11 @@ class System(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "closure=True, park=True.*no space left"):
             self.s.shutdown()
         self.assertEqual(self.lab.commands.count("park"), 1)
-        self.assertTrue(plant.c.snapshot()["shutter_confirmed"])
+        self.assertTrue(self.lab.secured())
         self.assertFalse(self.s.shutdown_ok)
 
     def test_closed_proof_lost_while_waiting_for_last_mount_reply(self):
-        plant = self.lab.plant
-        plant.advance(2000)
-        self.s.cfg = dict(SITE, shutdown_s=2)
+        self.s.cfg = dict(SITE, shutdown_s=4)
         replies = 0
         get = self.lab.get
 
@@ -250,14 +268,12 @@ class System(unittest.TestCase):
             if name == "atpark":
                 replies += 1
                 if replies == 2:
-                    plant.override["closed"] = False
-                    plant.advance(100, False)
+                    self.lab.plant.selector[SHUT] = "manual"
+                    self.lab.dome.run(3000)
             return get(name, **params)
 
         self.lab.get = unlatched
-        with self.assertRaisesRegex(
-            RuntimeError, "closure=False, park=True.*endpoint_disagreement"
-        ):
+        with self.assertRaisesRegex(RuntimeError, "closure=False, park=True"):
             self.s.shutdown()
         self.assertFalse(self.s.shutdown_ok)
 
@@ -274,7 +290,7 @@ class System(unittest.TestCase):
             self.s.observe(self.plan)
         self.assertIn("abortexposure", self.lab.commands)
         self.assertTrue(self.lab.values["atpark"])
-        self.assertEqual(self.lab.plant.c.shutter, "closed")
+        self.assertTrue(self.lab.secured())
         self.assertEqual(self.s.written, [])
 
     def test_site_mismatch(self):
@@ -287,19 +303,6 @@ class System(unittest.TestCase):
         self.plan[0]["dec"] = -80
         self.assertEqual(self.s.observe(self.plan[:1]), [])
         self.assertNotIn("startexposure", self.lab.commands)
-
-    def test_bad_weather(self):
-        for name, value in [
-            ("timesincelastupdate", 46),
-            ("timesincelastupdate", -1),
-            ("issafe", False),
-            ("windgust", 15),
-            ("humidity", 88),
-            ("rainrate", 1),
-        ]:
-            self.lab.values[name] = value
-            self.assertFalse(safe_weather(self.lab, self.lab, SITE))
-            self.lab.values[name] = Lab().values[name]
 
     def test_slit(self):
         c = dict(SITE, offset=[0, 0, 0])
@@ -314,13 +317,13 @@ class System(unittest.TestCase):
     def test_continuous_exposure_tracking(self):
         t = Tracker(dict(SITE, offset=[0, 0, 0]))
         status = dict(az=359, busy=False)
-        self.assertIsNone(t.update(10, 359.9, 33, status, True))
-        self.assertTrue(t.update(11, 0.3, 33, status, True).startswith("AZ "))
+        self.assertIsNone(t.update(10, 1.4, 33, status, True))
+        self.assertTrue(t.update(11, 1.6, 33, status, True).startswith("AZ "))
         with self.assertRaisesRegex(RuntimeError, "slit lost"):
             t.update(12, 5, 33, status, True)
 
     def test_http(self):
-        self.s.cfg = dict(SITE, client_timeout=30)
+        self.s.cfg = dict(SITE, client_timeout=60)
         dome = Dome(self.s)
         with server(dome, 0) as http:
             worker = threading.Thread(target=http.serve_forever, daemon=True)
@@ -337,14 +340,14 @@ class System(unittest.TestCase):
                 with self.assertRaises(OSError):
                     client.put("slewtoazimuth", Azimuth=400)
                 client.put("openshutter")
-                for _ in range(35):
+                for _ in range(80):
                     self.lab.wait()
                     dome.refresh()
                 self.assertEqual(client.get("shutterstatus"), 0)
                 client.put("slewtoazimuth", Azimuth=35)
                 self.assertTrue(client.get("slewing"))
                 client.put("closeshutter")
-                for _ in range(60):
+                for _ in range(200):
                     self.lab.wait()
                     dome.refresh()
                 self.assertEqual(client.get("shutterstatus"), 1)

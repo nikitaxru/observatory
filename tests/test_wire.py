@@ -1,44 +1,72 @@
 """Firmware, controller and host share a single CRC and one outstanding USB request."""
 
 import binascii
+import json
 import unittest
-from types import SimpleNamespace
 from unittest.mock import Mock
 
-from firmware.wire import ABORT, Reply, crc, decode, frame
+from firmware.f1.transport import Usb, usb_step
+from firmware.wire import ABORT, Receiver, Reply, crc, decode, frame
 from host.links import Board
-from sim.simulator import EmulatedPort, Plant
+
+
+class UsbPort:
+    """The controller's end of the USB protocol with an idle dome behind it."""
+
+    def __init__(self):
+        self.rx = Receiver()
+
+    def write(self, data):
+        self.rx.read(data)
+        status = dict(session=self.rx.session, seq=self.rx.last, fault="", reply="ok")
+        self.reply = frame(json.dumps(status))
+        return len(data)
+
+    def read_until(self, size):
+        return self.reply[:size]
 
 
 class UsbTest(unittest.TestCase):
-    def test_partial_writer_never_assumes_more_than_one_free_byte(self):
+    def test_reply_leaves_in_short_writes_and_survives_a_partial_one(self):
         output = Mock()
-        poll = Mock()
-        tx = Reply(output, SimpleNamespace(POLLOUT=4, poll=lambda: poll))
+        tx = Reply(output)
         data = frame("A" * 420)
         tx.queue(data, 0)
         written = bytearray()
+        room = [0, 1]
 
         def write(raw, offset, size):
-            self.assertEqual(size, 1)
-            written.extend(raw[offset : offset + size])
-            return size
+            self.assertLessEqual(size, 64)
+            chunk = raw[offset : offset + (room.pop(0) if room else size)]
+            written.extend(chunk)
+            return len(chunk)
 
         output.write.side_effect = write
-        poll.ipoll.side_effect = [[], [(output, 12)], OSError(), [(output, 4)], []]
-        for expected in (0, 0, 0, 1):
+        for expected in (0, 1, 65):
             tx.pump()
-            self.assertEqual(len(written), expected)
-            self.assertEqual(tx.started, 0)
-        poll.ipoll.side_effect = None
-        poll.ipoll.return_value = [(output, 4)]
-        tx.pump()
-        self.assertLessEqual(len(written), 129)
-        for _ in range(5):
+            self.assertEqual((len(written), tx.started), (expected, 0))
+        for _ in range(6):
             tx.pump()
         self.assertIsNone(tx.data)
         self.assertIsNone(tx.started)
         self.assertEqual(written, data)
+
+    def test_host_that_stops_reading_costs_one_wait_and_the_next_reply_ends_the_cut_one(self):
+        for service, site in ((None, Mock()), (Mock(), None)):
+            with self.subTest(service=service is not None):
+                output, protocol = Mock(), Mock()
+                output.write.return_value = 0
+                usb = Usb(Mock(), output, Mock())
+                usb.poller.poll.return_value = []
+                usb.tx.queue(b"first\n", 0)
+                usb.tx.pump()
+                for now in (500, 1000, 1500):
+                    usb_step(usb, service, site, protocol, now)
+                    usb.tx.pump()
+                output.write.assert_called_once()
+                (service.stop if service else site.link_lost).assert_called_once()
+                usb.tx.queue(b"next\n", 2000)
+                self.assertEqual(usb.tx.data, ABORT + b"next\n")
 
     def test_cancelling_even_the_last_byte_cannot_complete_a_reply(self):
         packet = frame('{"permit":true}')
@@ -47,7 +75,7 @@ class UsbTest(unittest.TestCase):
                 decode(packet[:end] + ABORT)
 
     def test_only_handshake_can_discard_one_cancelled_frame(self):
-        port = EmulatedPort(Plant())
+        port = UsbPort()
         read = port.read_until
         cancelled = b"partial*ACDC" + ABORT
         buffered = [cancelled]
@@ -68,7 +96,7 @@ class UsbTest(unittest.TestCase):
             self.assertEqual(crc(bytes([i])), binascii.crc_hqx(bytes([i]), 0xFFFF))
 
     def test_boot_timeout_applies_to_first_disarmed_handshake_only(self):
-        port = EmulatedPort(Plant())
+        port = UsbPort()
         send = port.write
         sent = []
 
@@ -89,7 +117,7 @@ class UsbTest(unittest.TestCase):
         self.assertEqual(sent[-1], (0.5, ["2", "0", "CLOSE"]))
 
     def test_failed_handshake_does_not_leave_long_timeout(self):
-        port = EmulatedPort(Plant())
+        port = UsbPort()
         port.write = lambda data: len(data) - 1
         with self.assertRaisesRegex(OSError, "incomplete controller request"):
             Board(port)

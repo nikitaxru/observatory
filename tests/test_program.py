@@ -37,16 +37,16 @@ class Windows(unittest.TestCase):
 
     def test_standby_does_not_accept_an_old_firmware_snapshot(self):
         self.lab.origin -= timedelta(seconds=35)
-        exchange = self.lab.board.exchange
+        request = self.lab.board.request
 
         def stale_board(*args):
-            state = exchange(*args)
+            state = request(*args)
             state.pop("shutter_confirmed")
             return state
 
         def lose_proof(delay):
             self.lab.sleep_closed(delay)
-            self.lab.board.exchange = stale_board
+            self.lab.board.request = stale_board
 
         with self.assertRaisesRegex(RuntimeError, "not secure before observing"):
             program.run([self.job], self.root, self.factory, lose_proof)
@@ -66,8 +66,8 @@ class Windows(unittest.TestCase):
         self.lab.values["canunpark"] = False
         with self.assertRaisesRegex(RuntimeError, "manual unpark"):
             program.run([self.job], self.root, self.factory, self.lab.sleep_closed)
-        rec = next((self.root / "windows").glob("*.json"))
-        self.assertEqual(json.loads(rec.read_text())["state"], "failed")
+        rec = self.root / "windows" / (self.job["id"] + ".json")
+        self.assertFalse(rec.exists())
         for status in ("failed", "claimed", "running", "conditions_lost"):
             rec.write_text(json.dumps(dict(state=status)))
             with self.assertRaisesRegex(RuntimeError, "inspect interrupted"):
@@ -135,8 +135,7 @@ class Windows(unittest.TestCase):
             program.run([short], self.root, self.factory, self.lab.sleep_closed)
         self.assertNotIn("startexposure", self.lab.commands)
         self.assertTrue(self.lab.values["atpark"])
-        self.assertTrue(self.lab.plant.c.home)
-        self.assertEqual(self.lab.plant.c.shutter, "closed")
+        self.assertTrue(self.lab.secured())
 
 
 class Network(unittest.TestCase):
@@ -159,8 +158,7 @@ class Network(unittest.TestCase):
             program.pending(jobs, self.root)
         self.assertEqual(self.lab.commands.count("startexposure"), 1)
         self.assertTrue(self.lab.get("atpark"))
-        self.assertTrue(self.lab.plant.c.home)
-        self.assertEqual(self.lab.plant.c.shutter, "closed")
+        self.assertTrue(self.lab.secured())
 
     def test_lost_camera_abort_ack_blocks_the_next_window_even_in_rain(self):
         wait = self.lab.wait
@@ -212,15 +210,13 @@ class Network(unittest.TestCase):
         self.assertFalse(self.lab.get("slewing"))
 
     def test_unreachable_mount_does_not_hide_closure(self):
-        self.lab.plant.advance(2000)
-        self.lab.plant.action("OPEN")
-        self.lab.plant.action("AZ 28")
+        self.lab.action("OPEN")
+        self.lab.action("AZ 28")
         self.lab.disconnect.add("slewing")
-        self.session.cfg["shutdown_s"] = 18
+        self.session.cfg["shutdown_s"] = 60
         with self.assertRaisesRegex(RuntimeError, "closure=True, park=False"):
             self.session.shutdown()
-        self.assertEqual(self.lab.plant.c.shutter, "closed")
-        self.assertTrue(self.lab.plant.c.home)
+        self.assertTrue(self.lab.secured())
 
     def test_telemetry_timeout(self):
         self.lab.delay["sitelongitude"] = 0.85
@@ -299,7 +295,7 @@ class Network(unittest.TestCase):
         self.assertNotIn("startexposure", self.lab.commands)
         self.assertIn("abortslew", self.lab.commands)
         self.assertEqual(self.lab.commands.count("park"), 1)
-        self.lab.plant.advance(3000, False)
+        self.lab.dome.run(3000)
         self.assertTrue(self.lab.get("atpark"))
         self.assertFalse(self.lab.get("slewing"))
 

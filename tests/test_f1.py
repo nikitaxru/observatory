@@ -910,6 +910,15 @@ class SiteTests(unittest.TestCase):
         site.receive("", True)
         rig.now += 11
         rig.run(10)
+        self.assertEqual((site.fault, site.glitch), ("", "loop_delay"))
+        rig.keys = 0
+        rig.run(1000)
+        rig.keys = 1
+        rig.run(50)
+        rig.run(200, (6000, 0), moving=True)
+        self.assertEqual(site.drive.axis, ROT)
+        rig.now += 11
+        rig.run(10, (6000, 0), moving=True)
         self.assertEqual(site.fault, "loop_delay")
 
     def test_az_stall_names_a_silent_phase(self):
@@ -990,6 +999,13 @@ class SiteTests(unittest.TestCase):
         rig.run(500)
         site.receive("", True)
         rig.run(10, raw=False)
+        self.assertEqual((site.fault, site.glitch), ("", "invalid_inputs"))
+        rig.keys = 0
+        rig.run(500)
+        rig.keys = 1
+        rig.run(50)
+        rig.run(200, (6000, 0), moving=True)
+        rig.run(10, (6000, 0), moving=True, raw=False)
         self.assertEqual(site.fault, "invalid_inputs")
 
     def test_rotation_settles_at_full_duty_once_current_is_seen(self):
@@ -1076,7 +1092,8 @@ class SiteTests(unittest.TestCase):
     def test_only_stop_or_a_selector_drops_a_server_close_put_off_by_b5(self):
         for cause, goal in (
             ("STOP", None),
-            ("shut", None),
+            ("selector", None),
+            ("plates", "close"),
             ("expander", "close"),
             ("expander without VM", "close"),
         ):
@@ -1090,7 +1107,10 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(site.receive("CLOSE", True), "local_stop")
                 if cause == "STOP":
                     site.receive("STOP", True)
-                elif cause == "shut":
+                elif cause in ("selector", "plates"):
+                    rig.run(10, vm=0)
+                    if cause == "plates":
+                        rig.run(400)
                     rig.position = "away"
                     rig.run(400)
                     rig.position = "home"
@@ -1535,8 +1555,42 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(site.receive("CLOSE", True), "ok")
         rig.run(100)
         rig.rot = False
+        rig.run(10 + site.cfg["debounce_ms"])
+        self.assertEqual((site.goal, site.close_owed), (None, False))
+
+    def test_one_noisy_rotation_sample_does_not_drop_the_owed_close(self):
+        rig = Rig()
+        rig.position = "away"
+        site = rig.start()
+        site.receive("", True)
+        for settling in (False, True):
+            with self.subTest(settling=settling):
+                rig.run(10, raw=not settling)
+                rig.run(10)
+                self.assertEqual(site.receive("", False), "")
+                rig.rot = False
+                rig.run(10)
+                self.assertIsNone(site.goal)
+                rig.rot = True
+                rig.run(500)
+                self.assertEqual(site.goal, "close")
+                site.receive("STOP", True)
+                rig.run(500)
+
+    def test_two_noisy_rotation_samples_around_a_lost_expander_keep_the_owed_close(self):
+        rig = Rig()
+        rig.position = "away"
+        site = rig.start()
+        site.receive("", True)
         rig.run(10)
-        self.assertIsNone(site.goal)
+        site.receive("", False)
+        rig.rot = False
+        rig.run(10)
+        rig.run(500, raw=False)
+        rig.run(20)
+        rig.rot = True
+        rig.run(500)
+        self.assertEqual(site.goal, "close")
 
     def test_rotation_link_is_read_only_with_the_bridge_stopped(self):
         rig = Rig()
@@ -1565,23 +1619,108 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(site.snapshot()["panel"]["state"], "confirmed")
         self.assertEqual(site.receive("CLOSE", True), "ok")
 
-    def test_shutter_without_current_waits_for_the_plates_to_change(self):
+    def test_shutter_without_current_rests_until_the_plates_change_or_all_stop_or_its_time(self):
+        for cause, rest_ms, vm in (("plates", 400, 12000), ("stop", 10, 0), ("time", 60000, 12000)):
+            with self.subTest(cause=cause):
+                rig = Rig()
+                rig.position = "home"
+                site = rig.start()
+                site.receive("", True)
+                self.assertEqual(site.receive("CLOSE", True), "ok")
+                rig.serve(lambda: site.drive.axis is None and not site.goal, 3000)
+                self.assertEqual((site.fault, site.snapshot()["panel"]["shut"]), ("", False))
+                rig.run(400)
+                self.assertEqual(site.receive("OPEN", True), "shut_disconnected")
+                rig.run(400)
+                self.assertIsNone(site.goal)
+                rig.position = "away" if cause == "plates" else "home"
+                rig.run(rest_ms, vm=vm)
+                rig.position = "home"
+                rig.run(400)
+                self.assertEqual(site.goal, "close")
+
+    def test_close_rests_after_five_tries_since_the_last_closed_reading(self):
+        rig = Rig()
+        site = rig.start()
+        site.receive("", True)
+        for tries in (3, 5):
+            rig.position = "home"
+            rig.run(400)
+            self.assertEqual(site.receive("CLOSE", True), "ok")
+            for _ in range(tries):
+                rig.serve(lambda: site.drive.axis == SHUT, 1000)
+                self.assertEqual(site.drive.axis, SHUT)
+                rig.run(100, (0, -2000))
+                rig.run(300)
+            if tries == 3:
+                rig.position = "closed"
+                rig.serve(lambda: site.closed() and not site.goal, 2000)
+        for position in ("home", "away", "home"):
+            rig.position = position
+            rig.run(800)
+            self.assertEqual((site.goal, site.fault), (None, ""))
+        rig.serve(lambda: site.goal, 60000)
+        self.assertEqual(site.goal, "close")
+
+    def test_fifth_try_without_current_rests_once(self):
         rig = Rig()
         rig.position = "home"
         site = rig.start()
         site.receive("", True)
         self.assertEqual(site.receive("CLOSE", True), "ok")
-        rig.serve(lambda: site.drive.axis is None and not site.goal, 3000)
-        self.assertEqual((site.fault, site.snapshot()["panel"]["shut"]), ("", False))
-        rig.run(400)
-        self.assertEqual(site.receive("OPEN", True), "shut_disconnected")
-        rig.position = "away"
-        rig.run(400)
+        for current in (2000, 2000, 2000, 2000, 0):
+            rig.serve(lambda: site.drive.axis == SHUT, 1000)
+            rig.run(100, (0, -current))
+            rig.run(300)
+        rig.serve(lambda: site.shut_lost, 2000)
+        rested = rig.now
+        rig.serve(lambda: site.drive.axis == SHUT, 70000)
+        self.assertEqual(site.drive.axis, SHUT)
+        self.assertGreaterEqual(rig.now - rested, site.cfg["shutter_retry_ms"])
+
+    def test_overcurrent_at_the_start_of_a_close_latches_on_repetition(self):
+        rig = Rig()
         rig.position = "home"
-        rig.run(400)
+        site = rig.start()
         site.receive("", True)
-        self.assertIsNone(site.goal)
         self.assertEqual(site.receive("CLOSE", True), "ok")
+        for fault in ("", "overcurrent"):
+            rig.serve(lambda: site.drive.axis == SHUT, 1000)
+            rig.run(20, (0, -12000))
+            self.assertEqual(
+                (site.drive.axis, site.fault, site.glitch), (None, fault, "overcurrent")
+            )
+
+    def test_overcurrent_while_opening_latches_though_a_close_was_just_asked(self):
+        rig = Rig()
+        site = rig.start()
+        site.receive("", True)
+        rig.run(50)
+        self.assertEqual(site.receive("OPEN", True), "ok")
+        rig.serve(lambda: site.drive.axis == SHUT, 500)
+        rig.run(60, (0, 3000))
+        self.assertEqual(site.receive("CLOSE", True), "ok")
+        rig.run(10, (0, 12000))
+        self.assertEqual(site.fault, "overcurrent")
+
+    def test_close_asked_while_the_plates_are_lost_waits_for_them(self):
+        for hand in (False, True):
+            with self.subTest(hand=hand):
+                rig = Rig()
+                rig.position = "home"
+                site = rig.start()
+                site.receive("", True)
+                rig.position = "away"
+                rig.run(400)
+                self.assertEqual(site.receive("CLOSE", True), "shut_disconnected")
+                if hand:
+                    rig.run(10, vm=0)
+                rig.run(800)
+                self.assertEqual(site.receive("CLOSE", True), "shut_disconnected")
+                self.assertEqual((site.goal, site.drive.axis), (None, None))
+                rig.position = "home"
+                rig.run(400)
+                self.assertEqual(site.goal, None if hand else "close")
 
     def test_dome_turned_by_hand_is_rechecked_at_home_before_server_commands(self):
         rig = Rig()
@@ -1613,6 +1752,8 @@ class SiteTests(unittest.TestCase):
         rig.run(400)
         self.assertFalse(site.by_hand)
         rig.run(20, hand=1)
+        self.assertFalse(site.by_hand)
+        rig.run(20, hand=1)
         self.assertTrue(site.by_hand)
 
     def test_hand_turn_that_starts_in_a_pause_is_rechecked_at_home(self):
@@ -1622,8 +1763,38 @@ class SiteTests(unittest.TestCase):
         rig.now += 90
         rig.run(10, hand=1)
         site.blocked_ms = 0
+        rig.run(30, hand=1)
         rig.run(2000)
         self.assertEqual((site.by_hand, rig.memory["hand"]), (False, 0))
+
+    def test_hand_turn_is_seen_with_one_encoder_phase(self):
+        rig = Rig(az_mode="single")
+        site = rig.start()
+        rig.run(40, hand=1)
+        self.assertTrue(site.by_hand)
+
+    def test_stop_or_b5_holds_a_dome_turned_by_hand_until_the_next_command(self):
+        for local in (False, True):
+            with self.subTest(local=local):
+                rig = Rig()
+                site = rig.start()
+                rig.position = "away"
+                rig.keys = 16 * local
+                rig.run(40, hand=1)
+                self.assertTrue(site.by_hand)
+                if local:
+                    self.assertEqual(site.receive("AZ 90", True), "local_stop")
+                    rig.keys = 0
+                else:
+                    self.assertEqual(site.receive("STOP", True), "ok")
+                rig.serve(lambda: site.goal, 3000)
+                for refused in ("PARK", "AZ nonsense", "AZ 360", "AZ nan"):
+                    self.assertEqual(site.receive(refused, True), "invalid")
+                rig.serve(lambda: site.goal, 3000)
+                self.assertIsNone(site.goal)
+                self.assertEqual(site.receive("AZ 90", True), "recheck")
+                rig.serve(lambda: site.goal, 3000)
+                self.assertEqual(site.goal, "home")
 
     def test_hand_latch_survives_a_restart_and_is_cleared_at_home(self):
         rig = Rig(Store(hand=1))
@@ -1634,6 +1805,36 @@ class SiteTests(unittest.TestCase):
         status = site.snapshot()
         self.assertEqual((site.by_hand, status["position"]["correction_deg"]), (False, None))
         self.assertEqual(rig.memory["hand"], 0)
+
+    def test_close_waits_for_rotation_to_settle_after_a_lost_expander(self):
+        rig = Rig(Store(open=1))
+        rig.position = "away"
+        site = rig.start()
+        site.receive("", True)
+        rig.run(10, raw=False)
+        rig.run(20)
+        self.assertFalse(site.rot_ready)
+        site.receive("", False)
+        rig.run(500)
+        self.assertEqual(site.goal, "close")
+
+    def test_back_emf_of_a_coasting_dome_does_not_drop_the_close(self):
+        rig = Rig(Store(open=1))
+        rig.position = "away"
+        site = rig.start()
+        self.assertEqual(site.receive("AZ 90", False), "unsafe")
+        site.receive("", True)
+        site.receive("HOME", True)
+        rig.serve(lambda: site.drive.axis == ROT, 1000)
+        rig.run(300, (6000, 0), moving=True)
+        self.assertEqual(site.receive("CLOSE", True), "ok")
+        rig.serve(lambda: site.drive.axis is None, 1000)
+        rig.rot = False
+        rig.run(site.cfg["coast_ms"] + 200, hand=1)
+        self.assertTrue(site.close_owed)
+        rig.rot = True
+        rig.run(1000)
+        self.assertEqual(site.goal, "close")
 
     def test_plates_are_read_only_with_vm(self):
         rig = Rig()
@@ -1766,6 +1967,20 @@ class SiteTests(unittest.TestCase):
                 rig.run(68000)
                 self.assertIsNone(site.goal)
                 rig.run(2000)
+                self.assertEqual(site.goal, "close")
+
+    def test_boot_close_cut_short_is_repeated_at_once(self):
+        for ms, current, glitch in ((3000, 4000, "close_unconfirmed"), (10, 12000, "overcurrent")):
+            with self.subTest(glitch=glitch):
+                rig = Rig(Store(open=1), boot_close_ms=60000, boot_warn_ms=10000)
+                rig.position = "home"
+                site = rig.run(70000)
+                while site.drive.axis is None:
+                    rig.run(10)
+                rig.run(ms, (0, -current))
+                rig.serve(lambda: site.glitch, 3000)
+                self.assertEqual((site.glitch, site.fault), (glitch, ""))
+                rig.run(1000)
                 self.assertEqual(site.goal, "close")
 
     def test_boot_close_refused_without_vm_counts_again(self):

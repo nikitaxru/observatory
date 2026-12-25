@@ -88,7 +88,6 @@ def run(binary, suite):
         directory = Path(tmp).resolve()
         session = lab.session(directory)
         session.cfg = dict(SITE, client_timeout=180, max_session_s=80000)
-        lab.plant.advance(1500, False)
         dome = Dome(session)
         dome.refresh()
         with server(dome, 0) as http:
@@ -102,7 +101,7 @@ def run(binary, suite):
                 http.shutdown()
                 worker.join()
                 try:
-                    session.shutdown()
+                    session.close_dome()
                 finally:
                     if session.logfile.exists():
                         shutil.copyfile(session.logfile, OUT / (suite + ".jsonl"))

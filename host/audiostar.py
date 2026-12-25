@@ -6,7 +6,7 @@ import re
 import time
 from pathlib import Path
 
-from .links import Alpaca, unique_fields
+from .links import Alpaca, read_json
 
 MODES = {"altaz": "A", "polar": "P"}
 
@@ -142,7 +142,7 @@ if __name__ == "__main__":
     )
     parser.add_argument("--site", type=Path, default=Path("site.json"))
     args = parser.parse_args()
-    url = json.loads(args.site.read_text(), object_pairs_hook=unique_fields)["telescope"]
+    url = read_json(args.site)["telescope"]
     start = time.monotonic()
     report = diagnose(Alpaca(url))
     report["elapsed_s"] = round(time.monotonic() - start, 3)

@@ -12,10 +12,7 @@ from host.lan import DOME_PORT, TcpPort, validate_lan
 from host.links import Board
 
 ID = "1234567890abcdef"
-SITE = dict(
-    lan={"ip": "192.168.12.73", "board_id": ID},
-    telescope="http://127.0.0.1:11111/api/v1/telescope/0",
-)
+SITE = dict(lan={"ip": "192.168.12.73", "board_id": ID})
 
 
 class Lan(unittest.TestCase):
@@ -28,7 +25,6 @@ class Lan(unittest.TestCase):
         validate_lan(SITE)
         for update in [
             {"usb": "COM4"},
-            {"telescope": "http://elsewhere"},
             {"lan": None},
             {"lan": dict(SITE["lan"], ip="8.8.8.8")},
             {"lan": dict(SITE["lan"], ip="localhost")},
@@ -127,7 +123,8 @@ class Lan(unittest.TestCase):
 
     def test_fragmented_coalesced_and_slow_frames(self):
         sock = Mock()
-        port = TcpPort(sock)
+        with patch("socket.create_connection", return_value=sock):
+            port = TcpPort("192.168.12.73")
         sock.recv.side_effect = [b"a", b"b\n", b"a\nb\n", b"abcd", b"a"]
         self.assertEqual(port.read_until(4), b"ab\n")
         for _ in range(2):

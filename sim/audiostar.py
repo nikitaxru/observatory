@@ -11,7 +11,6 @@ from astropy.time import Time
 
 from firmware.sensors import delta
 from host.audiostar import diagnose
-from host.links import secured
 from host.program import run
 from host.sky import slit
 
@@ -122,7 +121,7 @@ class AudioStarLab(Observatory):
         super().put(name, **params)
 
     def sleep_closed(self, seconds):
-        assert secured(self.plant.c.snapshot())
+        assert self.secured()
         assert not self.values["tracking"] and not self.values["atpark"] and not self.get("slewing")
         self.origin += timedelta(seconds=seconds)
 
@@ -142,7 +141,7 @@ def demo():
         assert all(r["shutdown_ok"] for r in rows)
         assert not lab.requests["park"] and not lab.requests["unpark"]
         assert lab.track_commands == [False, True, False, True, False]
-        assert secured(lab.plant.c.snapshot())
+        assert lab.secured()
         for row in rows:
             for frame in row["files"]:
                 with fits.open(Path(root) / frame, checksum=True) as hdus:
@@ -161,7 +160,7 @@ def demo():
             tracking=lab.track_commands,
             requests=lab.requests,
             parked=lab.get("atpark"),
-            closed=secured(lab.plant.c.snapshot()),
+            closed=lab.secured(),
         )
         Path("build/audiostar.json").write_text(json.dumps(result, indent=2) + "\n")
         print(

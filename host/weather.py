@@ -12,7 +12,9 @@ from typing import NamedTuple
 import paho.mqtt.client as mqtt
 
 from .config import validate_weather
-from .links import number, unique_fields
+from .links import number, read_json, unique_fields
+
+CLOCK_AHEAD_S = 2  # allowed lead of the station clock over this PC
 
 
 class Status(NamedTuple):
@@ -30,7 +32,10 @@ class Weather:
         self.client = None
         self.last = None
         self.trip = 0
-        self.exceeded = ()
+        # Nobody knows what came before the start, so clear_s is counted then too.
+        self.exceeded = ("clear_s",)
+        self.blocked = True
+        self.good_since = None
         self.reset("no live data")
 
     def reset(self, reason):
@@ -40,6 +45,7 @@ class Weather:
     def _invalidate(self, reason):
         self.latest = None
         self.interval = None
+        self.good_since = None
         self.fault = self.reason = reason
         self.trip += 1
         self.fault_trip = self.trip
@@ -58,7 +64,7 @@ class Weather:
                 return
             received = self.monotonic()
             age = (self.utc() - stamp).total_seconds()
-            if not 0 <= age <= self.cfg["age_max"]:
+            if not -CLOCK_AHEAD_S <= age <= self.cfg["age_max"]:
                 raise ValueError("clock or age")
             checks = [
                 ("rain_mm_h", 0),
@@ -93,6 +99,10 @@ class Weather:
                 self.reason = "weather outside limits"
                 self.exceeded = tuple(exceeded)
                 self.trip += 1
+                self.blocked = True
+                self.good_since = None
+            elif self.good_since is None:
+                self.good_since = received
 
     def _expire(self):
         if self.latest:
@@ -100,10 +110,16 @@ class Weather:
             limit = self.cfg["age_max"]
             # A delayed packet has already spent part of its lifetime in transit.
             if not (
-                0 <= (self.utc() - self.last).total_seconds() <= limit
+                -CLOCK_AHEAD_S <= (self.utc() - self.last).total_seconds() <= limit
                 and 0 <= self.monotonic() - received <= limit - age
             ):
                 self._invalidate("expired")
+
+    def _settling(self):
+        """Good weather has not yet lasted clear_s since the start or the last exceeded limit."""
+        if self.blocked and self.good_since is not None:
+            self.blocked = self.monotonic() - self.good_since < self.cfg["clear_s"]
+        return self.blocked
 
     def snapshot(self, since=None):
         """Return the current condition plus any trips since this observer's last poll."""
@@ -111,7 +127,7 @@ class Weather:
             self._expire()
             if self.latest is None or (since is not None and since < self.fault_trip):
                 return Status(self.trip, fault=self.fault)
-            if self.reason or (since is not None and since < self.trip):
+            if self._settling() or (since is not None and since < self.trip):
                 return Status(self.trip, exceeded=self.exceeded)
             return Status(self.trip)
 
@@ -221,7 +237,7 @@ if __name__ == "__main__":
     if args.timeout <= 0:
         parser.error("timeout must be positive")
     try:
-        site = json.loads(args.site.read_text(), object_pairs_hook=unique_fields)
+        site = read_json(args.site)
         result = probe(site, args.timeout)
     except (KeyError, OSError, ValueError, TypeError, OverflowError) as exc:
         parser.error(str(exc))

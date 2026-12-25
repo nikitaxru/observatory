@@ -89,6 +89,10 @@ DEFAULTS = dict(
     shutter_low_ma=500,
     shutter_loaded_ms=80,
     shutter_low_ms=200,
+    # A close cut short by its plates gets this many starts in a row, then SHUT rests this long. A
+    # start that draws no current rests at once.
+    shutter_tries=5,
+    shutter_retry_ms=60000,
     probe_ms=70,
     probe_max_mv=1800,
     plate_bands=((275, 400, "closed"), (650, 781, "home"), (829, 965, "away")),
@@ -156,6 +160,8 @@ def calibration(overrides=None):
         and 0 <= cfg["pre_move_ms"] <= 2000
         and 1000 <= cfg["shutter_min_ms"] < cfg["shutter_timeout_ms"]
         and 0 < cfg["shutter_low_ma"] < cfg["shutter_loaded_ma"]
+        and cfg["shutter_tries"] >= 1
+        and cfg["shutter_retry_ms"] >= 10000
         and 0 < cfg["lease_ms"] <= 5000
         and cfg["boot_close_ms"] >= 60000
         and 0 <= cfg["boot_warn_ms"] <= cfg["boot_close_ms"]

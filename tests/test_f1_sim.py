@@ -12,7 +12,7 @@ from firmware.f1.board import DRIVE_PINS
 from firmware.f1.motion import ROT, SHUT
 from firmware.f1.settings import configured
 from firmware.sensors import delta
-from sim.f1 import SITE, Dome, Plant, night
+from sim.f1 import SITE, SPANS, Dome, Plant, night
 
 PHASES = ("opening", "slewing", "tracking", "homing", "closing")
 
@@ -429,7 +429,8 @@ class WatchdogTests(unittest.TestCase):
                 dome.until(lambda: dome.site.glitch, 1000)
                 self.assertEqual(dome.site.glitch, "loop_delay")
                 self.assertEqual((dome.plant.amps[ROT], dome.site.fault), (0, ""))
-                dome.until(lambda: dome.plant.hct, 1000)
+                dome.until(lambda: dome.command("AZ 200") == "ok", 10000)
+                dome.until(lambda: dome.site.drive.axis == ROT, 5000)
                 dome.plant.pause_ms = 100
                 dome.until(lambda: dome.site.fault, 1000)
                 self.assertEqual(dome.site.fault, "loop_delay")
@@ -668,12 +669,11 @@ class InputTests(unittest.TestCase):
 
                 def write(data, offset, size):
                     levels.append(plant.level(enable))
-                    return size
+                    return min(size, len(data) - offset)
 
                 usb = SimpleNamespace(
-                    read=lambda _: bytes((keys.pop(0),)),
                     write=len,
-                    buffer=SimpleNamespace(write=write),
+                    buffer=SimpleNamespace(read=lambda _: bytes((keys.pop(0),)), write=write),
                 )
                 poll = SimpleNamespace(
                     register=lambda *_: None,
@@ -787,6 +787,147 @@ class InputTests(unittest.TestCase):
         self.assertEqual(wiz.sockets[1]["out"], b"12:34:56#")
 
 
+class CloseTests(unittest.TestCase):
+    """One mishap on the way must not leave the shutter open."""
+
+    def resting(self, **figures):
+        dome = slewing(**figures)
+        dome.until(lambda: not dome.site.goal and dome.site.drive.axis is None, 90000)
+        dome.run(5000)
+        return dome
+
+    def closes(self, dome, ms):
+        dome.until(lambda: dome.site.snapshot()["shutter_confirmed"], ms)
+        self.assertEqual((dome.plant.shutter, dome.site.fault), (0, ""))
+
+    def test_close_held_with_b5_survives_one_expander_nack(self):
+        dome = self.resting()
+        dome.plant.held.add("b5")
+        dome.run(3200)
+        dome.plant.held.discard("b5")
+        dome.until(lambda: dome.site.goal == "close", 1000)
+        dome.run(3000)
+        dome.plant.expander.nack_reads = 1
+        self.closes(dome, 120000)
+
+    def test_glitches_at_rest_do_not_latch_a_fault(self):
+        for cause in ("nack", "pause"):
+            with self.subTest(cause=cause):
+                dome = self.resting()
+                for _ in range(2):
+                    if cause == "nack":
+                        dome.plant.expander.nack_reads = 1
+                    else:
+                        dome.plant.pause_ms = 25
+                    dome.run(20000)
+                self.assertTrue(dome.site.glitch)
+                dome.server.online = False
+                self.closes(dome, 200000)
+
+    def test_contact_lost_for_a_moment_in_the_first_close_is_retried(self):
+        dome = self.resting()
+        dome.server.online = False
+        dome.until(lambda: dome.site.drive.axis == SHUT and dome.plant.shutter < 0.5, 300000)
+        dome.plant.faults["open_shut"] = True
+        dome.run(250)
+        dome.plant.faults["open_shut"] = False
+        self.closes(dome, 200000)
+
+    def test_server_close_outlasts_chattering_plates_without_turning_the_dome(self):
+        for lost_ms in (60, 150, 400, 5000):
+            with self.subTest(lost_ms=lost_ms):
+                dome = opened()
+                self.assertEqual(dome.command("CLOSE"), "ok")
+                for _ in range(3):
+                    dome.until(lambda: dome.site.saw_load, 10000)
+                    dome.run(300)
+                    dome.plant.faults["plates"] = True
+                    dome.run(lost_ms)
+                    dome.plant.faults["plates"] = False
+                    dome.run(300)
+                self.closes(dome, 30000)
+                self.assertNotIn("rotating", dome.timeline())
+
+    def test_close_rests_when_the_plates_break_under_every_load(self):
+        for lost_ms in (300, 1500):
+            with self.subTest(lost_ms=lost_ms):
+                dome = opened()
+                self.assertEqual(dome.command("CLOSE"), "ok")
+                for _ in range(12):
+                    dome.until(lambda: dome.site.drive.axis == SHUT and dome.site.saw_load, 90000)
+                    dome.plant.faults["plates"] = True
+                    dome.run(lost_ms)
+                    dome.plant.faults["plates"] = False
+                starts = [at for at, text in dome.plant.trace if "shutter moving" in text][-12:]
+                self.assertGreater(starts[-1] - starts[0], 2 * dome.site.cfg["shutter_retry_ms"])
+                self.closes(dome, 90000)
+
+    def test_close_starts_again_once_current_can_flow_though_the_plates_never_changed(self):
+        dome = opened()
+        dome.plant.faults["open_shut"] = True
+        self.assertEqual(dome.command("CLOSE"), "ok")
+        dome.until(lambda: dome.site.shut_lost, 10000)
+        dome.plant.faults["open_shut"] = False
+        self.closes(dome, 90000)
+
+    def test_plates_back_at_full_duty_before_any_load_do_not_latch_the_close(self):
+        dome = opened(ovp_v=30)
+        self.assertEqual(dome.command("CLOSE"), "ok")
+        dome.until(lambda: dome.site.drive.axis == SHUT, 5000)
+        dome.plant.faults["plates"] = True
+        dome.until(lambda: dome.site.drive.duty == 100, 5000)
+        dome.plant.faults["plates"] = False
+        dome.until(lambda: dome.site.glitch == "overcurrent", 1000)
+        self.closes(dome, 30000)
+
+    def test_home_command_docks_the_dome_anew_and_the_waiting_close_follows(self):
+        dome = opened()
+        dome.command("CLOSE")
+        dome.until(lambda: dome.plant.shutter < 0.5, 10000)
+        dome.plant.faults["plates"] = True
+        dome.until(lambda: dome.site.shut_lost == "away", 5000)
+        self.assertEqual(dome.command("HOME"), "ok")
+        dome.until(lambda: not dome.plant.at_home(), 10000)
+        dome.plant.faults["plates"] = False
+        self.closes(dome, 400000)
+
+    def test_close_the_plates_never_confirm_ends_without_a_fault(self):
+        dome = opened()
+        dome.plant.plate_span = SPANS["home"][0]
+        self.assertEqual(dome.command("CLOSE"), "ok")
+        dome.until(lambda: dome.site.shut_lost, 30000)
+        starts = dome.timeline().count("shutter moving")
+        dome.run(20000)
+        self.assertEqual((dome.plant.shutter, dome.site.fault), (0, ""))
+        self.assertEqual(dome.timeline().count("shutter moving"), starts)
+
+    def test_wheel_slip_leaves_a_full_turn_for_the_search(self):
+        dome = opened()
+        dome.command("AZ 190")
+        dome.until(lambda: not dome.site.goal, 90000)
+        dome.run(2000)
+        dome.plant.az = (dome.plant.az + 15) % 360
+        dome.server.online = False
+        self.closes(dome, 590000)
+
+    def test_slow_dome_does_not_latch_a_fault_on_a_long_slew(self):
+        dome = opened(rot_ke=8.0, rot_gain=1.0)
+        dome.command("AZ 180")
+        dome.until(lambda: dome.site.fault or not dome.site.goal, 200000)
+        self.assertEqual((dome.site.fault, dome.site.glitch), ("", "goal_timeout"))
+        self.assertEqual(dome.command("CLOSE"), "ok")
+
+    def test_phase_dithering_on_its_threshold_does_not_hold_the_close_back(self):
+        dome = self.resting()
+        dome.server.online = False
+        for i in range(1000):
+            if dome.site.snapshot()["shutter_confirmed"]:
+                break
+            dome.plant.wheel += (-0.25, 0.25)[i % 2]
+            dome.run(300)
+        self.assertEqual((dome.plant.shutter, dome.site.fault), (0, ""))
+
+
 class PanelTests(unittest.TestCase):
     def test_dome_turned_by_hand_mid_night_is_rechecked_before_the_server_moves_it(self):
         dome = opened()
@@ -857,7 +998,7 @@ class HeatTests(unittest.TestCase):
         dome.until(lambda: dome.site.drive.hot[ROT], 90000)
         dome.until(lambda: dome.site.drive.axis is None, 5000)
         dome.reset()
-        dome.until(lambda: dome.site is not None and dome.site.ready, 5000)
+        dome.until(lambda: dome.site is not None and dome.site.inputs_ok, 5000)
         self.assertEqual(dome.command("CLOSE"), "ok")
         dome.until(lambda: dome.site.snapshot()["shutter_confirmed"], 240000)
         self.assertEqual((dome.plant.shutter, dome.plant.at_home()), (0, True))

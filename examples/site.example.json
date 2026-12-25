@@ -6,7 +6,7 @@
   "point_tol": 0.5, "slit_tol": null, "track_start": null, "lead_s": 20,
   "max_session_s": 43200, "wait_s": 18000, "slew_timeout": 180, "shutdown_s": 600,
   "client_timeout": 30, "port": 11113,
-  "wind_max": null, "humidity_max": null, "cloud_max": null, "age_max": 30,
+  "wind_max": null, "humidity_max": null, "cloud_max": null, "age_max": 30, "clear_s": 900,
   "ring": null,
   "audiostar": null,
   "verify_exposure_time": true,

@@ -144,7 +144,8 @@ class Board:
         self.pwm_sync = False
         self.az_a, self.az_b = [pin(number, pin.IN, None) for number in AZ_PINS]
         self.adc = [machine.ADC(pin(number), atten=machine.ADC.ATTN_11DB) for number in ADC_PINS]
-        self.bus = machine.I2C(0, sda=pin(7), scl=pin(9), freq=100000, timeout=2500)
+        # ESP-IDF rounds the timeout down to 10 ms ticks: below 20 ms a sound read times out.
+        self.bus = machine.I2C(0, sda=pin(7), scl=pin(9), freq=100000, timeout=20000)
         self.io = None
         self.i2c_retry = 0
         self.channel = self.selected = self.selected_at = 0

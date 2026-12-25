@@ -17,7 +17,6 @@ class Loopback(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.lab = Lab()
-        self.lab.plant.advance(1200, False)
         session = self.lab.session(temp.name)
         session.cfg = dict(SITE, client_timeout=20)
         self.dome = Dome(session)
@@ -116,12 +115,12 @@ class Loopback(unittest.TestCase):
         self.assertEqual(self.call("openshutter", "")["ErrorNumber"], 1031)
         self.tick()
         self.assertFalse(self.call("connected")["Value"])
-        self.assertFalse(self.lab.plant.c.permit)
+        self.assertFalse(self.lab.dome.site.permit)
 
     def test_shutter_transitions_with_real_settle_and_return_home(self):
         self.start()
         self.assertEqual(self.call("openshutter", "")["ErrorNumber"], 0)
-        for _ in range(40):
+        for _ in range(80):
             if self.call("shutterstatus")["Value"] == 0:
                 break
             self.tick()
@@ -133,16 +132,32 @@ class Loopback(unittest.TestCase):
         self.assertEqual(self.call("abortslew", "")["ErrorNumber"], 0)
         self.assertFalse(self.call("slewing")["Value"])
         self.assertEqual(self.call("slewtoazimuth", "Azimuth=45")["ErrorNumber"], 0)
-        self.tick(10)
+        self.tick(40)
         self.assertFalse(self.dome.s.status["home"])
         self.assertEqual(self.call("closeshutter", "")["ErrorNumber"], 0)
-        for _ in range(90):
+        for _ in range(200):
             if not self.dome.s.status["busy"]:
                 break
             self.assertEqual(self.call("shutterstatus")["Value"], 3)
             self.tick()
         self.assertTrue(secured(self.dome.s.status))
         self.assertEqual(self.call("shutterstatus")["Value"], 1)
+
+    def test_closed_is_reported_only_with_every_part_of_the_proof(self):
+        self.start()
+        valid = self.dome.s.status
+        self.assertEqual(self.call("shutterstatus")["Value"], 1)
+        for key in ("shutter_confirmed", "home", "busy", "fault"):
+            with self.subTest(missing=key):
+                self.dome.s.status = {name: v for name, v in valid.items() if name != key}
+                self.assertFalse(secured(self.dome.s.status))
+                self.assertEqual(self.call("shutterstatus")["Value"], 4)
+        self.dome.s.status = valid
+        self.call("slewtoazimuth", "Azimuth=40")
+        self.tick(80)
+        self.assertFalse(self.call("slewing")["Value"])
+        self.assertFalse(secured(self.dome.s.status))
+        self.assertEqual(self.call("shutterstatus")["Value"], 4)
 
     def test_existing_connection_cannot_rearm_during_shutdown(self):
         self.start()
@@ -158,13 +173,13 @@ class Loopback(unittest.TestCase):
     def test_expired_poll_cannot_restore_control(self):
         self.start()
         self.call("openshutter", "")
-        self.tick(35)
+        self.tick(80)
         self.assertEqual(self.dome.shutter_status(), 0)
         self.dome.last = self.lab.seconds() - self.dome.s.cfg["client_timeout"]
         self.assertEqual(self.call("slewtoazimuth", "Azimuth=80")["ErrorNumber"], 1031)
         self.assertTrue(self.dome.s.status["protect"])
         self.assertFalse(self.dome.connected)
-        self.tick(40)
+        self.tick(80)
         self.assertTrue(secured(self.dome.s.status))
 
     def test_connection_does_not_override_rain_or_reset_active_session_clock(self):

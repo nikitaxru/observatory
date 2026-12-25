@@ -15,7 +15,6 @@ import paho.mqtt.client as mqtt
 from astropy.io import fits
 
 from host import program
-from host.links import secured
 from host.session import NoConditions
 from host.weather import Weather
 from sim.audiostar import PROFILE, AudioStarLab
@@ -77,6 +76,8 @@ class Broker(unittest.TestCase):
 
     def subscribe(self, lab=None):
         clock = (lab.seconds, lab.utc) if lab else ()
+        if lab:
+            lab.publish = lambda: None
         self.weather = Weather(dict(SITE, mqtt=self.mqtt), *clock)
         self.send(0, True)
         self.weather.start()
@@ -88,10 +89,19 @@ class Broker(unittest.TestCase):
     def connect(self, lab=None):
         self.subscribe(lab)
         if lab:
-            lab.plant.advance(20, None)
+            lab.dome.run(20)
         self.send(0)
         until(self.weather.ok)
+        if lab:
+            lab.publish = lambda: self.measure(lab)
         return self.weather
+
+    def measure(self, lab):
+        """Only this broker supplies weather, one live sample every 12 virtual seconds."""
+        stamp = lab.utc()
+        if (stamp - self.weather.last).total_seconds() > 12:
+            self.send(0)
+            until(lambda: self.weather.last == stamp)
 
     def test_local_mqtt(self):
         w = self.connect()
@@ -103,7 +113,7 @@ class Broker(unittest.TestCase):
         until(lambda: not w.ok())
 
     def test_weather_check_without_devices_or_commissioning(self):
-        cfg = {k: SITE[k] for k in ("age_max", "cloud_max", "wind_max", "humidity_max")}
+        cfg = {k: SITE[k] for k in ("age_max", "clear_s", "cloud_max", "wind_max", "humidity_max")}
         cfg.update(mqtt=self.mqtt, commissioned=False)
         site = self.root / "site.json"
         site.write_text(json.dumps(cfg))
@@ -129,10 +139,9 @@ class Broker(unittest.TestCase):
     def test_only_a_live_measurement_can_open_the_dome(self):
         lab = Lab()
         session = lab.session(self.root)
-        session.safety = None
         session.weather = w = self.subscribe(lab)
         cutoff = lab.utc()
-        lab.plant.advance(100, None)
+        lab.dome.run(100)
         for reason, packet in (
             ("pre-subscription sample", dict(stamp=cutoff - timedelta(seconds=15))),
             ("pre-subscription sample", dict(stamp=cutoff)),
@@ -147,32 +156,32 @@ class Broker(unittest.TestCase):
                 with self.assertRaises(NoConditions):
                     session.wait_conditions()
                 self.assertFalse(session.status["permit"])
-                self.assertFalse(lab.plant.c.relay)
-                self.assertEqual(lab.plant.position, 0)
+                self.assertFalse(lab.dome.site.goal)
+                self.assertEqual(lab.plant.shutter, 0)
         self.send(0)
         until(w.ok)
         session.wait_conditions()
         session.open_shutter()
-        self.assertEqual(lab.plant.position, 1)
+        self.assertEqual(lab.plant.shutter, 1)
         session.shutdown()
-        self.assertTrue(secured(lab.plant.c.snapshot()))
+        self.assertTrue(lab.secured())
 
     def test_reconnect_requires_another_new_measurement(self):
         lab = Lab()
         w = self.connect(lab)
-        lab.plant.advance(100, None)
+        lab.dome.run(100)
         delayed = lab.utc()
         self.proc.terminate()
         self.proc.wait(3)
         until(lambda: w.reason == "disconnected")
-        lab.plant.advance(100, None)
+        lab.dome.run(100)
         self.start_broker()
         self.send(0, True)
         until(lambda: w.reason == "retained")
         self.send(0, stamp=delayed)
         until(lambda: w.reason == "pre-subscription sample")
         self.assertFalse(w.ok())
-        lab.plant.advance(100, None)
+        lab.dome.run(100)
         self.send(0)
         until(w.ok)
         self.assertEqual(w.last, lab.utc())
@@ -185,12 +194,12 @@ class Broker(unittest.TestCase):
         def advance():
             Lab.wait(lab)
             if lab.requests["startexposure"] == 1 and not injected:
-                self.assertEqual(lab.plant.c.shutter, "open")
-                self.assertFalse(lab.plant.c.home)
+                self.assertEqual(lab.plant.shutter, 1)
+                self.assertFalse(lab.plant.at_home())
                 injected.append(lab.utc())
                 self.send(0, retain=True)
                 until(lambda: lab.weather.reason == "retained")
-                lab.plant.advance(20, None)
+                lab.dome.run(20)
                 self.send(0)
                 until(lab.weather.ok)
 
@@ -200,7 +209,7 @@ class Broker(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "weather telemetry: retained"):
                 session.observe([dict(name="M1", ra=5.57556, dec=22.01, frames=2, seconds=5)])
             self.assertTrue(session.shutdown_ok)
-            self.assertTrue(secured(lab.plant.c.snapshot()))
+            self.assertTrue(lab.secured())
             self.assertTrue(lab.get("atpark"))
             self.assertEqual(lab.requests["abortexposure"], 1)
             self.assertEqual(lab.requests["startexposure"], 1)
@@ -214,22 +223,16 @@ class Broker(unittest.TestCase):
         wet = []
 
         def advance():
-            # Only this Mosquitto broker supplies telemetry, including after
-            # fast-forwarding through daytime with the mount at rest.
             Lab.wait(lab)
             if lab.requests["startexposure"] == 2 and not wet:
-                self.assertEqual(lab.plant.c.shutter, "open")
-                self.assertFalse(lab.plant.c.home)
+                self.assertEqual(lab.plant.shutter, 1)
+                self.assertFalse(lab.plant.at_home())
                 wet.append(lab.utc())
                 self.send(0.3)
                 until(lambda: lab.weather.reason == "weather outside limits")
-                lab.plant.advance(20, None)
+                lab.dome.run(20)
                 self.send(0)
                 until(lab.weather.ok)
-            elif (lab.utc() - lab.weather.last).total_seconds() > 12:
-                stamp = lab.utc()
-                self.send(0)
-                until(lambda: lab.weather.last == stamp)
 
         lab.wait = advance
         with loopback(lab, self.root, {"audiostar": PROFILE}) as factory:
@@ -241,7 +244,7 @@ class Broker(unittest.TestCase):
         self.assertEqual(lab.requests["abortexposure"], 1)
         self.assertEqual(lab.requests["startexposure"], 3)
         self.assertEqual(lab.track_commands, [False, True, False, True, False])
-        self.assertTrue(secured(lab.plant.c.snapshot()))
+        self.assertTrue(lab.secured())
         self.assertFalse(list(self.root.glob("*.part")))
         self.assertEqual(len(list(self.root.glob("*.fits"))), 2)
         for record, target in zip(records, ("M1", "M45"), strict=True):
@@ -259,13 +262,13 @@ class Broker(unittest.TestCase):
         outage = []
 
         def advance():
-            # Only the broker supplies weather in this test. Advance the physical model.
             Lab.wait(lab)
             if loading.is_set() and not outage:
-                self.assertEqual(lab.plant.c.shutter, "open")
-                self.assertFalse(lab.plant.c.home)
+                self.assertEqual(lab.plant.shutter, 1)
+                self.assertFalse(lab.plant.at_home())
                 self.assertTrue(lab.weather.ok())
                 outage.append(lab.seconds())
+                lab.publish = lambda: None
                 self.proc.terminate()
                 until(lambda: lab.weather.reason == "disconnected")
 
@@ -276,7 +279,7 @@ class Broker(unittest.TestCase):
                 session.observe([dict(name="M1", ra=5.57556, dec=22.01, frames=2, seconds=1)])
             self.assertTrue(outage)
             self.assertTrue(session.shutdown_ok)
-            self.assertTrue(secured(lab.plant.c.snapshot()))
+            self.assertTrue(lab.secured())
             self.assertTrue(lab.get("atpark"))
             self.assertFalse(lab.get("slewing"))
             self.assertEqual(lab.commands.count("park"), 1)

@@ -8,10 +8,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from host.config import validate
+from host.links import read_json
 from host.weather import Weather
-from sim.core import Core
 from sim.demo import SITE, Lab
-from sim.simulator import SIM
 
 
 class Integrated(unittest.TestCase):
@@ -23,7 +22,25 @@ class Integrated(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(site)
         site["lan"] = {"ip": "192.168.12.73", "board_id": "0123456789abcdef"}
-        validate(dict(site, **dict(SITE, simulate=False)))
+        site.update(SITE, simulate=False)
+        validate(site)
+        for update in (
+            dict(track_start=2),
+            dict(clear_s=-1),
+            dict(clear_s=None),
+            dict(telescope="http://elsewhere"),
+        ):
+            with self.subTest(update=update), self.assertRaises((TypeError, ValueError)):
+                validate(dict(site, **update))
+
+    def test_json_saved_by_a_windows_editor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "plan.json"
+            path.write_text('[{"name": "M1"}]', encoding="utf-8-sig")
+            self.assertEqual(read_json(path), [{"name": "M1"}])
+            path.write_text('{"lat": 1, "lat": 2}')
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                read_json(path)
 
     @patch("host.weather.mqtt.Client")
     def test_weather_probe_refuses_invalid_profiles_before_connecting(self, client):
@@ -42,52 +59,24 @@ class Integrated(unittest.TestCase):
                 Weather(dict(SITE, mqtt=dict(site["mqtt"], **options))).start()
         client.assert_not_called()
 
-    def test_calibration_bounds(self):
-        for name, v in [
-            ("tol", 0.0001),
-            ("stall_ms", 60000),
-            ("brake_ms", 0),
-            ("dry_ms", 0),
-            ("ticks", 0),
-        ]:
-            with self.assertRaises(ValueError):
-                Core(dict(SIM, **{name: v}))
-
     def test_rain_then_clear_between_beats(self):
         lab = Lab()
-        w = Weather(SITE, lab.seconds, lab.utc)
+        old = lab.wait
 
-        def send(rain=0):
-            w.receive(
-                json.dumps(
-                    dict(
-                        utc=lab.utc().isoformat(),
-                        rain_mm_h=rain,
-                        humidity_pct=65,
-                        gust_m_s=2,
-                        cloud_pct=10,
-                    )
-                )
-            )
+        def next_sample():
+            old()
+            if s.exposing:
+                for rain in (0.2, 0):
+                    lab.values["rainrate"] = rain
+                    lab.dome.run(20)
+                    lab.publish()
 
+        lab.wait = next_sample
         with tempfile.TemporaryDirectory() as tmp:
             s = lab.session(tmp)
-            s.safety = None
-            s.weather = w
-            old = lab.wait
-
-            def next_sample():
-                old()
-                if s.exposing:
-                    send(0.2)
-                    lab.plant.advance(20, None)
-                send()
-
-            lab.wait = next_sample
             with self.assertRaisesRegex(RuntimeError, "weather"):
                 s.observe(json.loads(Path("examples/plan.json").read_text()))
-            self.assertTrue(lab.plant.c.home)
-            self.assertEqual(lab.plant.c.shutter, "closed")
+            self.assertTrue(lab.secured())
             self.assertTrue(lab.values["atpark"])
             self.assertFalse(s.written)
             self.assertIn("abortexposure", lab.commands)
@@ -121,8 +110,7 @@ class Integrated(unittest.TestCase):
             frames = s.observe([dict(name="M1", ra=5.57556, dec=22.01, frames=1, seconds=1)])
             self.assertGreater(elapsed[0], 4)
             self.assertEqual(len(frames), 1)
-            self.assertEqual(lab.plant.c.shutter, "closed")
-            self.assertFalse(lab.plant.c.error)
+            self.assertTrue(lab.secured())
 
     def test_interrupted_fits_write_is_not_published(self):
         lab = Lab()

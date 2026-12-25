@@ -35,40 +35,31 @@ def decode(raw):
 
 
 class Reply:
-    """One paced RP2 CDC response. The control loop must never wait for the host."""
+    """One paced USB response. The control loop must never wait for the host."""
 
-    def __init__(self, output, select):
+    def __init__(self, output):
         self.output = output
-        self.poll = select.poll()
-        self.writable = select.POLLOUT
-        self.poll.register(output, self.writable)
         self.data = None
         self.started = None
         self.offset = 0
+        self.cut = False
 
     def queue(self, data, now):
-        self.data = data
+        self.data = ABORT + data if self.cut else data
         self.started = now
         self.offset = 0
+        self.cut = False
+
+    def drop(self):
+        """Give up on a host that stopped reading. The next reply first ends the cut one."""
+        self.data = self.started = None
+        self.cut = True
 
     def pump(self):
         if self.data is None:
             return
-        # POLLOUT on RP2 guarantees only ONE free byte. A larger write can
-        # block in TinyUSB even if the previous poll reported writable.
-        end = min(len(self.data), self.offset + 128)
-        try:
-            for i in range(self.offset, end):
-                for event in self.poll.ipoll(0):
-                    if event[1] != self.writable or self.output.write(self.data, i, 1) != 1:
-                        return
-                    break
-                else:
-                    return
-                self.offset += 1
-        except OSError:
-            # A disconnected reader gets the same finite timeout as a full FIFO.
-            return
+        # ESP32 stdout always polls writable. The chunk size bounds the wait while the host reads.
+        self.offset += self.output.write(self.data, self.offset, 64) or 0
         if self.offset == len(self.data):
             self.data = self.started = None
 

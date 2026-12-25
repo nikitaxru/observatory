@@ -12,8 +12,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .config import validate_plan
-from .links import secured, unique_fields
+from .links import unique_fields
 from .session import ConditionsChanged, NoConditions
+
+CONFIRM_S = 10
 
 
 class Stop:
@@ -36,9 +38,11 @@ class Stop:
         self.check()
 
     def install(self, stack):
-        for sig in (signal.SIGINT, signal.SIGTERM):
-            previous = signal.signal(sig, self.request)
-            stack.callback(signal.signal, sig, previous)
+        # Windows has SIGBREAK as well: Ctrl+Break, or a service manager stopping the program.
+        for name in ("SIGINT", "SIGTERM", "SIGBREAK"):
+            if hasattr(signal, name):
+                sig = getattr(signal, name)
+                stack.callback(signal.signal, sig, signal.signal(sig, self.request))
 
 
 @contextmanager
@@ -201,17 +205,31 @@ def startup(plan, root, site, clock, connect):
         ) from None
 
 
+def confirmed(s, unpowered=False):
+    """One bad reading is not a state: give the dome a few seconds to show a good one."""
+    deadline = s.clock.seconds() + CONFIRM_S
+    while True:
+        s.check_closing()
+        if s.closing.closed and not s.status["position"]["review"]:
+            return True
+        if unpowered and s.closing.unpowered:
+            return True
+        if s.clock.seconds() >= deadline:
+            return False
+        s.clock.wait()
+
+
 def wait_for_window(s, start, sleep):
     s.shutdown(require_resume=True)
     try:
         # Recheck after the final sleep, including the hand-off into a window.
         while True:
-            board = s.board.exchange(False)
-            if not secured(board) or board.get("position", {}).get("review"):
+            delay = (start - s.clock.utc()).total_seconds()
+            # ALL STOP is often open by day. Only the window itself needs a proven dome.
+            if not confirmed(s, unpowered=delay > 0):
                 raise RuntimeError("dome not secure before observing window")
             if not s.at_rest():
                 raise RuntimeError("no verified mount standby or driver restarted")
-            delay = (start - s.clock.utc()).total_seconds()
             if delay <= 0:
                 return
             sleep(min(delay, 60.0))
@@ -235,6 +253,9 @@ def run(program, root, factory, sleep):
     for path, start, end, digest, targets in todo:
         s = factory()
         clock = s.clock
+        if clock.utc() < end:
+            # A problem by day leaves no record, so the window can still run after a restart.
+            wait_for_window(s, start, sleep)
         record = dict(id=path.stem, sha256=digest, state="claimed", claimed=clock.utc().isoformat())
         if clock.utc() >= end:
             record["state"] = "expired"
@@ -243,47 +264,38 @@ def run(program, root, factory, sleep):
             continue
         write_record(path, record, creating=True)
         try:
-            wait_for_window(s, start, sleep)
-            if clock.utc() >= end:
-                record["state"] = "expired"
-            else:
-                s = factory()
-                record.update(
-                    state="running",
-                    started=s.clock.utc().isoformat(),
-                    log=s.logfile.name,
-                    station=fingerprint(s.cfg),
-                )
-                write_record(path, record)
-                try:
-                    s.observe(targets, end=end)
-                    if not s.written:
-                        record["state"] = "skipped"
-                    elif len(s.written) == sum(t["frames"] for t in targets):
-                        record["state"] = "complete"
-                    else:
-                        record["state"] = "partial"
-                except NoConditions:
-                    if not s.shutdown_ok:
-                        raise
-                    record["state"] = "unavailable"
-                except ConditionsChanged as exc:
-                    # A normal weather stop can skip to the next *distinct* window.
-                    # Never turn a camera or standby failure into a weather skip.
-                    if not s.shutdown_ok or not s.at_rest():
-                        raise RuntimeError(
-                            "standby not verified after change of conditions"
-                        ) from exc
-                    s.camera_state(require_idle=True)
-                    record.update(state="conditions_lost", reason=str(exc))
+            s = factory()
+            record.update(
+                state="running",
+                started=s.clock.utc().isoformat(),
+                log=s.logfile.name,
+                station=fingerprint(s.cfg),
+            )
+            write_record(path, record)
+            try:
+                s.observe(targets, end=end)
+                if not s.written:
+                    record["state"] = "skipped"
+                elif len(s.written) == sum(t["frames"] for t in targets):
+                    record["state"] = "complete"
+                else:
+                    record["state"] = "partial"
+            except NoConditions:
                 if not s.shutdown_ok:
-                    raise RuntimeError("closure or mount standby not verified")
-                final = s.board.exchange(False)
-                if not secured(final):
-                    s.shutdown_ok = False
-                    raise RuntimeError("lost shutter confirmation after shutdown")
-                if final.get("position", {}).get("review"):
-                    raise RuntimeError("position inspection required")
+                    raise
+                record["state"] = "unavailable"
+            except ConditionsChanged as exc:
+                # A normal weather stop can skip to the next *distinct* window.
+                # Never turn a camera or standby failure into a weather skip.
+                if not s.shutdown_ok or not s.at_rest():
+                    raise RuntimeError("standby not verified after change of conditions") from exc
+                s.camera_state(require_idle=True)
+                record.update(state="conditions_lost", reason=str(exc))
+            if not s.shutdown_ok:
+                raise RuntimeError("closure or mount standby not verified")
+            if not confirmed(s):
+                s.shutdown_ok = False
+                raise RuntimeError("lost shutter confirmation after shutdown")
         except BaseException as exc:
             record.update(state="failed", reason=str(exc))
             raise

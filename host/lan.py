@@ -3,6 +3,7 @@
 import re
 import socket
 import time
+from contextlib import closing
 from ipaddress import IPv4Address, IPv4Network
 
 from .links import Board
@@ -24,16 +25,22 @@ def validate_lan(site):
         raise ValueError("read the board ID from the F1 LAN id line at boot")
     if board_id in ("0" * 16, "f" * 16):
         raise ValueError("invalid board ID")
-    if site["telescope"] != "http://127.0.0.1:11111/api/v1/telescope/0":
-        raise ValueError("the Windows server must own the local Meade driver")
 
 
 class TcpPort:
     """One connection, no retries. Bound the entire line, including fragmented replies."""
 
-    def __init__(self, sock):
-        self.sock = sock
+    def __init__(self, ip):
+        self.address = ip, DOME_PORT
         self.timeout = Board.REPLY_S
+        self.open()
+
+    def open(self):
+        self.sock = socket.create_connection(self.address, timeout=Board.STARTUP_S)
+        self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+
+    def close(self):
+        self.sock.close()
 
     def write(self, data):
         self.sock.settimeout(Board.REPLY_S)
@@ -61,9 +68,5 @@ class TcpPort:
 
 def connect(stack, site):
     validate_lan(site)
-    cfg = site["lan"]
-    sock = stack.enter_context(
-        socket.create_connection((cfg["ip"], DOME_PORT), timeout=Board.STARTUP_S)
-    )
-    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-    return Board(TcpPort(sock), board_id=cfg["board_id"])
+    port = stack.enter_context(closing(TcpPort(site["lan"]["ip"])))
+    return Board(port, board_id=site["lan"]["board_id"])

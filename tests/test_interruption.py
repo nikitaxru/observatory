@@ -1,6 +1,7 @@
 """Failure boundaries when a scheduler returns to a still-powered observatory."""
 
 import json
+import signal
 import tempfile
 import unittest
 from contextlib import ExitStack, chdir
@@ -10,7 +11,6 @@ from unittest.mock import Mock, patch
 
 from host import program
 from host.__main__ import emergency_session, main
-from host.links import secured
 from sim.audiostar import PROFILE, AudioStarLab
 from sim.network_demo import Observatory, loopback
 
@@ -37,8 +37,7 @@ class Restart(unittest.TestCase):
             state="running",
         )
         program.write_record(self.path, self.record, creating=True)
-        self.lab.plant.advance(2000)
-        self.lab.plant.action("OPEN")
+        self.lab.action("OPEN")
         self.lab.ready = self.lab.seconds() + 120
 
     def restart(self, connect=None):
@@ -80,9 +79,9 @@ class Restart(unittest.TestCase):
                 main()
         self.assertTrue(json.loads(path.read_text())["shutdown_ok"])
         self.assertEqual(self.lab.commands, ["abortexposure", "tracking"])
-        self.assertTrue(secured(self.lab.plant.c.snapshot()))
+        self.assertTrue(self.lab.secured())
 
-    def test_stop_during_window_wait_checks_standby_without_opening(self):
+    def test_stop_during_window_wait_secures_the_dome_and_leaves_the_window_open(self):
         self.path.rename(self.root / "previous.json")
         self.lab.ready = 0
         self.lab.origin -= timedelta(minutes=2)
@@ -94,10 +93,58 @@ class Restart(unittest.TestCase):
 
         with self.assertRaisesRegex(InterruptedError, "stop requested"):
             program.run(self.plan, self.root, self.factory, cancel)
-        self.assertTrue(secured(self.lab.plant.c.snapshot()))
+        self.assertTrue(self.lab.secured())
         self.assertEqual(self.lab.track_commands, [False])
-        self.assertTrue(json.loads(self.path.read_text())["shutdown_ok"])
+        self.assertFalse(self.path.exists())
+        self.assertEqual(len(program.pending(self.plan, self.root)), 2)
         self.assertNotIn("startexposure", self.lab.commands)
+
+    def test_dome_that_closed_itself_is_stopped_once_and_not_reopened(self):
+        self.lab.dome.run(120000)
+        self.assertTrue(self.lab.secured())
+        self.lab.ready = self.lab.seconds() + 60
+        with self.assertRaisesRegex(RuntimeError, "stopped, inspect"):
+            self.restart(self.reconnected)
+        with self.assertRaisesRegex(RuntimeError, "inspect interrupted"):
+            self.restart(self.reconnected)
+        self.assertTrue(json.loads(self.path.read_text())["shutdown_ok"])
+        self.assertEqual(self.lab.commands, ["abortexposure", "tracking"])
+        self.assertTrue(self.lab.secured())
+
+    def reconnected(self):
+        self.lab.plant.wiz.hang_up(0)
+        self.lab.board = self.lab.connect()
+        return self.factory()
+
+    def test_stop_signal_during_an_exposure_closes_and_blocks_the_next_start(self):
+        self.path.unlink()
+        self.lab.ready = 0
+        self.lab.action("CLOSE")
+        stop = program.Stop()
+
+        def factory():
+            session = self.factory()
+            session.stop = stop
+            return session
+
+        wait = self.lab.wait
+
+        def terminate():
+            wait()
+            if "startexposure" in self.lab.commands and not stop.requested:
+                signal.raise_signal(signal.SIGTERM)
+
+        self.lab.wait = terminate
+        with ExitStack() as stack:
+            stop.install(stack)
+            with self.assertRaisesRegex(InterruptedError, "stop requested"):
+                program.run(self.plan, self.root, factory, self.lab.sleep_closed)
+        record = json.loads(self.path.read_text())
+        self.assertEqual((record["state"], record["shutdown_ok"]), ("failed", True))
+        self.assertEqual(self.lab.commands[-2:], ["abortexposure", "tracking"])
+        self.assertTrue(self.lab.secured())
+        with self.assertRaisesRegex(RuntimeError, "inspect interrupted"):
+            self.restart(Mock())
 
     def test_other_owner_cannot_issue_stop(self):
         with self.assertRaisesRegex(RuntimeError, "exclusive ownership"):
@@ -171,7 +218,7 @@ class Restart(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "abort camera"):
             self.restart()
         self.assertNotIn("abortexposure", self.lab.commands)
-        self.assertTrue(secured(self.lab.plant.c.snapshot()))
+        self.assertTrue(self.lab.secured())
         self.assertFalse(self.lab.get("tracking"))
         self.assert_failed()
 
@@ -180,7 +227,7 @@ class Restart(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "tracking stop"):
             self.restart()
         self.assertEqual(self.lab.track_commands, [False])
-        self.assertTrue(secured(self.lab.plant.c.snapshot()))
+        self.assertTrue(self.lab.secured())
         self.assertFalse(self.factory().audiostar.can_resume)
         self.assert_failed()
 
@@ -190,7 +237,7 @@ class Restart(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "stopped, inspect"):
             self.restart()
         self.assertEqual(self.lab.commands, ["abortslew", "tracking"])
-        self.assertTrue(secured(self.lab.plant.c.snapshot()))
+        self.assertTrue(self.lab.secured())
         self.assertTrue(json.loads(self.path.read_text())["shutdown_ok"])
         self.assertFalse(self.factory().audiostar.can_resume)
 
@@ -201,7 +248,7 @@ class Restart(unittest.TestCase):
 
         def finish():
             wait()
-            if secured(self.lab.plant.c.snapshot()):
+            if self.lab.secured():
                 self.lab.metadata["camerastate"] = 0
 
         self.lab.wait = finish
@@ -225,13 +272,12 @@ class Restart(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "closure=True, stopped=True.*camera not idle"):
             self.restart(lambda: session)
         self.assertEqual(self.lab.commands, ["tracking"])
-        self.assertTrue(secured(self.lab.plant.c.snapshot()))
+        self.assertTrue(self.lab.secured())
         self.assert_failed()
 
     def test_regular_driver_does_not_begin_park_during_recovery(self):
         lab = Observatory()
         lab.values.update(atpark=False, tracking=True)
-        lab.plant.advance(2000)
         session = lab.session(self.root)
         session.shutdown(interrupted=True)
         self.assertTrue(session.shutdown_ok)

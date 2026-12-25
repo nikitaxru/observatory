@@ -58,7 +58,7 @@ class Loop:
         if self.lan:
             self.connect(0)
         else:
-            self.usb = Usb(sys.stdin, sys.stdout.buffer, select, service=self.bench)
+            self.usb = Usb(sys.stdin.buffer, sys.stdout.buffer, select, service=self.bench)
             if not self.bench:
                 self.protocol = Framed(clock, os.urandom)
             else:

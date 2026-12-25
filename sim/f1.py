@@ -572,6 +572,7 @@ class Plant:
             driver=None,
             open_rot=False,
             open_shut=False,
+            plates=False,
             nvs=None,
             spi=False,
             uart=False,
@@ -724,7 +725,8 @@ class Plant:
         if self.plate_span is not None:
             span = self.plate_span
         else:
-            away = not self.at_home() or self.selector[SHUT] == "manual"
+            manual = self.selector[SHUT] == "manual"
+            away = manual or not self.at_home() or self.faults["plates"]
             state = "away" if away else "closed" if self.shutter <= 0 else "home"
             middle, half = SPANS[state]
             span = middle + self.leak_ua / 50 * half
@@ -864,7 +866,8 @@ class Plant:
             en, right, left = self.hand(SHUT)
         volts = self.vm * (right - left)
         stop = self.shutter >= 1 and volts > 0 or self.shutter <= 0 and volts < 0
-        blocked = stop or not self.at_home() or self.faults["open_shut"]
+        broken = self.faults["open_shut"] or self.faults["plates"]
+        blocked = stop or broken or not self.at_home()
         emf = f["shut_ke"] * self.speed[SHUT]
         motor = (volts - emf) / f["shut_ohm"] if en and not blocked else 0.0
         self.amps[SHUT] = motor * board
