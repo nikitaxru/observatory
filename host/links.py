@@ -7,8 +7,6 @@ import time
 import urllib.parse
 from io import BytesIO
 
-import pycurl
-
 from firmware.f1.settings import DEFAULTS
 from firmware.wire import ABORT, decode, frame
 
@@ -115,6 +113,9 @@ class Alpaca:
     """One device per URL. One total transfer deadline, including a slow body."""
 
     def __init__(self, url):
+        # Imported here: host.board uses this module on a server that has no pycurl.
+        import pycurl
+
         address = urllib.parse.urlsplit(url)
         if address.scheme not in ("http", "https") or not address.hostname:
             raise ValueError("Alpaca requires an HTTP(S) device URL")
@@ -127,6 +128,8 @@ class Alpaca:
         self.before = None
 
     def call(self, name, put, fields, cancel=None, limit=1024 * 1024):
+        import pycurl
+
         # Only the readout thread cancels, and it must not touch the controller.
         if self.before is not None and cancel is None:
             self.before()

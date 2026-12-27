@@ -1,6 +1,20 @@
 """One attempt to stop a telescope. The dome closes independently and asks until confirmed."""
 
+import time
+from datetime import datetime, timezone
+
 from .links import Rejected, secured, unpowered
+
+
+class Clock:
+    def utc(self):
+        return datetime.now(timezone.utc)
+
+    def seconds(self):
+        return time.monotonic()
+
+    def wait(self):
+        time.sleep(0.2)
 
 
 class DomeStop:

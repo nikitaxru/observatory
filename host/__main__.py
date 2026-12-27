@@ -11,8 +11,8 @@ from .audiostar import AudioStar
 from .config import validate, validate_closing, validate_plan
 from .links import Alpaca, Board, read_json
 from .ring import Camera
-from .session import Clock, Session
-from .standby import DomeStop
+from .session import Session
+from .standby import Clock, DomeStop
 from .weather import Weather
 
 

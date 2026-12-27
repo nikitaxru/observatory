@@ -2,7 +2,6 @@
 
 import json
 import math
-import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime, timezone
@@ -16,7 +15,7 @@ from .imaging import readout
 from .links import Rejected, number
 from .ring import Check
 from .sky import Sky, pointing_error, slit
-from .standby import DomeStop, MountStop
+from .standby import Clock, DomeStop, MountStop
 from .tracking import Tracker
 
 LINK_S = 0.5  # a reply token lives 1.5 s, a device request takes up to 0.65 s of it
@@ -39,17 +38,6 @@ class NoConditions(TimeoutError):
 
 class ConditionsChanged(RuntimeError):
     """Valid measurements ended this window. Hardware and telemetry faults are separate."""
-
-
-class Clock:
-    def utc(self):
-        return datetime.now(timezone.utc)
-
-    def seconds(self):
-        return time.monotonic()
-
-    def wait(self):
-        time.sleep(0.2)
 
 
 class Session:

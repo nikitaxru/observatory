@@ -9,6 +9,10 @@ from astropy.utils import iers
 from .links import number
 
 iers.conf.auto_download = False
+# Astropy would refuse the table's forecast of the Earth's rotation thirty days after the table
+# was issued. Past the end of the table it holds the last value. Either way the error is
+# arcseconds a year, and a dome needs degrees.
+iers.conf.auto_max_age = None
 
 
 def pointing_error(az, alt, target_az, target_alt):

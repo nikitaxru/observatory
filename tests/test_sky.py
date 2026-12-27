@@ -4,12 +4,15 @@ import json
 import math
 import tempfile
 import unittest
-from datetime import timedelta
+from datetime import timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from astropy import units as u
 from astropy.coordinates import SkyCoord
 from astropy.io import fits
+from astropy.time import Time
+from astropy.utils import iers
 
 from host import program
 from host.sky import beam, pointing_error, slit
@@ -28,6 +31,13 @@ def crossing(lab, az, alt, seconds):
 
 
 class Geometry(unittest.TestCase):
+    def test_sky_is_computed_long_after_the_earth_rotation_table_was_issued(self):
+        issued = iers.IERS_Auto.open().meta["predictive_mjd"]
+        lab = Lab()
+        lab.origin = Time(issued + 200, format="mjd").to_datetime(timezone.utc)
+        with patch.object(Time, "now", return_value=Time(issued + 200, format="mjd")):
+            self.assertEqual(crossing(lab, 180, 45, 0)["frames"], 1)
+
     def test_pointing_tolerance_is_a_circle_on_the_sky(self):
         self.assertAlmostEqual(pointing_error(150, 25, 150.45, 25.45), 0.60681, places=5)
         self.assertAlmostEqual(pointing_error(359.5, 82, 0.6, 82), 0.15309, places=5)
